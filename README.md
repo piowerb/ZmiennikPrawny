@@ -38,7 +38,7 @@
 |---|---|
 | **Typ** | aplikacja internetowa (PWA), LegalTech |
 | **Autor** | Piotr Werbowy ([@piowerb](https://github.com/piowerb)) |
-| **Kontakt** | [kontakt@zmiennikprawny.pl](mailto:kontakt@zmiennikprawny.pl) |
+| **Kontakt** | kontakt [at] zmiennikprawny.pl |
 | **Początek prac** | wrzesień 2025 |
 | **Pierwsze publiczne wydanie** | listopad 2025 (Beta) |
 | **Aktualna wersja** | v1.3 (listopad 2026) |
@@ -254,7 +254,7 @@ Kod źródłowy, projekt interfejsu i architektura aplikacji ZmiennikPrawny są 
 - Możesz przeglądać ten kod wyłącznie w celach edukacyjnych i poglądowych.
 - **Zabronione jest** kopiowanie, modyfikowanie, rozpowszechnianie i wykorzystywanie tego kodu (w całości lub we fragmentach) we własnych projektach, komercyjnych i niekomercyjnych, bez mojej wcześniejszej, wyraźnej zgody.
 
-Jeśli chcesz użyć tego projektu, rozwinąć go albo wdrożyć u siebie, najpierw się ze mną skontaktuj: [kontakt@zmiennikprawny.pl](mailto:kontakt@zmiennikprawny.pl). Błędy i pomysły możesz zgłaszać w zakładce [Issues](https://github.com/piowerb/ZmiennikPrawny/issues).
+Jeśli chcesz użyć tego projektu, rozwinąć go albo wdrożyć u siebie, najpierw się ze mną skontaktuj: kontakt [at] zmiennikprawny.pl. Błędy i pomysły możesz zgłaszać w zakładce [Issues](https://github.com/piowerb/ZmiennikPrawny/issues).
 
 ### Licencje komponentów zewnętrznych
 
