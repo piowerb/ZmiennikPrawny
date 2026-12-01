@@ -28,7 +28,7 @@ const MODELS = [
   { id: '@cf/google/gemma-4-26b-a4b-it', label: 'Gemma 4 26B', maxTokens: 4000 },
   { id: '@cf/zai-org/glm-4.7-flash', label: 'GLM-4.7 Flash', maxTokens: 4000 }, // model „myślący” – potrzebuje więcej tokenów
 ];
-const PROMPT_VERSION = 'v1';
+const PROMPT_VERSION = 'v3';
 const MAX_DAYS = 90;
 const MAX_CHARS = 60000;
 const DAILY_LIMIT = 150;
@@ -49,8 +49,9 @@ Zasady:
 3. Nie oceniaj aktu (także politycznie) i nie udzielaj porad.
 4. Przy każdej zmianie podaj w nawiasie przepis, którego dotyczy, np. (art. 2) albo (§ 1).
 5. Jeśli czegoś nie da się ustalić z tekstu, napisz "nie wynika z tekstu".
+6. W polu "kogo" wymień grupy w mianowniku, jak w zwykłym zdaniu: wielką literą tylko pierwsze słowo i nazwy własne, np. "Pracodawcy, pracownicy i urzędy pracy", a nie "pracodawców, pracowników" ani "Pracodawcy, Pracownicy".
 Odpowiedz WYŁĄCZNIE poprawnym obiektem JSON, bez komentarzy i bez bloków kodu:
-{"czego":"1–2 zdania: czego dotyczy akt","kogo":"kogo bezpośrednio dotyczy, krótko","zmiany":["najważniejsze zmiany, maksymalnie 5, każda do 25 słów, z przepisem w nawiasie"]}`;
+{"czego":"1–2 zdania: czego dotyczy akt","kogo":"kogo bezpośrednio dotyczy – w mianowniku, od wielkiej litery, krótko","zmiany":["najważniejsze zmiany, maksymalnie 5, każda do 25 słów, z przepisem w nawiasie"]}`;
 
 export default {
   async fetch(request, env, ctx) {
@@ -76,7 +77,7 @@ export default {
 
     const key = `sum:${PROMPT_VERSION}:${eli}`;
     const cached = await env.CACHE.get(key, 'json');
-    if (cached) return json({ ...cached, cached: true }, 200, cors, 3600);
+    if (cached) return json({ ...cached, ...tidySummary(cached), cached: true }, 200, cors, 3600);
 
     // 1. Metadane aktu – tylko świeże akty
     const metaRes = await fetch(`${SEJM}/${eli}`, { cf: { cacheTtl: 3600 } });
@@ -183,7 +184,13 @@ export function parseSummary(raw) {
   const kogo = str(o.kogo, 400);
   const zmiany = (Array.isArray(o.zmiany) ? o.zmiany : []).map(z => str(z, 300)).filter(Boolean).slice(0, 5);
   if (!czego) return null;
-  return { czego, kogo, zmiany };
+  return tidySummary({ czego, kogo, zmiany });
+}
+
+// Pierwsza litera wielka w każdym polu (modele czasem zaczynają od małej).
+const cap = s => (typeof s === 'string' && s ? s.charAt(0).toLocaleUpperCase('pl-PL') + s.slice(1) : s);
+export function tidySummary(o) {
+  return { czego: cap(o.czego), kogo: cap(o.kogo), zmiany: Array.isArray(o.zmiany) ? o.zmiany.map(cap) : o.zmiany };
 }
 
 function corsHeaders(origin) {
