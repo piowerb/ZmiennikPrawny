@@ -162,8 +162,7 @@ src/
 │   │   ├── TopicsPanel.tsx     # obserwowane tematy
 │   │   ├── AiSummary.tsx       # karta „Wyjaśnienie AI”
 │   │   ├── ProjectList.tsx     # projekty ustaw pogrupowane według etapu
-│   │   ├── ProjectDetail.tsx   # szczegóły projektu i przebieg prac
-│   │   └── ui/                 # komponenty shadcn/ui
+│   │   └── ProjectDetail.tsx   # szczegóły projektu i przebieg prac
 │   ├── lib/
 │   │   ├── text.tsx            # daty, kategorie, wyszukiwanie, podświetlanie
 │   │   ├── topicIcon.tsx       # ikonki tematów
@@ -176,7 +175,7 @@ src/
 │   └── types/
 │       ├── LegalAct.ts         # typ aktu prawnego
 │       └── Project.ts          # typ projektu ustawy
-├── imports/                    # logo i zrzut ekranu
+├── imports/                    # logo aplikacji
 └── styles/                     # Tailwind i motyw
 public/                         # manifest PWA, ikony i sw.js (service worker powiadomień)
 worker/
@@ -282,7 +281,7 @@ Jeśli chcesz użyć tego projektu, rozwinąć go albo wdrożyć u siebie, najpi
 
 ### Licencje komponentów zewnętrznych
 
-Prawa zastrzeżone dotyczą mojego kodu i projektu aplikacji. Projekt korzysta też z bibliotek open source na ich własnych licencjach, m.in. React (MIT), Radix UI (MIT), komponenty shadcn/ui (MIT), Tailwind CSS (MIT) i ikony Lucide (ISC). Ich prawa należą do autorów tych bibliotek. Wyjaśnienia AI generują modele dostępne w Cloudflare Workers AI (m.in. Gemma od Google), na warunkach tej usługi.
+Prawa zastrzeżone dotyczą mojego kodu i projektu aplikacji. Projekt korzysta też z bibliotek open source na ich własnych licencjach, m.in. React (MIT), Tailwind CSS (MIT) i ikony Lucide (ISC). Ich prawa należą do autorów tych bibliotek. Wyjaśnienia AI generują modele dostępne w Cloudflare Workers AI (m.in. Gemma od Google), na warunkach tej usługi.
 
 ---
 
