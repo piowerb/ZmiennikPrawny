@@ -23,13 +23,13 @@
     <a href="https://zmiennikprawny.pl"><img alt="Strona projektu" src="https://img.shields.io/badge/zmiennikprawny.pl-ffffff?style=for-the-badge&labelColor=ffffff&color=e6f4ed" /></a>
   </p>
 
-  <img src="docs/screenshot-mobile-list.png" width="200" alt="ZmiennikPrawny na telefonie – lista nowych aktów" />
+  <img src="docs/screenshot-mobile-list.png" width="23%" alt="ZmiennikPrawny na telefonie – lista nowych aktów" />
   &nbsp;
-  <img src="docs/screenshot-mobile-watch.png" width="200" alt="ZmiennikPrawny na telefonie – obserwowane tematy i powiadomienia push" />
+  <img src="docs/screenshot-mobile-watch.png" width="23%" alt="ZmiennikPrawny na telefonie – obserwowane tematy i powiadomienia push" />
   &nbsp;
-  <img src="docs/screenshot-mobile-ai.png" width="200" alt="ZmiennikPrawny na telefonie – wyjaśnienie aktu przez AI" />
+  <img src="docs/screenshot-mobile-ai.png" width="23%" alt="ZmiennikPrawny na telefonie – wyjaśnienie aktu przez AI" />
   &nbsp;
-  <img src="docs/screenshot-mobile-projects.png" width="200" alt="ZmiennikPrawny na telefonie – projekty ustaw" />
+  <img src="docs/screenshot-mobile-projects.png" width="23%" alt="ZmiennikPrawny na telefonie – projekty ustaw" />
 </div>
 
 ---
