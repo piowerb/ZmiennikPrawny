@@ -41,7 +41,7 @@
 | **Kontakt** | [adres e-mail na stronie zmiennikprawny.pl](https://zmiennikprawny.pl/#kontakt) |
 | **Początek prac** | wrzesień 2025 |
 | **Pierwsze publiczne wydanie** | listopad 2025 (Beta) |
-| **Aktualna wersja** | v1.3 (listopad 2026) |
+| **Aktualna wersja** | v1.4 (grudzień 2026) |
 | **Język interfejsu** | polski |
 | **Platformy** | przeglądarka, Android, iOS (jako PWA) |
 | **Technologie** | React, TypeScript, Tailwind CSS, Vite, Cloudflare Workers AI |
@@ -60,6 +60,7 @@
 - [Źródło danych (API Sejmu RP)](#źródło-danych-api-sejmu-rp)
 - [ZmiennikPrawny AI](#zmiennikprawny-ai)
 - [Projekty ustaw](#projekty-ustaw)
+- [Powiadomienia](#powiadomienia)
 - [iPhone i PWA](#iphone-i-pwa)
 - [Licencja i prawa autorskie](#licencja-i-prawa-autorskie)
 
@@ -91,6 +92,7 @@ Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w D
 | maj 2026 | v1.0 | Pierwsza wersja stabilna: dopracowany interfejs i UX |
 | październik 2026 | v1.2 | Aktualizacja: zakładki „Wkrótce” i „Obserwowane”, grupowanie po dniach, linki do aktów, klikalne tematy i organy, ikonki tematów, tryb ciemny, data wejścia w życie i organ wydający z ISAP, naprawa wyszukiwarki, pełne PWA, ok. 4× mniej pobieranych danych |
 | listopad 2026 | v1.3 | Wyjaśnienia AI (beta) z odnośnikami do przepisów i przyciskami „Zapytaj ChatGPT / Google AI”, zakładka „Projekty” z projektami ustaw w Sejmie, Senacie i u Prezydenta, własny backend na Cloudflare Workers, domena app.zmiennikprawny.pl, anonimowe statystyki i poprawki dostępności |
+| grudzień 2026 | v1.4 | Powiadomienia push o nowych aktach w obserwowanych tematach (Android, komputer, iPhone po dodaniu do ekranu początkowego) |
 
 ## Funkcje
 
@@ -98,7 +100,8 @@ Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w D
 - **Wyszukiwarka** – szuka w tytule, sygnaturze, organie i tematach; trafione frazy są podświetlone
 - **Filtry** – Wszystkie / Ustawy / Rozporządzenia / Obwieszczenia
 - **Wkrótce w życie** – akty, które zaczną obowiązywać w ciągu 14 dni, z odliczaniem dni
-- **Obserwowane tematy** – własna lista słów (zapisana tylko w przeglądarce, bez konta) z oznaczeniem nowych aktów od ostatniej wizyty
+- **Obserwowane tematy** – własna lista słów (zapisana w przeglądarce, bez konta) z oznaczeniem nowych aktów od ostatniej wizyty
+- **Powiadomienia** – po włączeniu telefon albo komputer daje znać, gdy w Dzienniku Ustaw pojawi się akt z obserwowanego tematu; kliknięcie otwiera ten akt
 - **Klikalne tematy i organy** – jedno kliknięcie pokazuje wszystkie akty z danym tematem albo od danego organu; każdy temat ma swoją ikonkę
 - **Wyjaśnienia AI (beta)** – w szczegółach aktu jedno kliknięcie daje streszczenie prostym językiem: czego dotyczy, kogo dotyczy i najważniejsze zmiany, każda z przepisem; daty zawsze z ISAP, nie z AI
 - **Projekty ustaw** – co dopiero nadchodzi: projekty pogrupowane według etapu (podpisane, u Prezydenta, w Senacie, w Sejmie, weto, Trybunał Konstytucyjny), z oznaczeniem wnioskodawcy, trybu pilnego i wdrażania prawa UE
@@ -119,7 +122,8 @@ Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w D
 | Ikony | Lucide React |
 | Dane | API Sejmu RP (ELI) |
 | AI | Cloudflare Workers AI (Gemma 4 26B, zapasowo GLM-4.7 Flash) + Workers KV |
-| Backend | Cloudflare Worker: wyjaśnienia AI i projekty ustaw, harmonogram (Cron Trigger) co 15 minut |
+| Backend | Cloudflare Worker: wyjaśnienia AI, projekty ustaw i powiadomienia, harmonogram (Cron Trigger) co 15 minut |
+| Powiadomienia | Web Push (VAPID, podpis przez Web Crypto) i service worker, bez zewnętrznych usług |
 | Statystyki | Cloudflare Web Analytics (bez ciasteczek) |
 | Hosting | Vercel (aplikacja), Cloudflare Workers (backend) |
 
@@ -165,15 +169,16 @@ src/
 │   │   └── storage.ts          # zapis ustawień w przeglądarce
 │   ├── services/
 │   │   ├── isapService.ts      # pobieranie aktów z API Sejmu
-│   │   └── projectsService.ts  # pobieranie projektów ustaw z backendu
+│   │   ├── projectsService.ts  # pobieranie projektów ustaw z backendu
+│   │   └── pushService.ts      # włączanie i wyłączanie powiadomień
 │   └── types/
 │       ├── LegalAct.ts         # typ aktu prawnego
 │       └── Project.ts          # typ projektu ustawy
 ├── imports/                    # logo i zrzut ekranu
 └── styles/                     # Tailwind i motyw
-public/                         # manifest PWA i ikony
+public/                         # manifest PWA, ikony i sw.js (service worker powiadomień)
 worker/
-└── zp-ai-worker.js             # backend: wyjaśnienia AI i projekty ustaw (Cloudflare Worker)
+└── zp-ai-worker.js             # backend: wyjaśnienia AI, projekty ustaw i powiadomienia (Cloudflare Worker)
 docs/                           # zrzuty ekranu do README
 ```
 
@@ -235,6 +240,23 @@ Aplikacja ──► /projects ◄───────┴── gotowa lista w p
 - **Aktualność** – harmonogram (Cron Trigger) sprawdza dane co 15 minut, a pełna lista jest odświeżana co godzinę, także bez żadnych odwiedzin.
 - **Darmowy plan** – maks. 43 zapytania do API Sejmu na jedno odświeżenie (limit planu Free to 50); brakujące szczegóły dochodzą w kolejnych odświeżeniach.
 
+## Powiadomienia
+
+W zakładce „Obserwowane” można włączyć powiadomienia. Gdy w Dzienniku Ustaw pojawi się akt pasujący do któregoś z tematów, przychodzi powiadomienie z tytułem aktu; kliknięcie otwiera jego szczegóły.
+
+```text
+Cron co 15 min ──► Worker ──► API Sejmu: nowe akty ──► dopasowanie do tematów ──► pusty sygnał Web Push
+                                                                                         │
+Service worker w telefonie ◄─────────────────────────────────────────────────────────────┘
+        └──► /push/new: które akty pokazać ──► powiadomienie „Nowy akt: zdrowia”
+```
+
+- **Prywatność** – na serwer trafia tylko adres subskrypcji przeglądarki (losowy adres usługi push) i lista tematów. Bez konta, e-maila i adresu IP. Wyłączenie powiadomień od razu usuwa wpis.
+- **Bez szyfrowania treści** – serwer wysyła pusty sygnał, a service worker sam pobiera, co pokazać. Dzięki temu backend nie potrzebuje bibliotek kryptograficznych; podpis VAPID (ES256) robi Web Crypto.
+- **Bezpieczeństwo** – Worker wysyła sygnały tylko do prawdziwych usług push przeglądarek (Google, Mozilla, Apple, Microsoft), nie pod dowolny adres.
+- **Darmowy plan** – maks. 45 powiadomień na jeden przebieg harmonogramu; przy większej liczbie odbiorców reszta idzie w kolejnych przebiegach (co 15 minut).
+- **iPhone** – powiadomienia działają od iOS 16.4, po dodaniu aplikacji do ekranu początkowego (patrz niżej).
+
 ## iPhone i PWA
 
 Aplikacja działa w przeglądarce, ale można ją też dodać do ekranu głównego jak zwykłą aplikację:
@@ -243,7 +265,7 @@ Aplikacja działa w przeglądarce, ale można ją też dodać do ekranu główne
 2. Stuknij „Udostępnij” (kwadrat ze strzałką)
 3. Wybierz „Dodaj do ekranu początkowego”
 
-Interfejs uwzględnia notch i Dynamic Island (safe areas), ma przyciski o rozmiarze min. 44×44 px i własną ikonę na ekranie głównym.
+Interfejs uwzględnia notch i Dynamic Island (safe areas), ma przyciski o rozmiarze min. 44×44 px i własną ikonę na ekranie głównym. Po dodaniu do ekranu początkowego można też włączyć powiadomienia (iOS 16.4 lub nowszy).
 
 ## Licencja i prawa autorskie
 

@@ -13,6 +13,7 @@ import { fetchProjects, termOf } from './services/projectsService';
 import { ProjectList } from './components/ProjectList';
 import { ProjectDetail } from './components/ProjectDetail';
 import { PHASE_META, PHASE_ORDER, matchesProject } from './lib/phases';
+import { PushState, disablePush, enablePush, getPushState, syncPushTopics } from './services/pushService';
 
 // @ts-ignore
 import logo from '../imports/logo_zmiennikprawny_96.png';
@@ -31,6 +32,8 @@ const SOON_DAYS = 14;
 const ELI_HASH = /^#\/(DU\/\d{4}\/\d+)$/;
 // #/projekt/10/3400 (kadencja/druk); stare linki #/projekt/3400 nadal działają
 const PROJ_HASH = /^#\/projekt\/(?:(\d+)\/)?(\d+)$/;
+// #/obserwowane – link z powiadomienia o kilku nowych aktach
+const WATCH_HASH = '#/obserwowane';
 
 export default function App() {
   const [acts, setActs] = useState<LegalAct[]>([]);
@@ -50,6 +53,10 @@ export default function App() {
   const [dark, setDark] = useState<boolean>(() =>
     load('zp:theme', typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') === 'dark',
   );
+  const [push, setPush] = useState<PushState | 'loading'>('loading');
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushError, setPushError] = useState(false);
+  const pushSynced = useRef(JSON.stringify(topics));
   const lastVisit = useRef<number>(load('zp:lastVisit', 0));
   const mainRef = useRef<HTMLElement>(null);
   const listScroll = useRef(0);
@@ -75,6 +82,32 @@ export default function App() {
   };
   useEffect(() => { loadData(); }, []);
 
+  // Powiadomienia push: stan przy starcie i wysyłanie zmienionych tematów na serwer
+  useEffect(() => { getPushState().then(setPush).catch(() => setPush('unsupported')); }, []);
+  useEffect(() => {
+    if (push !== 'on') return;
+    const next = JSON.stringify(topics);
+    if (next === pushSynced.current) return;
+    const t = setTimeout(() => {
+      syncPushTopics(topics).then(() => { pushSynced.current = next; }).catch(e => console.error(e));
+    }, 800);
+    return () => clearTimeout(t);
+  }, [topics, push]);
+  const togglePush = async () => {
+    setPushBusy(true);
+    setPushError(false);
+    try {
+      const next = push === 'on' ? await disablePush() : await enablePush(topics);
+      if (next === 'on') pushSynced.current = JSON.stringify(topics);
+      setPush(next);
+    } catch (e) {
+      console.error(e);
+      setPushError(true);
+      setPush(await getPushState());
+    }
+    setPushBusy(false);
+  };
+
   // Projekty ustaw – pobierane dopiero przy pierwszym otwarciu zakładki
   const loadProjects = async () => {
     setProjState('loading');
@@ -93,6 +126,13 @@ export default function App() {
   // Linki do aktów (#/DU/2026/1539) i przycisk „wstecz” w przeglądarce
   useEffect(() => {
     const sync = async () => {
+      if (window.location.hash === WATCH_HASH) {
+        setSelected(null);
+        setSelectedProject(null);
+        setTab('watch');
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        return;
+      }
       const pm = window.location.hash.match(PROJ_HASH);
       if (pm) {
         setSelected(null);
@@ -260,7 +300,8 @@ export default function App() {
 
               {tab === 'watch' && (
                 <TopicsPanel topics={topics} counts={topicCounts}
-                  onAdd={t => updateTopics([...topics, t])} onRemove={t => updateTopics(topics.filter(x => x !== t))} />
+                  onAdd={t => updateTopics([...topics, t])} onRemove={t => updateTopics(topics.filter(x => x !== t))}
+                  push={push} pushBusy={pushBusy} pushError={pushError} onPushToggle={togglePush} />
               )}
 
               {tab === 'projects' ? (

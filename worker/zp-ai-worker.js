@@ -8,6 +8,8 @@
  *   → { updated, terms[], count, projects[] } – projekty ustaw w toku (bez AI, dane z API Sejmu);
  *     kadencja Sejmu ustalana automatycznie, więc po wyborach nic nie trzeba zmieniać.
  *
+ * /push/* – powiadomienia o nowych aktach w obserwowanych tematach (opis niżej, przy kodzie).
+ *
  * Bezpieczeństwo kosztów (plan Free = brak karty = brak rachunku):
  *  - każdy akt jest streszczany tylko raz, potem odpowiedź idzie z pamięci (KV),
  *  - tylko akty z Dziennika Ustaw z ostatnich MAX_DAYS dni,
@@ -15,6 +17,7 @@
  *  - długie akty są przycinane do MAX_CHARS znaków.
  *
  * Wiązania (Settings → Bindings): AI = Workers AI, CACHE = KV namespace.
+ * Sekret (Settings → Variables and Secrets): VAPID_PRIVATE_JWK – tylko dla powiadomień push.
  * Harmonogram (Settings → Trigger events → Cron Triggers): co 15 minut,
  * czyli wyrażenie 0,15,30,45 * * * * – odświeżanie projektów ustaw.
  */
@@ -55,9 +58,10 @@ export default {
     const cors = corsHeaders(origin);
 
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    const url = new URL(request.url);
+    if (url.pathname.startsWith('/push/')) return handlePush(request, env, url, cors);
     if (request.method !== 'GET') return json({ error: 'method' }, 405, cors);
 
-    const url = new URL(request.url);
     if (url.pathname === '/' || url.pathname === '/health') {
       return json({ ok: true, service: 'ZmiennikPrawny AI', models: MODELS.map(m => m.id) }, 200, cors);
     }
@@ -145,10 +149,16 @@ export default {
   },
 
   // Harmonogram (Cron Trigger) – odświeża projekty ustaw także wtedy, gdy nikt nie odwiedza aplikacji.
+  // Gdy projekty się odświeżają, wysyłka powiadomień czeka do następnego przebiegu (limit 50 zapytań).
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(refreshProjectsIfDue(env)
-      .then(s => console.log('[zp-proj] cron:', s))
-      .catch(e => console.log('[zp-proj] cron BŁĄD', String(e))));
+    ctx.waitUntil((async () => {
+      let proj = 'błąd';
+      try { proj = await refreshProjectsIfDue(env); console.log('[zp-proj] cron:', proj); }
+      catch (e) { console.log('[zp-proj] cron BŁĄD', String(e)); }
+      if (proj !== 'aktualne') return;
+      try { console.log('[zp-push] cron:', await runPushCycle(env)); }
+      catch (e) { console.log('[zp-push] cron BŁĄD', String(e)); }
+    })());
   },
 };
 
@@ -180,7 +190,7 @@ function corsHeaders(origin) {
   const allow = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
   return {
     'Access-Control-Allow-Origin': allow,
-    'Access-Control-Allow-Methods': 'GET, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
@@ -406,4 +416,231 @@ function publicView(blob) {
     ((b.term || 0) - (a.term || 0)) ||
     (+b.number - +a.number));
   return { updated: blob.updated, terms: blob.terms || [], count: projects.length, projects };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Powiadomienia push o nowych aktach w obserwowanych tematach
+//
+// GET  /push/key          → { key } – klucz publiczny VAPID dla przeglądarki
+// POST /push/subscribe    { endpoint, topics[] } → { id }
+// POST /push/unsubscribe  { endpoint }
+// GET  /push/new?id=…     → { total, acts[] } – co pokazać w powiadomieniu (pyta o to service worker)
+//
+// Prywatność: zapisywany jest tylko adres subskrypcji (losowy URL usługi push przeglądarki)
+// i lista tematów. Bez kont, bez e-maili, bez adresów IP. Wypisanie usuwa wpis od razu.
+//
+// Powiadomienia są wysyłane bez treści („pusty push”), więc nie trzeba ich szyfrować:
+// po otrzymaniu sygnału service worker sam pobiera z /push/new, co pokazać.
+//
+// Sekret (Settings → Variables and Secrets): VAPID_PRIVATE_JWK – klucz prywatny w formacie JWK.
+// Bez niego powiadomienia są po prostu wyłączone, a reszta Workera działa normalnie.
+//
+// Harmonogram: ten sam Cron Trigger co projekty (co 15 minut). Gdy w danym przebiegu
+// odświeżają się projekty, wysyłka czeka do następnego – razem zmieściłyby się z trudem
+// w limicie 50 zapytań na wywołanie (plan Free).
+// ─────────────────────────────────────────────────────────────────────────────
+
+const PUSH_SUB = 'push:sub:';
+const PUSH_SEEN = 'push:seen';
+const PUSH_BATCH = 'push:batch';
+const PUSH_QUEUE = 'push:queue';
+const PUSH_SENDS_PER_RUN = 45;       // 1 zapytanie do API Sejmu + 45 wysyłek < 50
+const PUSH_MAX_TOPICS = 20;
+const PUSH_DAILY_WRITES = 150;       // ochrona dziennego limitu zapisów KV (plan Free)
+const PUSH_SUBJECT = 'https://zmiennikprawny.pl';
+// Tylko prawdziwe usługi push przeglądarek – Worker nie wyśle zapytania pod dowolny adres.
+const PUSH_HOSTS = [/^fcm\.googleapis\.com$/, /^updates\.push\.services\.mozilla\.com$/, /(^|\.)push\.apple\.com$/, /\.notify\.windows\.com$/];
+
+export async function handlePush(request, env, url, cors) {
+  const path = url.pathname;
+  if (!env.VAPID_PRIVATE_JWK) return json({ error: 'push_disabled' }, 503, cors);
+
+  if (path === '/push/key' && request.method === 'GET') {
+    return json({ key: await vapidPublicKey(env) }, 200, cors, 3600);
+  }
+
+  if (path === '/push/new' && request.method === 'GET') {
+    const id = (url.searchParams.get('id') || '').trim();
+    if (!/^[0-9a-f]{32}$/.test(id)) return json({ error: 'bad_id' }, 400, cors);
+    const [sub, batch] = await Promise.all([
+      env.CACHE.getWithMetadata(PUSH_SUB + id),
+      env.CACHE.get(PUSH_BATCH, 'json'),
+    ]);
+    const topics = sub?.metadata?.t || [];
+    const matched = (batch?.acts || [])
+      .map(a => ({ eli: a.eli, title: a.title, topic: topics.find(t => a.hay.includes(t)) }))
+      .filter(a => a.topic);
+    return json({ total: matched.length, acts: matched.slice(0, 5) }, 200, cors);
+  }
+
+  if (request.method !== 'POST') return json({ error: 'method' }, 405, cors);
+  let body;
+  try { body = await request.json(); } catch { return json({ error: 'bad_json' }, 400, cors); }
+  const endpoint = validEndpoint(body?.endpoint);
+  if (!endpoint) return json({ error: 'bad_endpoint' }, 400, cors);
+  const id = await pushId(endpoint);
+
+  if (path === '/push/unsubscribe') {
+    await env.CACHE.delete(PUSH_SUB + id);
+    return json({ ok: true }, 200, cors);
+  }
+
+  if (path === '/push/subscribe') {
+    const topics = cleanTopics(body?.topics);
+    if (!topics.length) {
+      await env.CACHE.delete(PUSH_SUB + id);
+      return json({ id, topics: [] }, 200, cors);
+    }
+    const meta = fitMeta({ e: endpoint, t: topics });
+    const prev = await env.CACHE.getWithMetadata(PUSH_SUB + id);
+    if (prev?.metadata && JSON.stringify(prev.metadata.t) === JSON.stringify(meta.t)) return json({ id, topics: meta.t }, 200, cors);
+    const dayKey = `push:w:${new Date().toISOString().slice(0, 10)}`;
+    const used = parseInt((await env.CACHE.get(dayKey)) || '0', 10);
+    if (used >= PUSH_DAILY_WRITES) return json({ error: 'limit' }, 429, cors);
+    await Promise.all([
+      env.CACHE.put(PUSH_SUB + id, '', { metadata: meta }),
+      env.CACHE.put(dayKey, String(used + 1), { expirationTtl: 60 * 60 * 48 }),
+    ]);
+    return json({ id, topics: meta.t }, 200, cors);
+  }
+
+  return json({ error: 'not_found' }, 404, cors);
+}
+
+/** Jeden przebieg z harmonogramu: dokończ kolejkę albo sprawdź, czy są nowe akty. */
+export async function runPushCycle(env, now = Date.now()) {
+  if (!env.VAPID_PRIVATE_JWK) return 'push wyłączone';
+
+  const queue = await env.CACHE.get(PUSH_QUEUE, 'json');
+  if (queue?.items?.length) return sendFromQueue(env, queue.items);
+
+  // Nowe akty z ostatnich 3 dni (1 zapytanie)
+  const from = new Date(now - 3 * 864e5).toISOString().slice(0, 10);
+  const res = await fetch(`${SEJM}/search?publisher=DU&pubDateFrom=${from}&limit=500`);
+  if (!res.ok) return `API Sejmu ${res.status}`;
+  const items = (await res.json()).items || [];
+
+  const seen = (await env.CACHE.get(PUSH_SEEN, 'json')) || null;
+  const today = new Date(now).toISOString().slice(0, 10);
+  const known = { ...(seen?.elis || {}) };
+  const fresh = items.filter(a => a.ELI && !known[a.ELI]);
+  if (!fresh.length && seen) return 'brak nowych aktów';
+
+  for (const a of fresh) known[a.ELI] = today;
+  const cutoff = new Date(now - 10 * 864e5).toISOString().slice(0, 10);
+  for (const [k, d] of Object.entries(known)) if (d < cutoff) delete known[k];
+  await env.CACHE.put(PUSH_SEEN, JSON.stringify({ elis: known }));
+  // Pierwsze uruchomienie: tylko zapamiętaj stan, żeby nie wysłać powiadomień o starych aktach.
+  if (!seen) return `start: zapamiętano ${fresh.length} aktów`;
+
+  const acts = fresh.map(a => ({
+    eli: a.ELI,
+    title: a.title,
+    hay: actHaystack(a),
+  }));
+
+  const recipients = [];
+  let cursor;
+  do {
+    const page = await env.CACHE.list({ prefix: PUSH_SUB, cursor });
+    for (const k of page.keys) {
+      const t = k.metadata?.t || [];
+      if (k.metadata?.e && acts.some(a => t.some(x => a.hay.includes(x)))) recipients.push({ id: k.name.slice(PUSH_SUB.length), e: k.metadata.e });
+    }
+    cursor = page.list_complete ? null : page.cursor;
+  } while (cursor);
+
+  await env.CACHE.put(PUSH_BATCH, JSON.stringify({ id: now, acts }), { expirationTtl: 60 * 60 * 24 * 7 });
+  if (!recipients.length) return `${acts.length} nowych aktów, brak pasujących subskrypcji`;
+  return sendFromQueue(env, recipients, `${acts.length} nowych aktów: `);
+}
+
+async function sendFromQueue(env, items, prefix = '') {
+  const now = items.slice(0, PUSH_SENDS_PER_RUN);
+  const rest = items.slice(PUSH_SENDS_PER_RUN);
+  let ok = 0, gone = 0, failed = 0;
+  for (const r of now) {
+    try {
+      const res = await fetch(r.e, { method: 'POST', headers: await vapidHeaders(env, r.e), body: '' });
+      if (res.status === 404 || res.status === 410) { gone++; await env.CACHE.delete(PUSH_SUB + r.id); }
+      else if (res.ok) ok++;
+      else failed++;
+    } catch { failed++; }
+  }
+  if (rest.length) await env.CACHE.put(PUSH_QUEUE, JSON.stringify({ items: rest }), { expirationTtl: 60 * 60 * 24 });
+  else await env.CACHE.delete(PUSH_QUEUE);
+  return `${prefix}wysłano ${ok}, nieaktualne ${gone}, błędy ${failed}, w kolejce ${rest.length}`;
+}
+
+// Tak samo jak wyszukiwarka w aplikacji: tytuł, sygnatura, organ, słowa kluczowe.
+export function actHaystack(a) {
+  const body = (a.releasedBy || []).map(b => b.replace(/^MIN\.\s*/i, 'MINISTER ').replace(/^PREZ\.\s*/i, 'PREZES ')).join(' ');
+  return [a.title, `Dz.U. ${a.year} poz. ${a.pos}`, body, ...(a.keywords || [])].join(' | ').toLowerCase();
+}
+
+export function cleanTopics(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const t of list) {
+    if (typeof t !== 'string') continue;
+    const v = t.trim().toLowerCase().slice(0, 60);
+    if (v.length >= 2 && !out.includes(v)) out.push(v);
+    if (out.length >= PUSH_MAX_TOPICS) break;
+  }
+  return out;
+}
+
+// Metadane klucza KV mogą mieć najwyżej 1024 bajty.
+function fitMeta(meta) {
+  const m = { e: meta.e, t: [...meta.t] };
+  while (m.t.length > 1 && new TextEncoder().encode(JSON.stringify(m)).length > 1000) m.t.pop();
+  return m;
+}
+
+export function validEndpoint(v) {
+  if (typeof v !== 'string' || v.length > 1000) return null;
+  let u;
+  try { u = new URL(v); } catch { return null; }
+  if (u.protocol !== 'https:' || !PUSH_HOSTS.some(re => re.test(u.hostname))) return null;
+  return u.href;
+}
+
+export async function pushId(endpoint) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(endpoint));
+  return [...new Uint8Array(h)].slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// ── VAPID (RFC 8292): podpis ES256 przez Web Crypto, bez zewnętrznych bibliotek ──
+const b64u = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64uDecode = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+let vapidCache = null;
+
+async function vapidKeys(env) {
+  if (vapidCache && vapidCache.src === env.VAPID_PRIVATE_JWK) return vapidCache;
+  const jwk = JSON.parse(env.VAPID_PRIVATE_JWK);
+  const key = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', d: jwk.d, x: jwk.x, y: jwk.y, ext: true },
+    { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const pub = new Uint8Array(65);
+  pub[0] = 4; pub.set(b64uDecode(jwk.x), 1); pub.set(b64uDecode(jwk.y), 33);
+  vapidCache = { src: env.VAPID_PRIVATE_JWK, key, pub: b64u(pub), jwts: new Map() };
+  return vapidCache;
+}
+
+export async function vapidPublicKey(env) {
+  return (await vapidKeys(env)).pub;
+}
+
+export async function vapidHeaders(env, endpoint, now = Date.now()) {
+  const k = await vapidKeys(env);
+  const aud = new URL(endpoint).origin;
+  let cached = k.jwts.get(aud);
+  if (!cached || cached.exp - now / 1000 < 3600) {
+    const exp = Math.floor(now / 1000) + 12 * 3600;
+    const enc = o => b64u(new TextEncoder().encode(JSON.stringify(o)));
+    const data = `${enc({ typ: 'JWT', alg: 'ES256' })}.${enc({ aud, exp, sub: PUSH_SUBJECT })}`;
+    const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, k.key, new TextEncoder().encode(data));
+    cached = { jwt: `${data}.${b64u(sig)}`, exp };
+    k.jwts.set(aud, cached);
+  }
+  return { Authorization: `vapid t=${cached.jwt}, k=${k.pub}`, TTL: '86400', Urgency: 'normal' };
 }
