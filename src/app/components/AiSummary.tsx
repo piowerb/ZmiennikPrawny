@@ -131,7 +131,8 @@ export function AiSummary({ act }: { act: LegalAct }) {
             </div>
           )}
           <p className="text-xs leading-relaxed text-gray-500 dark:text-[#7f8a84]">
-            Wygenerowane automatycznie przez AI ({state.data.model}) na podstawie tekstu aktu{state.data.truncated ? ' (akt jest długi – AI przeczytała jego początek)' : ''}. Może zawierać błędy i nie jest poradą prawną. Daty powyżej pochodzą bezpośrednio z ISAP, a wiążący jest wyłącznie tekst w Dzienniku Ustaw.
+            {/* Nazwa modelu bez dopisku „(Cloudflare Workers AI)”, który przychodzi z backendu – mniej nawiasów */}
+            Wygenerowane przez AI{state.data.model ? ` (${state.data.model.replace(/\s*\(.*\)\s*$/, '')})` : ''} na podstawie {state.data.truncated ? 'początku aktu, bo cały tekst jest bardzo długi' : 'tekstu aktu'}. Może zawierać błędy i nie jest poradą prawną – wiąże tylko tekst w Dzienniku Ustaw, a daty pochodzą z ISAP.
           </p>
         </div>
       )}
