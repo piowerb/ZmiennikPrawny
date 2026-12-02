@@ -76,7 +76,7 @@ ZmiennikPrawny powstał, żeby to uprościć: jedna lista nowych aktów, czyteln
 
 ### Jak działa
 
-Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w Dzienniku Ustaw w ciągu ostatnich 30 dni. Każdy akt jest przypisywany do kategorii (ustawa, rozporządzenie, obwieszczenie), a jego słowa kluczowe stają się tematami, które można kliknąć albo obserwować. Zakładka „Wkrótce” zbiera akty wchodzące w życie w ciągu 14 dni. W szczegółach aktu można poprosić AI o wyjaśnienie: czego dotyczy, kogo dotyczy i co zmienia – zawsze z odnośnikiem do przepisu. Zakładka „Projekty” pokazuje, co dopiero nadchodzi: projekty ustaw w Sejmie, w Senacie i u Prezydenta, z oficjalnym opisem Kancelarii Sejmu i przebiegiem prac. Obserwowane tematy i ustawienia są zapisywane wyłącznie w przeglądarce użytkownika – aplikacja nie ma kont ani ciasteczek, a liczy tylko anonimowe statystyki odwiedzin (Cloudflare Web Analytics, bez ciasteczek i bez identyfikowania użytkownika).
+Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w Dzienniku Ustaw w ciągu ostatnich 30 dni. Każdy akt jest przypisywany do kategorii (ustawa, rozporządzenie, obwieszczenie), a jego słowa kluczowe stają się tematami, które można kliknąć albo obserwować. Zakładka „Wkrótce” zbiera akty wchodzące w życie w ciągu 14 dni. W szczegółach aktu można poprosić AI o wyjaśnienie: czego dotyczy, kogo dotyczy, co zmienia i jakie są odpowiedzi na najczęstsze pytania – zawsze z odnośnikiem do przepisu. Zakładka „Projekty” pokazuje, co dopiero nadchodzi: projekty ustaw w Sejmie, w Senacie i u Prezydenta, z oficjalnym opisem Kancelarii Sejmu i przebiegiem prac. Obserwowane tematy i ustawienia są zapisywane wyłącznie w przeglądarce użytkownika – aplikacja nie ma kont ani ciasteczek, a liczy tylko anonimowe statystyki odwiedzin (Cloudflare Web Analytics, bez ciasteczek i bez identyfikowania użytkownika).
 
 ### Dla kogo
 
@@ -94,13 +94,13 @@ Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w D
 | maj 2026 | v1.0 | Pierwsza wersja stabilna: dopracowany interfejs i UX |
 | październik 2026 | v1.2 | Aktualizacja: zakładki „Wkrótce” i „Obserwowane”, grupowanie po dniach, linki do aktów, klikalne tematy i organy, ikonki tematów, tryb ciemny, data wejścia w życie i organ wydający z ISAP, naprawa wyszukiwarki, pełne PWA, ok. 4× mniej pobieranych danych |
 | listopad 2026 | v1.3 | Wyjaśnienia AI (beta) z odnośnikami do przepisów i przyciskami „Zapytaj ChatGPT / Google AI”, zakładka „Projekty” z projektami ustaw w Sejmie, Senacie i u Prezydenta, własny backend na Cloudflare Workers, domena app.zmiennikprawny.pl, anonimowe statystyki i poprawki dostępności |
-| grudzień 2026 | v1.5 | Powiadomienia push o nowych aktach w obserwowanych tematach (Android, komputer, iPhone po dodaniu do ekranu początkowego) oraz najczęstsze pytania do aktu: pod wyjaśnieniem AI 3–5 pytań i odpowiedzi, każda z przepisem |
+| grudzień 2026 | v1.5 | Powiadomienia push o nowych aktach w obserwowanych tematach (Android, komputer, iPhone po dodaniu do ekranu początkowego) oraz najczęstsze pytania do aktu: pod wyjaśnieniem AI 3–5 pytań i odpowiedzi, każda z przepisem. Do tego tematy zwykłą polszczyzną, filtry z ikonami i wygodniejsza obsługa na telefonie |
 
 ## Funkcje
 
 - **Najnowsze akty** – ustawy, rozporządzenia i obwieszczenia z ostatnich 30 dni, pogrupowane według dnia publikacji
 - **Wyszukiwarka** – szuka w tytule, sygnaturze, organie i tematach; trafione frazy są podświetlone
-- **Filtry** – Wszystkie / Ustawy / Rozporządzenia / Obwieszczenia
+- **Filtry** – Wszystkie / Ustawy / Rozporządzenia / Obwieszczenia, z ikonami w kolorach etykiet z listy; na telefonie w układzie 2×2
 - **Wkrótce w życie** – akty, które zaczną obowiązywać w ciągu 14 dni, z odliczaniem dni
 - **Obserwowane tematy** – własna lista słów (zapisana w przeglądarce, bez konta) z oznaczeniem nowych aktów od ostatniej wizyty
 - **Powiadomienia** – po włączeniu telefon albo komputer daje znać, gdy w Dzienniku Ustaw pojawi się akt z obserwowanego tematu; kliknięcie otwiera ten akt
@@ -165,6 +165,7 @@ src/
 │   │   └── ProjectDetail.tsx   # szczegóły projektu i przebieg prac
 │   ├── lib/
 │   │   ├── text.tsx            # daty, kategorie, wyszukiwanie, podświetlanie
+│   │   ├── keywords.ts         # tematy zwykłą polszczyzną („prawo lotnicze”, nie „lotnicze prawo”)
 │   │   ├── topicIcon.tsx       # ikonki tematów
 │   │   ├── phases.ts           # etapy projektów (nazwy, kolejność, kolory)
 │   │   └── storage.ts          # zapis ustawień w przeglądarce
@@ -217,13 +218,13 @@ Aplikacja ──► ai.zmiennikprawny.pl/summary?eli=DU/2026/1530
 1. Aplikacja wysyła tylko sygnaturę aktu (np. `DU/2026/1530`) – żadnych danych użytkownika.
 2. Worker sprawdza, czy podsumowanie jest już w pamięci. Jeśli tak, zwraca je od razu.
 3. Jeśli nie – pobiera oficjalny PDF z API Sejmu, zamienia go na tekst i wysyła do modelu **Gemma 4 26B** z instrukcją: *odpowiadaj wyłącznie na podstawie tekstu, przy każdej zmianie podaj przepis, nie podawaj dat*.
-4. Odpowiedź (czego dotyczy, kogo dotyczy, do 5 zmian i do 5 najczęstszych pytań z odpowiedziami) trafia do pamięci na 180 dni, więc każdy akt jest streszczany tylko raz. Pytania powstają w tym samym wywołaniu modelu, więc nie zwiększają kosztów ani limitów.
+4. Odpowiedź (czego dotyczy, kogo dotyczy, do 5 zmian i do 5 najczęstszych pytań z odpowiedziami) trafia do pamięci na 180 dni, więc każdy akt jest streszczany tylko raz. Pytania powstają w tym samym wywołaniu modelu, więc nie zużywają dodatkowych zapytań z dziennego limitu.
 
 **Zasady bezpieczeństwa**
 - **Daty nie pochodzą z AI** – data publikacji i wejścia w życie zawsze idą z ISAP.
 - **Każda zmiana i odpowiedź ma przepis** – np. „(art. 2)” albo „(§ 3)”, żeby łatwo sprawdzić ją w źródle.
 - **Zastrzeżenie przy każdym podsumowaniu** – to pomoc, a nie porada prawna.
-- **Limity** – tylko akty z ostatnich 90 dni i maks. 150 nowych podsumowań dziennie; działa na darmowym planie Cloudflare, bez ryzyka kosztów.
+- **Limity** – tylko akty z ostatnich 90 dni (wyjątek: przykładowy akt ze strony zmiennikprawny.pl) i maks. 150 nowych podsumowań dziennie; działa na darmowym planie Cloudflare, bez ryzyka kosztów.
 
 ## Projekty ustaw
 
