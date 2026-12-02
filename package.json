@@ -1,7 +1,7 @@
 {
   "name": "zmiennik-prawny",
   "private": true,
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Aplikacja do śledzenia nowych aktów prawnych z Dziennika Ustaw RP",
   "author": "piowerb",
   "type": "module",

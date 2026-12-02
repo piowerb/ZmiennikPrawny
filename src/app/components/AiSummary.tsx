@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ExternalLinkIcon, SparklesIcon } from 'lucide-react';
+import { ChevronDownIcon, ExternalLinkIcon, SparklesIcon } from 'lucide-react';
 import { LegalAct } from '../types/LegalAct';
 
 /** Adres Cloudflare Workera z podsumowaniami AI (worker/zp-ai-worker.js). */
@@ -9,6 +9,7 @@ interface Summary {
   czego: string;
   kogo: string;
   zmiany: string[];
+  pytania?: { q: string; a: string }[];
   model: string;
   truncated?: boolean;
 }
@@ -68,7 +69,7 @@ export function AiSummary({ act }: { act: LegalAct }) {
 
       {state.kind === 'idle' && (
         <div className="space-y-3">
-          <p className="text-sm text-gray-600 dark:text-[#9aa59f]">Krótkie streszczenie prostym językiem: czego dotyczy akt, kogo dotyczy i co zmienia.</p>
+          <p className="text-sm text-gray-600 dark:text-[#9aa59f]">Krótkie streszczenie prostym językiem: czego dotyczy akt, kogo dotyczy, co zmienia i odpowiedzi na najczęstsze pytania.</p>
           <button onClick={load} className="flex items-center justify-center gap-2 w-full min-h-[48px] rounded-xl font-medium text-white bg-[#005130] hover:bg-[#003d24] dark:bg-[#1f7a52] dark:hover:bg-[#25905f] transition-colors">
             <SparklesIcon className="w-5 h-5" aria-hidden /> Wyjaśnij prostym językiem
           </button>
@@ -111,6 +112,22 @@ export function AiSummary({ act }: { act: LegalAct }) {
               <ul className="list-disc pl-5 space-y-1.5 marker:text-[#005130] dark:marker:text-[#6fd3a2]">
                 {state.data.zmiany.map((z, i) => <li key={i}>{z}</li>)}
               </ul>
+            </div>
+          )}
+          {!!state.data.pytania?.length && (
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-[#9aa59f] mb-2">Najczęstsze pytania</h3>
+              <div className="space-y-2">
+                {state.data.pytania.map((p, i) => (
+                  <details key={i} className="group rounded-xl border border-[#cfe6da] bg-white dark:border-[#1f3a2c] dark:bg-[#0d1511]">
+                    <summary className="flex items-start gap-3 min-h-[44px] px-3 py-2.5 cursor-pointer list-none [&::-webkit-details-marker]:hidden font-medium text-gray-900 dark:text-[#e8ece9]">
+                      <span className="flex-1">{p.q}</span>
+                      <ChevronDownIcon className="w-5 h-5 mt-0.5 shrink-0 text-[#005130] dark:text-[#6fd3a2] transition-transform group-open:rotate-180" aria-hidden />
+                    </summary>
+                    <p className="px-3 pb-3 text-[15px] leading-relaxed">{p.a}</p>
+                  </details>
+                ))}
+              </div>
             </div>
           )}
           <p className="text-xs leading-relaxed text-gray-500 dark:text-[#7f8a84]">

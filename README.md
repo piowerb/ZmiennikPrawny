@@ -43,7 +43,7 @@
 | **Kontakt** | [adres e-mail na stronie zmiennikprawny.pl](https://zmiennikprawny.pl/#kontakt) |
 | **Początek prac** | wrzesień 2025 |
 | **Pierwsze publiczne wydanie** | listopad 2025 (Beta) |
-| **Aktualna wersja** | v1.4 (grudzień 2026) |
+| **Aktualna wersja** | v1.5 (grudzień 2026) |
 | **Język interfejsu** | polski |
 | **Platformy** | przeglądarka, Android, iOS (jako PWA) |
 | **Technologie** | React, TypeScript, Tailwind CSS, Vite, Cloudflare Workers AI |
@@ -95,6 +95,7 @@ Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w D
 | październik 2026 | v1.2 | Aktualizacja: zakładki „Wkrótce” i „Obserwowane”, grupowanie po dniach, linki do aktów, klikalne tematy i organy, ikonki tematów, tryb ciemny, data wejścia w życie i organ wydający z ISAP, naprawa wyszukiwarki, pełne PWA, ok. 4× mniej pobieranych danych |
 | listopad 2026 | v1.3 | Wyjaśnienia AI (beta) z odnośnikami do przepisów i przyciskami „Zapytaj ChatGPT / Google AI”, zakładka „Projekty” z projektami ustaw w Sejmie, Senacie i u Prezydenta, własny backend na Cloudflare Workers, domena app.zmiennikprawny.pl, anonimowe statystyki i poprawki dostępności |
 | grudzień 2026 | v1.4 | Powiadomienia push o nowych aktach w obserwowanych tematach (Android, komputer, iPhone po dodaniu do ekranu początkowego) |
+| grudzień 2026 | v1.5 | Najczęstsze pytania do aktu: pod wyjaśnieniem AI 3–5 pytań i odpowiedzi, każda z przepisem |
 
 ## Funkcje
 
@@ -105,7 +106,7 @@ Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w D
 - **Obserwowane tematy** – własna lista słów (zapisana w przeglądarce, bez konta) z oznaczeniem nowych aktów od ostatniej wizyty
 - **Powiadomienia** – po włączeniu telefon albo komputer daje znać, gdy w Dzienniku Ustaw pojawi się akt z obserwowanego tematu; kliknięcie otwiera ten akt
 - **Klikalne tematy i organy** – jedno kliknięcie pokazuje wszystkie akty z danym tematem albo od danego organu; każdy temat ma swoją ikonkę
-- **Wyjaśnienia AI (beta)** – w szczegółach aktu jedno kliknięcie daje streszczenie prostym językiem: czego dotyczy, kogo dotyczy i najważniejsze zmiany, każda z przepisem; daty zawsze z ISAP, nie z AI
+- **Wyjaśnienia AI (beta)** – w szczegółach aktu jedno kliknięcie daje streszczenie prostym językiem: czego dotyczy, kogo dotyczy, najważniejsze zmiany i odpowiedzi na najczęstsze pytania, każda z przepisem; daty zawsze z ISAP, nie z AI
 - **Projekty ustaw** – co dopiero nadchodzi: projekty pogrupowane według etapu (podpisane, u Prezydenta, w Senacie, w Sejmie, weto, Trybunał Konstytucyjny), z oznaczeniem wnioskodawcy, trybu pilnego i wdrażania prawa UE
 - **Szczegóły projektu** – opis Kancelarii Sejmu, pełny przebieg prac z datami i decyzjami, linki do sejm.gov.pl i do prac rządu w RCL, własny adres (np. `/#/projekt/10/3400`)
 - **Pytania do aktu i projektu** – przyciski „Zapytaj ChatGPT” i „Zapytaj Google AI” (tryb AI w wyszukiwarce Google, oparty na Gemini) otwierają rozmowę z gotowym pytaniem o konkretny akt albo projekt
@@ -217,11 +218,11 @@ Aplikacja ──► ai.zmiennikprawny.pl/summary?eli=DU/2026/1530
 1. Aplikacja wysyła tylko sygnaturę aktu (np. `DU/2026/1530`) – żadnych danych użytkownika.
 2. Worker sprawdza, czy podsumowanie jest już w pamięci. Jeśli tak, zwraca je od razu.
 3. Jeśli nie – pobiera oficjalny PDF z API Sejmu, zamienia go na tekst i wysyła do modelu **Gemma 4 26B** z instrukcją: *odpowiadaj wyłącznie na podstawie tekstu, przy każdej zmianie podaj przepis, nie podawaj dat*.
-4. Odpowiedź (czego dotyczy, kogo dotyczy, do 5 zmian) trafia do pamięci na 180 dni, więc każdy akt jest streszczany tylko raz.
+4. Odpowiedź (czego dotyczy, kogo dotyczy, do 5 zmian i do 5 najczęstszych pytań z odpowiedziami) trafia do pamięci na 180 dni, więc każdy akt jest streszczany tylko raz. Pytania powstają w tym samym wywołaniu modelu, więc nie zwiększają kosztów ani limitów.
 
 **Zasady bezpieczeństwa**
 - **Daty nie pochodzą z AI** – data publikacji i wejścia w życie zawsze idą z ISAP.
-- **Każda zmiana ma przepis** – np. „(art. 2)” albo „(§ 3)”, żeby łatwo sprawdzić ją w źródle.
+- **Każda zmiana i odpowiedź ma przepis** – np. „(art. 2)” albo „(§ 3)”, żeby łatwo sprawdzić ją w źródle.
 - **Zastrzeżenie przy każdym podsumowaniu** – to pomoc, a nie porada prawna.
 - **Limity** – tylko akty z ostatnich 90 dni i maks. 150 nowych podsumowań dziennie; działa na darmowym planie Cloudflare, bez ryzyka kosztów.
 

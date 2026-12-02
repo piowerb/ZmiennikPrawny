@@ -2,7 +2,7 @@
  * ZmiennikPrawny AI – podsumowania aktów prawnych (Cloudflare Worker, plan Free)
  *
  * GET /summary?eli=DU/2026/1527
- *   → { eli, czego, kogo, zmiany[], model, generated, truncated, cached }
+ *   → { eli, czego, kogo, zmiany[], pytania[{q, a}], model, generated, truncated, cached }
  *
  * GET /projects
  *   → { updated, terms[], count, projects[] } – projekty ustaw w toku (bez AI, dane z API Sejmu);
@@ -28,7 +28,7 @@ const MODELS = [
   { id: '@cf/google/gemma-4-26b-a4b-it', label: 'Gemma 4 26B', maxTokens: 4000 },
   { id: '@cf/zai-org/glm-4.7-flash', label: 'GLM-4.7 Flash', maxTokens: 4000 }, // model „myślący” – potrzebuje więcej tokenów
 ];
-const PROMPT_VERSION = 'v3';
+const PROMPT_VERSION = 'v4';
 const MAX_DAYS = 90;
 // Przykład ze strony zmiennikprawny.pl („Zobacz przykład”): działa bez limitu wieku, a wyjaśnienie nie wygasa.
 const PINNED = new Set(['DU/2026/1530']);
@@ -52,8 +52,9 @@ Zasady:
 4. Przy każdej zmianie podaj w nawiasie przepis, którego dotyczy, np. (art. 2) albo (§ 1).
 5. Jeśli czegoś nie da się ustalić z tekstu, napisz "nie wynika z tekstu".
 6. W polu "kogo" wymień grupy w mianowniku, jak w zwykłym zdaniu: wielką literą tylko pierwsze słowo i nazwy własne, np. "Pracodawcy, pracownicy i urzędy pracy", a nie "pracodawców, pracowników" ani "Pracodawcy, Pracownicy".
+7. W polu "pytania" podaj 3–5 pytań, które najczęściej zadałaby osoba, której akt dotyczy (np. czy mnie to dotyczy, co muszę zrobić, co zmienia się w praktyce, co grozi za niezastosowanie się), i odpowiedz na nie krótko, wyłącznie na podstawie tekstu, z przepisem w nawiasie na końcu odpowiedzi. Nie pytaj o daty. Jeśli odpowiedzi nie ma w tekście, pomiń to pytanie.
 Odpowiedz WYŁĄCZNIE poprawnym obiektem JSON, bez komentarzy i bez bloków kodu:
-{"czego":"1–2 zdania: czego dotyczy akt","kogo":"kogo bezpośrednio dotyczy – w mianowniku, od wielkiej litery, krótko","zmiany":["najważniejsze zmiany, maksymalnie 5, każda do 25 słów, z przepisem w nawiasie"]}`;
+{"czego":"1–2 zdania: czego dotyczy akt","kogo":"kogo bezpośrednio dotyczy – w mianowniku, od wielkiej litery, krótko","zmiany":["najważniejsze zmiany, maksymalnie 5, każda do 25 słów, z przepisem w nawiasie"],"pytania":[{"q":"pytanie zadane zwykłym językiem","a":"odpowiedź w 1–2 zdaniach, z przepisem w nawiasie"}]}`;
 
 export default {
   async fetch(request, env, ctx) {
@@ -185,14 +186,27 @@ export function parseSummary(raw) {
   const czego = str(o.czego, 600);
   const kogo = str(o.kogo, 400);
   const zmiany = (Array.isArray(o.zmiany) ? o.zmiany : []).map(z => str(z, 300)).filter(Boolean).slice(0, 5);
+  const pytania = (Array.isArray(o.pytania) ? o.pytania : [])
+    .map(p => ({ q: str(p?.q, 200), a: str(p?.a, 500) }))
+    .filter(p => p.q && p.a)
+    .slice(0, 5);
   if (!czego) return null;
-  return tidySummary({ czego, kogo, zmiany });
+  return tidySummary({ czego, kogo, zmiany, pytania });
 }
 
 // Pierwsza litera wielka w każdym polu (modele czasem zaczynają od małej).
 const cap = s => (typeof s === 'string' && s ? s.charAt(0).toLocaleUpperCase('pl-PL') + s.slice(1) : s);
+const asQuestion = s => (s && !/[?？]$/.test(s) ? `${s}?` : s);
 export function tidySummary(o) {
-  return { czego: cap(o.czego), kogo: cap(o.kogo), zmiany: Array.isArray(o.zmiany) ? o.zmiany.map(cap) : o.zmiany };
+  return {
+    czego: cap(o.czego),
+    kogo: cap(o.kogo),
+    zmiany: Array.isArray(o.zmiany) ? o.zmiany.map(cap) : o.zmiany,
+    // Pytania bez odpowiedzi w tekście aktu pomijamy – lepiej mniej pytań niż puste odpowiedzi.
+    pytania: Array.isArray(o.pytania)
+      ? o.pytania.filter(p => p?.q && p?.a && !/nie wynika z tekstu/i.test(p.a)).map(p => ({ q: asQuestion(cap(p.q)), a: cap(p.a) }))
+      : [],
+  };
 }
 
 function corsHeaders(origin) {
