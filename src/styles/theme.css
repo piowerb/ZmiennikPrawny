@@ -125,9 +125,28 @@
 }
 
 @layer base {
+  /* Zachowanie jak w aplikacji na telefonie: bez powiększania, „gumowania” i szarych mignięć przy stuknięciu. */
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    touch-action: manipulation; /* bez powiększania podwójnym stuknięciem */
+    overscroll-behavior: none;
+  }
+
   body {
-    overscroll-behavior-y: none;
+    overscroll-behavior: none;
     -webkit-overflow-scrolling: touch;
+  }
+
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Przyciski i zakładki nie zaznaczają się przy przytrzymaniu (tekst aktów nadal można zaznaczać i kopiować). */
+  button, [role="tab"], [role="switch"], summary {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
 
   @supports (padding: max(0px)) {
