@@ -27,7 +27,7 @@
   &nbsp;
   <img src="docs/screenshot-mobile-watch.png" width="23%" alt="ZmiennikPrawny na telefonie – obserwowane tematy i powiadomienia push" />
   &nbsp;
-  <img src="docs/screenshot-mobile-ai.png" width="23%" alt="ZmiennikPrawny na telefonie – wyjaśnienie aktu przez AI" />
+  <img src="docs/screenshot-mobile-ai.png" width="23%" alt="ZmiennikPrawny na telefonie – wyjaśnienie aktu przez AI i najczęstsze pytania" />
   &nbsp;
   <img src="docs/screenshot-mobile-projects.png" width="23%" alt="ZmiennikPrawny na telefonie – projekty ustaw" />
 </div>
