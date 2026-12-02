@@ -596,9 +596,34 @@ async function sendFromQueue(env, items, prefix = '') {
 }
 
 // Tak samo jak wyszukiwarka w aplikacji: tytuł, sygnatura, organ, słowa kluczowe.
+// Słowa kluczowe ISAP mają szyk odwrócony („lotnicze prawo”); aplikacja pokazuje „prawo lotnicze”,
+// więc do dopasowania tematów bierzemy obie formy (tak samo jak src/app/lib/keywords.ts).
+const KEYWORD_SWAP = {
+  'energetyczna gospodarka': 'gospodarka energetyczna',
+  'finansowa gospodarka': 'gospodarka finansowa',
+  'przeciwpożarowa ochrona': 'ochrona przeciwpożarowa',
+  'badawczo-rozwojowe jednostki': 'jednostki badawczo-rozwojowe',
+  'dyplomatyczne przedstawicielstwa': 'przedstawicielstwa dyplomatyczne',
+  'emerytalne programy': 'programy emerytalne',
+  'farmaceutyczne środki': 'środki farmaceutyczne',
+  'konsularne urzędy': 'urzędy konsularne',
+  'medyczne wyroby': 'wyroby medyczne',
+  'rentgenowskie aparaty': 'aparaty rentgenowskie',
+  'socjalna działalność': 'działalność socjalna',
+  'weterynaryjna służba': 'służba weterynaryjna',
+  'elektroniczne urządzenia': 'urządzenia elektroniczne',
+};
+export function naturalKeyword(keyword) {
+  const k = String(keyword).trim();
+  if (KEYWORD_SWAP[k]) return KEYWORD_SWAP[k];
+  const m = k.match(/^(.+?) (prawo|postępowanie)( .+)?$/);
+  return m ? `${m[2]} ${m[1]}${m[3] ?? ''}` : k;
+}
+
 export function actHaystack(a) {
   const body = (a.releasedBy || []).map(b => b.replace(/^MIN\.\s*/i, 'MINISTER ').replace(/^PREZ\.\s*/i, 'PREZES ')).join(' ');
-  return [a.title, `Dz.U. ${a.year} poz. ${a.pos}`, body, ...(a.keywords || [])].join(' | ').toLowerCase();
+  const keywords = (a.keywords || []).flatMap(k => [k, naturalKeyword(k)]);
+  return [a.title, `Dz.U. ${a.year} poz. ${a.pos}`, body, ...keywords].join(' | ').toLowerCase();
 }
 
 export function cleanTopics(list) {

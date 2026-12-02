@@ -1,4 +1,5 @@
 import { LegalAct, LegalActCategory } from '../types/LegalAct';
+import { naturalKeyword } from '../lib/keywords';
 
 const API = 'https://api.sejm.gov.pl/eli/acts';
 const DAYS_BACK = 30;
@@ -67,7 +68,7 @@ const convert = (a: ApiAct): LegalAct => {
     ? a.releasedBy.map(prettifyBody).join(', ')
     : bodyFromTitle(a.title);
 
-  const tags = (a.keywords || []).filter(Boolean).slice(0, 5);
+  const tags = [...new Set((a.keywords || []).filter(Boolean).map(naturalKeyword))].slice(0, 5);
 
   return {
     id: a.ELI || `${a.year}-${a.pos}`,
