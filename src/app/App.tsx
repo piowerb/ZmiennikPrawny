@@ -347,16 +347,24 @@ export default function App() {
             </>
           )}
 
-          {/* Stopka: trzy krótkie punkty zamiast dwóch akapitów; szczegóły prywatności są w FAQ na zmiennikprawny.pl */}
-          <footer className="px-4 pt-8 pb-[calc(2.5rem+env(safe-area-inset-bottom))] text-xs text-gray-500 dark:text-[#7f8a84]">
-            <ul className="max-w-sm mx-auto space-y-2.5">
-              <li className="flex gap-2.5"><LandmarkIcon className="w-4 h-4 shrink-0 mt-px" aria-hidden />Dane pochodzą z oficjalnego API Sejmu RP, ale ZmiennikPrawny nie jest serwisem Sejmu.</li>
-              <li className="flex gap-2.5"><ScaleIcon className="w-4 h-4 shrink-0 mt-px" aria-hidden />Moc prawną ma wyłącznie tekst w Dzienniku Ustaw, a informacje w aplikacji nie są poradą prawną.</li>
-              <li className="flex gap-2.5"><ShieldIcon className="w-4 h-4 shrink-0 mt-px" aria-hidden /><span>Nie wymagamy konta i nie używamy ciasteczek, a statystyki odwiedzin są anonimowe. <a href="https://zmiennikprawny.pl/#faq" target="_blank" rel="noopener noreferrer" className="whitespace-nowrap underline underline-offset-2 hover:text-gray-900 dark:hover:text-[#e8ece9]">Prywatność i dane</a></span></li>
-            </ul>
-            <div className="mt-5 text-center">
-              <a href="https://github.com/piowerb" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-full border border-gray-200 dark:border-[#26302b] hover:text-gray-900 dark:hover:text-[#e8ece9]">
-                <GithubIcon className="w-3.5 h-3.5" /> Autor: Piotr Werbowy
+          {/* Stopka: dwie etykiety, jedno zdanie zastrzeżenia i rząd linków – wszystko wyśrodkowane */}
+          <footer className="mt-8 border-t border-gray-200 dark:border-[#26302b] px-4 pt-7 pb-[calc(2.5rem+env(safe-area-inset-bottom))] text-center text-xs text-gray-500 dark:text-[#7f8a84]">
+            <div className="flex flex-wrap justify-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 dark:bg-[#1a221e] px-3 py-1.5 font-medium text-gray-600 dark:text-[#9aa59f]">
+                <LandmarkIcon className="w-3.5 h-3.5" aria-hidden />Oficjalne dane z API Sejmu RP
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 dark:bg-[#1a221e] px-3 py-1.5 font-medium text-gray-600 dark:text-[#9aa59f]">
+                <ShieldIcon className="w-3.5 h-3.5" aria-hidden />Bez konta i ciasteczek
+              </span>
+            </div>
+            <p className="mt-4 mx-auto max-w-lg leading-relaxed text-balance">
+              ZmiennikPrawny jest niezależną aplikacją, a nie serwisem Sejmu RP. Informacje w aplikacji nie są poradą prawną – moc prawną ma wyłącznie tekst w Dzienniku Ustaw.
+            </p>
+            <div className="mt-3 flex flex-wrap justify-center items-center gap-x-3">
+              <a href="https://zmiennikprawny.pl/#faq" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#e8ece9]">Prywatność i dane</a>
+              <a href="https://zmiennikprawny.pl" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#e8ece9]">zmiennikprawny.pl</a>
+              <a href="https://github.com/piowerb" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#e8ece9]">
+                <GithubIcon className="w-3.5 h-3.5" aria-hidden />Piotr Werbowy
               </a>
             </div>
           </footer>
