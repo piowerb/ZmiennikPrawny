@@ -12,7 +12,7 @@
  *
  * Bezpieczeństwo kosztów (plan Free = brak karty = brak rachunku):
  *  - każdy akt jest streszczany tylko raz, potem odpowiedź idzie z pamięci (KV),
- *  - tylko akty z Dziennika Ustaw z ostatnich MAX_DAYS dni,
+ *  - tylko akty z Dziennika Ustaw z ostatnich MAX_DAYS dni (poza przykładem ze strony – PINNED),
  *  - dzienny limit nowych podsumowań (DAILY_LIMIT),
  *  - długie akty są przycinane do MAX_CHARS znaków.
  *
@@ -30,6 +30,8 @@ const MODELS = [
 ];
 const PROMPT_VERSION = 'v3';
 const MAX_DAYS = 90;
+// Przykład ze strony zmiennikprawny.pl („Zobacz przykład”): działa bez limitu wieku, a wyjaśnienie nie wygasa.
+const PINNED = new Set(['DU/2026/1530']);
 const MAX_CHARS = 60000;
 const DAILY_LIMIT = 150;
 const CACHE_TTL = 60 * 60 * 24 * 180; // 180 dni
@@ -86,7 +88,7 @@ export default {
     log('meta', eli);
     const published = new Date(meta.promulgation || meta.announcementDate || 0);
     const ageDays = (Date.now() - published.getTime()) / 864e5;
-    if (!(ageDays <= MAX_DAYS)) return json({ error: 'too_old', maxDays: MAX_DAYS }, 403, cors);
+    if (!PINNED.has(eli) && !(ageDays <= MAX_DAYS)) return json({ error: 'too_old', maxDays: MAX_DAYS }, 403, cors);
 
     // 2. Dzienny limit nowych podsumowań
     const dayKey = `gen:${new Date().toISOString().slice(0, 10)}`;
@@ -143,7 +145,7 @@ export default {
       truncated,
     };
     ctx.waitUntil(Promise.all([
-      env.CACHE.put(key, JSON.stringify(result), { expirationTtl: CACHE_TTL }),
+      env.CACHE.put(key, JSON.stringify(result), PINNED.has(eli) ? {} : { expirationTtl: CACHE_TTL }),
       env.CACHE.put(dayKey, String(used + 1), { expirationTtl: 60 * 60 * 48 }),
     ]));
     return json({ ...result, cached: false }, 200, cors, 3600);
