@@ -94,8 +94,7 @@ Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w D
 | maj 2026 | v1.0 | Pierwsza wersja stabilna: dopracowany interfejs i UX |
 | październik 2026 | v1.2 | Aktualizacja: zakładki „Wkrótce” i „Obserwowane”, grupowanie po dniach, linki do aktów, klikalne tematy i organy, ikonki tematów, tryb ciemny, data wejścia w życie i organ wydający z ISAP, naprawa wyszukiwarki, pełne PWA, ok. 4× mniej pobieranych danych |
 | listopad 2026 | v1.3 | Wyjaśnienia AI (beta) z odnośnikami do przepisów i przyciskami „Zapytaj ChatGPT / Google AI”, zakładka „Projekty” z projektami ustaw w Sejmie, Senacie i u Prezydenta, własny backend na Cloudflare Workers, domena app.zmiennikprawny.pl, anonimowe statystyki i poprawki dostępności |
-| grudzień 2026 | v1.4 | Powiadomienia push o nowych aktach w obserwowanych tematach (Android, komputer, iPhone po dodaniu do ekranu początkowego) |
-| grudzień 2026 | v1.5 | Najczęstsze pytania do aktu: pod wyjaśnieniem AI 3–5 pytań i odpowiedzi, każda z przepisem |
+| grudzień 2026 | v1.5 | Powiadomienia push o nowych aktach w obserwowanych tematach (Android, komputer, iPhone po dodaniu do ekranu początkowego) oraz najczęstsze pytania do aktu: pod wyjaśnieniem AI 3–5 pytań i odpowiedzi, każda z przepisem |
 
 ## Funkcje
 
