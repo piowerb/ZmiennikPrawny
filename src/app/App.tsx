@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeftIcon, GithubIcon, MoonIcon, RefreshCwIcon, SearchIcon, SunIcon, XIcon } from 'lucide-react';
+import { ArrowLeftIcon, FileTextIcon, GithubIcon, LayersIcon, MegaphoneIcon, MoonIcon, RefreshCwIcon, ScaleIcon, SearchIcon, SunIcon, XIcon } from 'lucide-react';
 import { fetchActByEli, fetchRecentLegalActs } from './services/isapService';
 import { LegalAct, LegalActCategory } from './types/LegalAct';
 import { ActList, ListSkeleton } from './components/ActList';
@@ -22,11 +22,12 @@ type Tab = 'latest' | 'soon' | 'watch' | 'projects';
 type LoadState = 'idle' | 'loading' | 'error' | 'done';
 type Refine = { kind: 'tag' | 'body'; value: string } | null;
 
-const FILTERS: { id: 'all' | LegalActCategory; label: string }[] = [
-  { id: 'all', label: 'Wszystkie' },
-  { id: 'ustawa', label: 'Ustawy' },
-  { id: 'rozporzadzenie', label: 'Rozporządzenia' },
-  { id: 'ogloszenie', label: 'Obwieszczenia' },
+// Ikony w kolorach etykiet z listy (Ustawa – bursztyn, Rozporządzenie – błękit, Obwieszczenie – fiolet)
+const FILTERS: { id: 'all' | LegalActCategory; label: string; icon: typeof ScaleIcon; iconCls: string }[] = [
+  { id: 'all', label: 'Wszystkie', icon: LayersIcon, iconCls: 'text-gray-500 dark:text-[#9aa59f]' },
+  { id: 'ustawa', label: 'Ustawy', icon: ScaleIcon, iconCls: 'text-amber-700 dark:text-amber-300' },
+  { id: 'rozporzadzenie', label: 'Rozporządzenia', icon: FileTextIcon, iconCls: 'text-sky-700 dark:text-sky-300' },
+  { id: 'ogloszenie', label: 'Obwieszczenia', icon: MegaphoneIcon, iconCls: 'text-violet-700 dark:text-violet-300' },
 ];
 const SOON_DAYS = 14;
 const ELI_HASH = /^#\/(DU\/\d{4}\/\d+)$/;
@@ -218,7 +219,7 @@ export default function App() {
     { id: 'projects', label: 'Projekty', count: projState === 'done' ? projShown.length : undefined },
   ];
 
-  const pill = (active: boolean) => `px-3.5 sm:px-4 min-h-[40px] rounded-full text-sm whitespace-nowrap transition-colors ${
+  const pill = (active: boolean) => `inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 min-h-[40px] rounded-full text-sm whitespace-nowrap transition-colors ${
     active ? 'bg-[#005130] text-white dark:bg-[#1f7a52]' : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-[#1a221e] dark:text-[#c9d1cc] dark:hover:bg-[#222c27]'}`;
 
   return (
@@ -277,13 +278,17 @@ export default function App() {
                     </button>
                   ))}
                 </div>
-                <div className="flex flex-wrap gap-2">
+                {/* Na telefonie rodzaje aktów w układzie 2×2 (bez pustego miejsca obok „Obwieszczeń”), od sm w jednym rzędzie */}
+                <div className={tab === 'projects' ? 'flex flex-wrap gap-2' : 'grid grid-cols-2 gap-2 sm:flex sm:flex-wrap'}>
                   {tab === 'projects'
                     ? phaseFilters.map(f => (
                       <button key={f.id} onClick={() => setPhase(f.id)} className={pill(phase === f.id)}>{f.label}</button>
                     ))
                     : FILTERS.map(f => (
-                      <button key={f.id} onClick={() => setFilter(f.id)} className={pill(filter === f.id)}>{f.label}</button>
+                      <button key={f.id} onClick={() => setFilter(f.id)} className={pill(filter === f.id)}>
+                        <f.icon className={`w-4 h-4 shrink-0 ${filter === f.id ? '' : f.iconCls}`} aria-hidden />
+                        {f.label}
+                      </button>
                     ))}
                 </div>
                 {refine && tab !== 'projects' && (
