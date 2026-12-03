@@ -64,7 +64,6 @@ export function AiSummary({ act }: { act: LegalAct }) {
       <div className="flex items-center gap-2">
         <SparklesIcon className="w-5 h-5 text-[#005130] dark:text-[#6fd3a2]" aria-hidden />
         <h2 id="ai-title" className="font-semibold text-gray-900 dark:text-[#e8ece9]">Wyjaśnienie AI</h2>
-        <span className="ml-auto text-[11px] font-medium uppercase tracking-wide px-2 py-0.5 rounded-full bg-white text-[#005130] border border-[#cfe6da] dark:bg-transparent dark:text-[#6fd3a2] dark:border-[#1f3a2c]">beta</span>
       </div>
 
       {state.kind === 'idle' && (
