@@ -1,3 +1,4 @@
+import { searchTerms } from './text';
 import { Project, ProjectPhase } from '../types/Project';
 
 /** Kolejność: najbliżej wejścia w życie na górze, zatrzymane na końcu. */
@@ -52,12 +53,14 @@ export const capitalizeFirst = (s: string) => s.charAt(0).toUpperCase() + s.slic
 
 /** Czy projekt pasuje do frazy (tytuł, numer druku, opis, wnioskodawca). */
 export const matchesProject = (p: Project, query: string) => {
+  const terms = searchTerms(query);
+  if (!terms.length) return true;
   const q = query.trim().toLowerCase();
-  if (!q) return true;
   return (
-    p.title.toLowerCase().includes(q) ||
     p.number === q.replace(/^(druk\s*(nr)?\s*)/, '') ||
-    (p.description || '').toLowerCase().includes(q) ||
-    (p.author || '').toLowerCase().includes(q)
+    terms.some(t =>
+      p.title.toLowerCase().includes(t) ||
+      (p.description || '').toLowerCase().includes(t) ||
+      (p.author || '').toLowerCase().includes(t))
   );
 };

@@ -63,6 +63,7 @@
 - [Źródło danych (API Sejmu RP)](#źródło-danych-api-sejmu-rp)
 - [ZmiennikPrawny AI](#zmiennikprawny-ai)
 - [Projekty ustaw](#projekty-ustaw)
+- [Akty „Wkrótce” z długim vacatio legis](#akty-wkrótce-z-długim-vacatio-legis)
 - [Powiadomienia](#powiadomienia)
 - [iPhone i PWA](#iphone-i-pwa)
 - [Licencja i prawa autorskie](#licencja-i-prawa-autorskie)
@@ -77,7 +78,7 @@ ZmiennikPrawny powstał, żeby to uprościć: jedna lista nowych aktów, czyteln
 
 ### Jak działa
 
-Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w Dzienniku Ustaw w ciągu ostatnich 30 dni. Każdy akt jest przypisywany do kategorii (ustawa, rozporządzenie, obwieszczenie), a jego słowa kluczowe stają się tematami, które można kliknąć albo obserwować. Zakładka „Wkrótce” zbiera akty wchodzące w życie w ciągu 14 dni. W szczegółach aktu można poprosić AI o wyjaśnienie: czego dotyczy, kogo dotyczy, co zmienia i jakie są odpowiedzi na najczęstsze pytania – zawsze z odnośnikiem do przepisu. Zakładka „Projekty” pokazuje, co dopiero nadchodzi: projekty ustaw w Sejmie, w Senacie i u Prezydenta, z oficjalnym opisem Kancelarii Sejmu i przebiegiem prac. Obserwowane tematy i ustawienia są zapisywane wyłącznie w przeglądarce użytkownika – aplikacja nie ma kont ani ciasteczek, a liczy tylko anonimowe statystyki odwiedzin (Cloudflare Web Analytics, bez ciasteczek i bez identyfikowania użytkownika). Szczegóły opisuje [polityka prywatności](https://zmiennikprawny.pl/prywatnosc).
+Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w Dzienniku Ustaw w ciągu ostatnich 30 dni. Każdy akt jest przypisywany do kategorii (ustawa, rozporządzenie, obwieszczenie), a jego słowa kluczowe stają się tematami, które można kliknąć albo obserwować. Zakładka „Wkrótce” zbiera akty wchodzące w życie w ciągu 14 dni – także te opublikowane wiele miesięcy wcześniej, z długim vacatio legis. W szczegółach aktu można poprosić AI o wyjaśnienie: czego dotyczy, kogo dotyczy, co zmienia i jakie są odpowiedzi na najczęstsze pytania – zawsze z odnośnikiem do przepisu. Zakładka „Projekty” pokazuje, co dopiero nadchodzi: projekty ustaw w Sejmie, w Senacie i u Prezydenta, z oficjalnym opisem Kancelarii Sejmu i przebiegiem prac. Obserwowane tematy i ustawienia są zapisywane wyłącznie w przeglądarce użytkownika – aplikacja nie ma kont ani ciasteczek, a liczy tylko anonimowe statystyki odwiedzin (Cloudflare Web Analytics, bez ciasteczek i bez identyfikowania użytkownika). Szczegóły opisuje [polityka prywatności](https://zmiennikprawny.pl/prywatnosc).
 
 ### Dla kogo
 
@@ -96,13 +97,14 @@ Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w D
 | październik 2026 | v1.2 | Aktualizacja: zakładki „Wkrótce” i „Obserwowane”, grupowanie po dniach, linki do aktów, klikalne tematy i organy, ikonki tematów, tryb ciemny, data wejścia w życie i organ wydający z ISAP, naprawa wyszukiwarki, pełne PWA, ok. 4× mniej pobieranych danych |
 | listopad 2026 | v1.3 | Wyjaśnienia AI (beta) z odnośnikami do przepisów i przyciskami „Zapytaj ChatGPT / Google AI”, zakładka „Projekty” z projektami ustaw w Sejmie, Senacie i u Prezydenta, własny backend na Cloudflare Workers, domena app.zmiennikprawny.pl, anonimowe statystyki i poprawki dostępności |
 | grudzień 2026 | v1.5 | Powiadomienia push o nowych aktach w obserwowanych tematach (Android, komputer, iPhone po dodaniu do ekranu początkowego) oraz najczęstsze pytania do aktu: pod wyjaśnieniem AI 3–5 pytań i odpowiedzi, każda z przepisem. Do tego tematy zwykłą polszczyzną, filtry z ikonami i wygodniejsza obsługa na telefonie |
+| grudzień 2026 | v1.6 | Pełna zakładka „Wkrótce”: także akty opublikowane dawniej niż 30 dni temu (z długim vacatio legis), wyjaśnienia AI dla nich, skróty kodeksów w wyszukiwarce (KSH, KPC, KC…), dokładniejsze wyjaśnienia AI (bez zgadywania rodzaju spółki, z przepisami przejściowymi) |
 
 ## Funkcje
 
 - **Najnowsze akty** – ustawy, rozporządzenia i obwieszczenia z ostatnich 30 dni, pogrupowane według dnia publikacji
-- **Wyszukiwarka** – szuka w tytule, sygnaturze, organie i tematach; trafione frazy są podświetlone
+- **Wyszukiwarka** – szuka w tytule, sygnaturze, organie i tematach; trafione frazy są podświetlone. Rozumie popularne skróty: „ksh” znajdzie „Kodeks spółek handlowych”, podobnie KC, KPC, KK, KPK, KP, KPA, KRO, PIT, CIT, VAT, RODO i inne
 - **Filtry** – Wszystkie / Ustawy / Rozporządzenia / Obwieszczenia, z ikonami w kolorach etykiet z listy; na telefonie w układzie 2×2
-- **Wkrótce w życie** – akty, które zaczną obowiązywać w ciągu 14 dni, z odliczaniem dni
+- **Wkrótce w życie** – akty, które zaczną obowiązywać w ciągu 14 dni, z odliczaniem dni – także opublikowane dawno, np. nowelizacja ogłoszona w lutym, a obowiązująca od lutego następnego roku
 - **Obserwowane tematy** – własna lista słów (zapisana w przeglądarce, bez konta) z oznaczeniem nowych aktów od ostatniej wizyty
 - **Powiadomienia** – po włączeniu telefon albo komputer daje znać, gdy w Dzienniku Ustaw pojawi się akt z obserwowanego tematu; kliknięcie otwiera ten akt
 - **Klikalne tematy i organy** – jedno kliknięcie pokazuje wszystkie akty z danym tematem albo od danego organu; każdy temat ma swoją ikonkę
@@ -125,7 +127,7 @@ Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w D
 | Ikony | Lucide React |
 | Dane | API Sejmu RP (ELI) |
 | AI | Cloudflare Workers AI (Gemma 4 26B, zapasowo GLM-4.7 Flash) + Workers KV |
-| Backend | Cloudflare Worker: wyjaśnienia AI, projekty ustaw i powiadomienia, harmonogram (Cron Trigger) co 15 minut |
+| Backend | Cloudflare Worker: wyjaśnienia AI, projekty ustaw, akty „Wkrótce” i powiadomienia, harmonogram (Cron Trigger) co 15 minut |
 | Powiadomienia | Web Push (VAPID, podpis przez Web Crypto) i service worker, bez zewnętrznych usług |
 | Statystyki | Cloudflare Web Analytics (bez ciasteczek) |
 | Hosting | Vercel (aplikacja), Cloudflare Workers (backend) |
@@ -181,7 +183,7 @@ src/
 └── styles/                     # Tailwind i motyw
 public/                         # manifest PWA, ikony i sw.js (service worker powiadomień)
 worker/
-└── zp-ai-worker.js             # backend: wyjaśnienia AI, projekty ustaw i powiadomienia (Cloudflare Worker)
+└── zp-ai-worker.js             # backend: wyjaśnienia AI, projekty ustaw, akty „Wkrótce” i powiadomienia (Cloudflare Worker)
 docs/                           # zrzuty ekranu do README
 ```
 
@@ -190,6 +192,8 @@ docs/                           # zrzuty ekranu do README
 Aplikacja korzysta z publicznego API Sejmu RP w standardzie ELI (European Legislation Identifier).
 
 - Zapytanie używane w aplikacji: `https://api.sejm.gov.pl/eli/acts/search?publisher=DU&pubDateFrom={data}` – akty z ostatnich 30 dni, razem z datą wejścia w życie, organem wydającym i słowami kluczowymi
+- Akty opublikowane wcześniej, które dopiero wejdą w życie, przygotowuje Worker (`https://ai.zmiennikprawny.pl/upcoming`, opis niżej)
+- Nowe akty trafiają do API Sejmu zwykle następnego dnia roboczego ok. 10–11 (akty z piątku – w poniedziałek), więc aplikacja jest ok. 1 dzień roboczy za [dziennikustaw.gov.pl](https://dziennikustaw.gov.pl/)
 - Projekty ustaw: `https://api.sejm.gov.pl/sejm/term{kadencja}/processes` (lista i przebieg prac), a bieżąca kadencja z `https://api.sejm.gov.pl/sejm/term`
 - PDF aktu pochodzi z ISAP, np. `https://isap.sejm.gov.pl/isap.nsf/download.xsp/WDU20260001539/O/D20261539.pdf`
 - Dokumentacja: [api.sejm.gov.pl/eli_pl.html](https://api.sejm.gov.pl/eli_pl.html) i [api.sejm.gov.pl/sejm.html](https://api.sejm.gov.pl/sejm.html)
@@ -224,8 +228,9 @@ Aplikacja ──► ai.zmiennikprawny.pl/summary?eli=DU/2026/1530
 **Zasady bezpieczeństwa**
 - **Daty nie pochodzą z AI** – data publikacji i wejścia w życie zawsze idą z ISAP.
 - **Każda zmiana i odpowiedź ma przepis** – np. „(art. 2)” albo „(§ 3)”, żeby łatwo sprawdzić ją w źródle.
+- **Bez zgadywania** – model ma nie dopowiadać, czego dotyczy przepis, i oddawać warunki słowami aktu. Przy nowelizacjach Kodeksu spółek handlowych i Kodeksu cywilnego dostaje dodatkowo spis, które artykuły dotyczą czego (np. art. 300⁹⁵ to prosta spółka akcyjna), bo sama nowelizacja tego nie mówi.
 - **Zastrzeżenie przy każdym podsumowaniu** – to pomoc, a nie porada prawna.
-- **Limity** – tylko akty z ostatnich 90 dni (wyjątek: przykładowy akt ze strony zmiennikprawny.pl) i maks. 150 nowych podsumowań dziennie; działa na darmowym planie Cloudflare, bez ryzyka kosztów.
+- **Limity** – tylko akty z ostatnich 90 dni albo te, które dopiero wejdą w życie (wyjątek: przykładowy akt ze strony zmiennikprawny.pl), i maks. 150 nowych podsumowań dziennie; działa na darmowym planie Cloudflare, bez ryzyka kosztów.
 
 ## Projekty ustaw
 
@@ -242,6 +247,20 @@ Aplikacja ──► /projects ◄───────┴── gotowa lista w p
 - **Kadencja ustalana automatycznie** – Worker sam sprawdza w API bieżącą kadencję Sejmu, więc po wyborach nic nie trzeba zmieniać. Przez pierwsze 120 dni nowej kadencji pokazuje też ustawy uchwalone w poprzedniej, które czekają na Senat, Prezydenta albo publikację (niedokończone projekty wygasają – zasada dyskontynuacji).
 - **Aktualność** – harmonogram (Cron Trigger) sprawdza dane co 15 minut, a pełna lista jest odświeżana co godzinę, także bez żadnych odwiedzin.
 - **Darmowy plan** – maks. 43 zapytania do API Sejmu na jedno odświeżenie (limit planu Free to 50); brakujące szczegóły dochodzą w kolejnych odświeżeniach.
+
+## Akty „Wkrótce” z długim vacatio legis
+
+Aplikacja sama pobiera z API Sejmu tylko akty z ostatnich 30 dni – tak jest szybko i oszczędnie. Część aktów wchodzi jednak w życie wiele miesięcy po publikacji (np. nowelizacja KSH ogłoszona w lutym 2026, a obowiązująca od 18 lutego 2027). Takie akty przygotowuje Worker (`https://ai.zmiennikprawny.pl/upcoming`).
+
+```text
+Cron co 15 min ──► Worker ──► API Sejmu: akty z ostatnich ~13 miesięcy, po 500 na przebieg
+                                │         (zostają tylko te, które jeszcze nie weszły w życie)
+Aplikacja ──► /upcoming ◄───────┴── gotowa lista w pamięci (Workers KV), ok. 50 KB
+```
+
+- **Dlaczego Worker** – API Sejmu nie ma filtra po dacie wejścia w życie. Telefon musiałby pobrać ok. 2,6 MB, a z Workera dostaje ok. 50 KB.
+- **Darmowy plan** – jedna strona (500 aktów) na przebieg harmonogramu, żeby zmieścić się w limicie czasu procesora; pełna lista składa się w ok. godzinę i jest odświeżana co 3 godziny. W tym czasie aplikacja dostaje poprzednią wersję.
+- **Bez Workera też działa** – gdy lista nie jest dostępna, „Wkrótce” pokazuje akty z ostatnich 30 dni, jak wcześniej.
 
 ## Powiadomienia
 

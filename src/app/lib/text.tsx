@@ -55,15 +55,56 @@ export const CATEGORY_META: Record<LegalActCategory, { label: string; cls: strin
   komunikat: { label: 'Inne', cls: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300' },
 };
 
+// Popularne skróty aktów – „ksh” znajduje „Kodeks spółek handlowych” itd.
+// Działa, gdy cała fraza jest skrótem (z kropkami lub bez: „k.p.c.” = „kpc”).
+const ALIASES: Record<string, string[]> = {
+  kc: ['kodeks cywilny'],
+  kpc: ['kodeks postępowania cywilnego'],
+  kk: ['kodeks karny'],
+  kpk: ['kodeks postępowania karnego'],
+  kkw: ['kodeks karny wykonawczy'],
+  kks: ['kodeks karny skarbowy'],
+  kw: ['kodeks wykroczeń'],
+  kpw: ['kodeks postępowania w sprawach o wykroczenia'],
+  kp: ['kodeks pracy'],
+  kpa: ['kodeks postępowania administracyjnego'],
+  kro: ['kodeks rodzinny i opiekuńczy'],
+  ksh: ['kodeks spółek handlowych'],
+  ppsa: ['postępowaniu przed sądami administracyjnymi'],
+  op: ['ordynacja podatkowa'],
+  pit: ['podatku dochodowym od osób fizycznych'],
+  cit: ['podatku dochodowym od osób prawnych'],
+  vat: ['podatku od towarów i usług'],
+  pcc: ['podatku od czynności cywilnoprawnych'],
+  rodo: ['ochronie danych osobowych'],
+  zus: ['ubezpieczeń społecznych'],
+  nfz: ['narodowego funduszu zdrowia', 'opieki zdrowotnej finansowanych ze środków publicznych'],
+  pzp: ['prawo zamówień publicznych'],
+  prd: ['prawo o ruchu drogowym'],
+  pb: ['prawo budowlane'],
+  ksef: ['e-faktur'],
+  uodo: ['ochronie danych osobowych'],
+};
+
+/**
+ * Frazy do szukania: wpisana fraza albo – gdy to znany skrót – pełne nazwy.
+ * Samego skrótu wtedy nie szukamy, bo „pit” czy „kk” pasowałyby do środka zwykłych słów („szpitali”).
+ */
+export const searchTerms = (query: string): string[] => {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  return ALIASES[q.replace(/[.\s]/g, '')] ?? [q];
+};
+
 /** Czy akt pasuje do frazy (tytuł, sygnatura, organ, tagi). */
 export const matches = (a: LegalAct, query: string) => {
-  const q = query.trim().toLowerCase();
-  if (!q) return true;
-  return (
+  const terms = searchTerms(query);
+  if (!terms.length) return true;
+  return terms.some(q =>
     a.title.toLowerCase().includes(q) ||
     a.journalNumber.toLowerCase().includes(q) ||
     a.issuingBody.toLowerCase().includes(q) ||
-    a.tags.some(t => t.toLowerCase().includes(q))
+    a.tags.some(t => t.toLowerCase().includes(q)),
   );
 };
 
@@ -71,13 +112,14 @@ export const matches = (a: LegalAct, query: string) => {
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export function Highlight({ text, query }: { text: string; query: string }) {
-  const q = query.trim();
-  if (!q) return <>{text}</>;
-  const parts = text.split(new RegExp(`(${escapeRegExp(q)})`, 'gi'));
+  const terms = searchTerms(query);
+  if (!terms.length) return <>{text}</>;
+  const lower = new Set(terms);
+  const parts = text.split(new RegExp(`(${terms.map(escapeRegExp).join('|')})`, 'gi'));
   return (
     <>
       {parts.map((part, i) =>
-        part.toLowerCase() === q.toLowerCase() ? (
+        lower.has(part.toLowerCase()) ? (
           <mark key={i} className="bg-[#e6f4ed] text-[#005130] dark:bg-[#143323] dark:text-[#6fd3a2] rounded-sm px-0.5">
             {part}
           </mark>

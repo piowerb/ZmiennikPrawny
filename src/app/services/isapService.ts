@@ -3,6 +3,8 @@ import { naturalKeyword } from '../lib/keywords';
 
 const API = 'https://api.sejm.gov.pl/eli/acts';
 const DAYS_BACK = 30;
+/** Ten sam Cloudflare Worker co wyjaśnienia AI (worker/zp-ai-worker.js). */
+const WORKER_URL = 'https://ai.zmiennikprawny.pl';
 
 // Pola zwracane przez /eli/acts/search (pełne dane aktu, w tym data wejścia w życie)
 interface ApiAct {
@@ -102,6 +104,23 @@ export async function fetchRecentLegalActs(): Promise<LegalAct[]> {
       const diff = new Date(b.publicationDate).getTime() - new Date(a.publicationDate).getTime();
       return diff !== 0 ? diff : b.position - a.position;
     });
+}
+
+/**
+ * Akty, które dopiero wejdą w życie – także opublikowane dawno (długie vacatio legis).
+ * Listę składa Worker, bo API Sejmu nie filtruje po dacie wejścia w życie.
+ */
+export async function fetchUpcomingActs(): Promise<LegalAct[]> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15000);
+  try {
+    const res = await fetch(`${WORKER_URL}/upcoming`, { signal: ctrl.signal });
+    if (!res.ok) throw new Error(`Worker: HTTP ${res.status}`);
+    const data = await res.json();
+    return (Array.isArray(data.acts) ? data.acts as ApiAct[] : []).map(convert);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** Pojedynczy akt po adresie ELI, np. "DU/2026/1539" (dla linków do starszych aktów). */

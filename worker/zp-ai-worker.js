@@ -8,18 +8,23 @@
  *   → { updated, terms[], count, projects[] } – projekty ustaw w toku (bez AI, dane z API Sejmu);
  *     kadencja Sejmu ustalana automatycznie, więc po wyborach nic nie trzeba zmieniać.
  *
+ * GET /upcoming
+ *   → { updated, count, acts[] } – akty, które dopiero wejdą w życie (także opublikowane wiele
+ *     miesięcy temu, np. z długim vacatio legis); zakładka „Wkrótce” w aplikacji.
+ *
  * /push/* – powiadomienia o nowych aktach w obserwowanych tematach (opis niżej, przy kodzie).
  *
  * Bezpieczeństwo kosztów (plan Free = brak karty = brak rachunku):
  *  - każdy akt jest streszczany tylko raz, potem odpowiedź idzie z pamięci (KV),
- *  - tylko akty z Dziennika Ustaw z ostatnich MAX_DAYS dni (poza przykładem ze strony – PINNED),
+ *  - tylko akty z Dziennika Ustaw z ostatnich MAX_DAYS dni albo takie, które dopiero wejdą w życie
+ *    (poza przykładem ze strony – PINNED),
  *  - dzienny limit nowych podsumowań (DAILY_LIMIT),
  *  - długie akty są przycinane do MAX_CHARS znaków.
  *
  * Wiązania (Settings → Bindings): AI = Workers AI, CACHE = KV namespace.
  * Sekret (Settings → Variables and Secrets): VAPID_PRIVATE_JWK – tylko dla powiadomień push.
  * Harmonogram (Settings → Trigger events → Cron Triggers): co 15 minut,
- * czyli wyrażenie 0,15,30,45 * * * * – odświeżanie projektów ustaw.
+ * czyli wyrażenie 0,15,30,45 * * * * – odświeżanie projektów ustaw i aktów „Wkrótce”.
  */
 
 // Model główny (przetestowany na prawdziwych aktach: poprawny JSON i przepisy) + zapasowy.
@@ -28,7 +33,7 @@ const MODELS = [
   { id: '@cf/google/gemma-4-26b-a4b-it', label: 'Gemma 4 26B', maxTokens: 4000 },
   { id: '@cf/zai-org/glm-4.7-flash', label: 'GLM-4.7 Flash', maxTokens: 4000 }, // model „myślący” – potrzebuje więcej tokenów
 ];
-const PROMPT_VERSION = 'v4';
+const PROMPT_VERSION = 'v5';
 const MAX_DAYS = 90;
 // Przykład ze strony zmiennikprawny.pl („Zobacz przykład”): działa bez limitu wieku, a wyjaśnienie nie wygasa.
 const PINNED = new Set(['DU/2026/1530']);
@@ -46,13 +51,16 @@ const ALLOWED_ORIGINS = [
 
 const SYSTEM_PROMPT = `Jesteś asystentem aplikacji ZmiennikPrawny. Streszczasz polskie akty prawne prostym językiem dla osób bez wykształcenia prawniczego.
 Zasady:
-1. Korzystaj WYŁĄCZNIE z tekstu aktu podanego przez użytkownika. Nie dodawaj wiedzy spoza tekstu.
+1. Korzystaj WYŁĄCZNIE z tekstu aktu podanego przez użytkownika (i ze WSKAZÓWEK pod nim, jeśli są). Nie dodawaj wiedzy spoza tekstu.
 2. Nie podawaj dat wejścia w życie ani terminów – aplikacja pokazuje je osobno.
 3. Nie oceniaj aktu (także politycznie) i nie udzielaj porad.
 4. Przy każdej zmianie podaj w nawiasie przepis, którego dotyczy, np. (art. 2) albo (§ 1).
 5. Jeśli czegoś nie da się ustalić z tekstu, napisz "nie wynika z tekstu".
 6. W polu "kogo" wymień grupy w mianowniku, jak w zwykłym zdaniu: wielką literą tylko pierwsze słowo i nazwy własne, np. "Pracodawcy, pracownicy i urzędy pracy", a nie "pracodawców, pracowników" ani "Pracodawcy, Pracownicy".
-7. W polu "pytania" podaj 3–5 pytań, które najczęściej zadałaby osoba, której akt dotyczy (np. czy mnie to dotyczy, co muszę zrobić, co zmienia się w praktyce, co grozi za niezastosowanie się), i odpowiedz na nie krótko, wyłącznie na podstawie tekstu, z przepisem w nawiasie na końcu odpowiedzi. Nie pytaj o daty. Jeśli odpowiedzi nie ma w tekście, pomiń to pytanie.
+7. Nie zgaduj, jakiego podmiotu, rodzaju spółki czy instytucji dotyczy przepis, jeśli nie wynika to z tekstu ani ze WSKAZÓWEK podanych pod tekstem aktu. Lepiej napisać ogólnie (np. "w spółce") niż podać złą nazwę.
+8. Warunki i wyjątki oddawaj dokładnie, tak jak w akcie: np. "chyba że umowa spółki przewiduje surowsze wymogi" to nie to samo co "chyba że umowa stanowi inaczej".
+9. Jeśli akt ma przepisy przejściowe (np. co z umowami, zgodami albo sprawami sprzed wejścia w życie), uwzględnij je w zmianach albo w pytaniach.
+10. W polu "pytania" podaj 3–5 pytań, które najczęściej zadałaby osoba, której akt dotyczy (np. czy mnie to dotyczy, co muszę zrobić, co zmienia się w praktyce, co grozi za niezastosowanie się), i odpowiedz na nie krótko, wyłącznie na podstawie tekstu, z przepisem w nawiasie na końcu odpowiedzi. Nie pytaj o daty. Jeśli odpowiedzi nie ma w tekście, pomiń to pytanie.
 Odpowiedz WYŁĄCZNIE poprawnym obiektem JSON, bez komentarzy i bez bloków kodu:
 {"czego":"1–2 zdania: czego dotyczy akt","kogo":"kogo bezpośrednio dotyczy – w mianowniku, od wielkiej litery, krótko","zmiany":["najważniejsze zmiany, maksymalnie 5, każda do 25 słów, z przepisem w nawiasie"],"pytania":[{"q":"pytanie zadane zwykłym językiem","a":"odpowiedź w 1–2 zdaniach, z przepisem w nawiasie"}]}`;
 
@@ -70,6 +78,7 @@ export default {
       return json({ ok: true, service: 'ZmiennikPrawny AI', models: MODELS.map(m => m.id) }, 200, cors);
     }
     if (url.pathname === '/projects') return handleProjects(env, ctx, cors, json);
+    if (url.pathname === '/upcoming') return handleUpcoming(env, ctx, cors, json);
     if (url.pathname !== '/summary') return json({ error: 'not_found' }, 404, cors);
 
     const t0 = Date.now();
@@ -82,14 +91,15 @@ export default {
     const cached = await env.CACHE.get(key, 'json');
     if (cached) return json({ ...cached, ...tidySummary(cached), cached: true }, 200, cors, 3600);
 
-    // 1. Metadane aktu – tylko świeże akty
+    // 1. Metadane aktu – tylko świeże akty albo te, które dopiero wejdą w życie
     const metaRes = await fetch(`${SEJM}/${eli}`, { cf: { cacheTtl: 3600 } });
     if (!metaRes.ok) return json({ error: 'not_found' }, 404, cors);
     const meta = await metaRes.json();
     log('meta', eli);
     const published = new Date(meta.promulgation || meta.announcementDate || 0);
     const ageDays = (Date.now() - published.getTime()) / 864e5;
-    if (!PINNED.has(eli) && !(ageDays <= MAX_DAYS)) return json({ error: 'too_old', maxDays: MAX_DAYS }, 403, cors);
+    const upcoming = typeof meta.entryIntoForce === 'string' && meta.entryIntoForce >= warsawToday();
+    if (!PINNED.has(eli) && !(ageDays <= MAX_DAYS) && !upcoming) return json({ error: 'too_old', maxDays: MAX_DAYS }, 403, cors);
 
     // 2. Dzienny limit nowych podsumowań
     const dayKey = `gen:${new Date().toISOString().slice(0, 10)}`;
@@ -118,7 +128,7 @@ export default {
     // 4. Model AI (główny, a gdy zawiedzie – zapasowy)
     const messages = [
       { role: 'system', content: SYSTEM_PROMPT },
-      { role: 'user', content: `Tytuł: ${meta.title}\n\nTEKST AKTU${truncated ? ' (początek – akt jest długi)' : ''}:\n${text}` },
+      { role: 'user', content: `Tytuł: ${meta.title}\n\nTEKST AKTU${truncated ? ' (początek – akt jest długi)' : ''}:\n${text}${codeHints(meta.title)}` },
     ];
     let parsed = null;
     let usedModel = null;
@@ -152,19 +162,42 @@ export default {
     return json({ ...result, cached: false }, 200, cors, 3600);
   },
 
-  // Harmonogram (Cron Trigger) – odświeża projekty ustaw także wtedy, gdy nikt nie odwiedza aplikacji.
-  // Gdy projekty się odświeżają, wysyłka powiadomień czeka do następnego przebiegu (limit 50 zapytań).
+  // Harmonogram (Cron Trigger) – odświeża projekty ustaw i akty „Wkrótce” także wtedy, gdy nikt
+  // nie odwiedza aplikacji. Gdy odświeżają się projekty, reszta czeka do następnego przebiegu
+  // (limit 50 zapytań na wywołanie w planie Free).
   async scheduled(event, env, ctx) {
     ctx.waitUntil((async () => {
       let proj = 'błąd';
       try { proj = await refreshProjectsIfDue(env); console.log('[zp-proj] cron:', proj); }
       catch (e) { console.log('[zp-proj] cron BŁĄD', String(e)); }
       if (proj !== 'aktualne') return;
+      // Akty „Wkrótce”: najwyżej 1 zapytanie, więc powiadomienia (1 + 45) mieszczą się w limicie 50.
+      try { console.log('[zp-upc] cron:', await refreshUpcomingIfDue(env)); }
+      catch (e) { console.log('[zp-upc] cron BŁĄD', String(e)); }
       try { console.log('[zp-push] cron:', await runPushCycle(env)); }
       catch (e) { console.log('[zp-push] cron BŁĄD', String(e)); }
     })());
   },
 };
+
+// Wskazówki do kodeksów, w których z samego numeru artykułu nie widać, czego dotyczy przepis
+// (nowelizacja mówi tylko „w art. 300⁹⁵ § 2…”). Bez nich model potrafi zgadywać rodzaj spółki.
+// Numery z indeksem górnym bywają w tekście z PDF zapisane jako 300[95], 300^95 albo 30095.
+const CODE_HINTS = [
+  { re: /kodeks spółek handlowych/i, text: `Kodeks spółek handlowych – czego dotyczą artykuły:
+art. 1–21 przepisy ogólne; art. 22–85 spółka jawna; art. 86–101 spółka partnerska; art. 102–124 spółka komandytowa;
+art. 125–150 spółka komandytowo-akcyjna; art. 151–300 spółka z ograniczoną odpowiedzialnością;
+art. 300 z indeksem górnym (300¹–300¹³⁴, np. 300⁹⁵) prosta spółka akcyjna; art. 301–490 spółka akcyjna;
+art. 491–584 z indeksami łączenie, podział i przekształcanie spółek; art. 585–595 przepisy karne.` },
+  { re: /kodeks cywilny/i, text: `Kodeks cywilny – czego dotyczą artykuły:
+art. 1–125 część ogólna; art. 126–352 własność i inne prawa rzeczowe; art. 353–921 zobowiązania (w tym umowy); art. 922–1088 spadki.` },
+];
+
+export function codeHints(title) {
+  const t = String(title || '');
+  const hints = CODE_HINTS.filter(h => h.re.test(t)).map(h => h.text);
+  return hints.length ? `\n\nWSKAZÓWKI (do ustalenia, czego dotyczą zmieniane artykuły; wymieniaj tylko to, czego akt naprawdę dotyczy):\n${hints.join('\n')}` : '';
+}
 
 export function cleanText(s) {
   return s
@@ -442,6 +475,117 @@ function publicView(blob) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Akty, które dopiero wejdą w życie (GET /upcoming) – zakładka „Wkrótce”
+//
+// Aplikacja sama pobiera z API Sejmu tylko akty z ostatnich 30 dni (szybko, mało danych).
+// Akty z długim vacatio legis (np. nowelizacja opublikowana w lutym, a obowiązująca od
+// lutego następnego roku) wypadłyby wtedy z „Wkrótce”. Dlatego Worker przegląda akty
+// opublikowane w ostatnich UPC_LOOKBACK_DAYS dniach i zapamiętuje w KV tylko te, które
+// jeszcze nie weszły w życie – aplikacja pobiera z /upcoming mały plik (kilkadziesiąt KB).
+//
+// API Sejmu nie ma filtra po dacie wejścia w życie, więc filtrujemy sami: co przebieg
+// harmonogramu (i najwyżej co 2 minuty przy odwiedzinach) jedna strona po 500 aktów,
+// żeby nie przekroczyć limitu czasu procesora planu Free. Pełna lista składa się w ok. godzinę
+// i jest odświeżana co UPC_REFRESH_MS (API dodaje nowe akty zwykle ok. 10–11).
+// ─────────────────────────────────────────────────────────────────────────────
+
+const UPC_KEY = 'upcoming:v1';
+const UPC_BUILD_KEY = 'upcoming:build'; // lista w trakcie składania (strona po stronie)
+const UPC_LOOKBACK_DAYS = 400;       // vacatio legis do ok. 13 miesięcy
+const UPC_PAGE = 500;                // jedna strona API na przebieg – mało pracy procesora (plan Free)
+const UPC_MAX_PAGES = 8;             // 8 × 500 = 4000 aktów (rocznie ok. 1700–2000)
+const UPC_REFRESH_MS = 3 * 60 * 60 * 1000;
+const UPC_STEP_GAP_MS = 2 * 60 * 1000;   // przy odwiedzinach: najwyżej jedna strona na 2 minuty
+const UPC_BUILD_MAX_MS = 6 * 60 * 60 * 1000;
+
+/** Dzisiejsza data w Polsce (RRRR-MM-DD) – daty wejścia w życie są podawane po polsku. */
+export function warsawToday(now = new Date()) {
+  return now.toLocaleDateString('sv-SE', { timeZone: 'Europe/Warsaw' });
+}
+
+export async function handleUpcoming(env, ctx, cors, json) {
+  const stored = await env.CACHE.get(UPC_KEY, 'json');
+  const fresh = stored && Date.now() < stored.nextRefresh;
+  if (!fresh) ctx.waitUntil(stepUpcoming(env, UPC_STEP_GAP_MS).catch(e => console.log('[zp-upc] BŁĄD', String(e))));
+  if (stored) return json(upcomingView(stored), 200, cors, fresh ? 1800 : 600);
+  // Pierwsze uruchomienie: lista składa się w tle (cron + odwiedziny), aplikacja radzi sobie bez niej.
+  return json({ error: 'upcoming_building' }, 503, cors);
+}
+
+/** Wywoływane przez Cron Trigger: gdy lista jest nieaktualna, dokłada jedną stronę aktów. */
+export async function refreshUpcomingIfDue(env, fetchFn = fetch) {
+  const stored = await env.CACHE.get(UPC_KEY, 'json');
+  if (stored && Date.now() < stored.nextRefresh) return 'aktualne';
+  const done = await stepUpcoming(env, 0, fetchFn);
+  return done ? 'odświeżone' : 'w toku';
+}
+
+/**
+ * Jeden krok składania listy: pobiera jedną stronę aktów z API Sejmu i zapisuje postęp.
+ * Po ostatniej stronie zapisuje gotową listę pod UPC_KEY (do tego czasu wysyłana jest poprzednia).
+ */
+export async function stepUpcoming(env, minGap = 0, fetchFn = fetch) {
+  const now = Date.now();
+  let b = await env.CACHE.get(UPC_BUILD_KEY, 'json');
+  if (b && minGap && now - b.last < minGap) return null;
+  if (!b || now - b.started > UPC_BUILD_MAX_MS) {
+    b = {
+      started: now, last: 0, page: 0, seen: 0, acts: [],
+      today: warsawToday(),
+      from: new Date(now - UPC_LOOKBACK_DAYS * 864e5).toISOString().slice(0, 10),
+    };
+  }
+  const res = await fetchFn(`${SEJM}/search?publisher=DU&pubDateFrom=${b.from}&limit=${UPC_PAGE}&offset=${b.page * UPC_PAGE}`, { cf: { cacheTtl: 900 } });
+  if (!res.ok) throw new Error(`akty strona ${b.page}: ${res.status}`);
+  const data = await res.json();
+  const items = Array.isArray(data.items) ? data.items : [];
+  b.acts.push(...pickUpcoming(items, b.today));
+  b.seen += items.length;
+  b.page += 1;
+  b.last = now;
+
+  if (items.length < UPC_PAGE || b.page >= UPC_MAX_PAGES) {
+    // Bez duplikatów (gdyby dwa przebiegi pobrały tę samą stronę).
+    const acts = [...new Map(b.acts.map(a => [a.ELI, a])).values()];
+    const blob = { v: 1, updated: new Date().toISOString(), nextRefresh: now + UPC_REFRESH_MS, acts };
+    await env.CACHE.put(UPC_KEY, JSON.stringify(blob));
+    await env.CACHE.delete(UPC_BUILD_KEY);
+    console.log(`[zp-upc] gotowe: przejrzano ${b.seen}, nadchodzące ${acts.length}, stron ${b.page}`);
+    return blob;
+  }
+  await env.CACHE.put(UPC_BUILD_KEY, JSON.stringify(b), { expirationTtl: 24 * 3600 });
+  console.log(`[zp-upc] strona ${b.page}: przejrzano ${b.seen}, nadchodzące ${b.acts.length}`);
+  return null;
+}
+
+/** Akty, które wchodzą w życie dziś lub później – tylko pola potrzebne aplikacji. */
+export function pickUpcoming(items, today) {
+  return (Array.isArray(items) ? items : [])
+    .filter(a => a && a.year && a.pos && a.title && typeof a.entryIntoForce === 'string' && a.entryIntoForce >= today)
+    .map(a => ({
+      ELI: a.ELI || `DU/${a.year}/${a.pos}`,
+      year: a.year,
+      pos: a.pos,
+      title: a.title,
+      type: a.type,
+      status: a.status,
+      promulgation: a.promulgation,
+      announcementDate: a.announcementDate,
+      entryIntoForce: a.entryIntoForce,
+      releasedBy: a.releasedBy,
+      keywords: Array.isArray(a.keywords) ? a.keywords.slice(0, 8) : undefined,
+    }));
+}
+
+/** Dane mogą mieć kilka godzin – akty, które w międzyczasie weszły w życie, odpadają przy wysyłce. */
+export function upcomingView(blob, today = warsawToday()) {
+  const acts = (blob.acts || [])
+    .filter(a => a.entryIntoForce >= today)
+    .sort((a, b) => a.entryIntoForce.localeCompare(b.entryIntoForce) || b.year - a.year || b.pos - a.pos);
+  return { updated: blob.updated, count: acts.length, acts };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Powiadomienia push o nowych aktach w obserwowanych tematach
 //
 // GET  /push/key          → { key } – klucz publiczny VAPID dla przeglądarki
@@ -460,7 +604,7 @@ function publicView(blob) {
 //
 // Harmonogram: ten sam Cron Trigger co projekty (co 15 minut). Gdy w danym przebiegu
 // odświeżają się projekty, wysyłka czeka do następnego – razem zmieściłyby się z trudem
-// w limicie 50 zapytań na wywołanie (plan Free).
+// w limicie 50 zapytań na wywołanie (plan Free). Akty „Wkrótce” biorą najwyżej 1 zapytanie.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const PUSH_SUB = 'push:sub:';

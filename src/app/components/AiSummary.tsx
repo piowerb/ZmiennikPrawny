@@ -23,7 +23,7 @@ type State =
 const ERRORS: Record<string, string> = {
   limit: 'Darmowy dzienny limit podsumowań AI się wyczerpał. Spróbuj jutro albo zapytaj ChatGPT lub Google AI poniżej.',
   ai_unavailable: 'Podsumowania AI są chwilowo niedostępne. Spróbuj później albo zapytaj ChatGPT lub Google AI poniżej.',
-  too_old: 'Podsumowania AI są dostępne dla aktów z ostatnich 90 dni.',
+  too_old: 'Podsumowania AI są dostępne dla aktów z ostatnich 90 dni i tych, które dopiero wejdą w życie.',
   no_text: 'Tekst tego aktu nie jest jeszcze dostępny w ISAP. Spróbuj za kilka godzin.',
   bad_output: 'Nie udało się przygotować podsumowania tego aktu. Spróbuj ponownie później.',
 };

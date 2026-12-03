@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeftIcon, BanIcon, Building2Icon, CircleCheckIcon, FileTextIcon, GavelIcon, GithubIcon, LandmarkIcon, LayersIcon, MegaphoneIcon, MoonIcon, RefreshCwIcon, ScaleIcon, SearchIcon, ShieldIcon, FilePenLineIcon, SunIcon, XIcon } from 'lucide-react';
-import { fetchActByEli, fetchRecentLegalActs } from './services/isapService';
+import { fetchActByEli, fetchRecentLegalActs, fetchUpcomingActs } from './services/isapService';
 import { LegalAct, LegalActCategory } from './types/LegalAct';
 import { ActList, ListSkeleton } from './components/ActList';
 import { ActDetail } from './components/ActDetail';
@@ -49,6 +49,8 @@ const WATCH_HASH = '#/obserwowane';
 
 export default function App() {
   const [acts, setActs] = useState<LegalAct[]>([]);
+  // Akty wchodzące w życie, opublikowane także dawniej niż 30 dni temu (z Workera) – tylko do „Wkrótce”
+  const [upcoming, setUpcoming] = useState<LegalAct[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [search, setSearch] = useState('');
@@ -83,6 +85,8 @@ export default function App() {
   const loadData = async () => {
     setLoading(true);
     setError(false);
+    // W tle, bez czekania – gdy Worker nie odpowie, „Wkrótce” korzysta z aktów z ostatnich 30 dni.
+    fetchUpcomingActs().then(setUpcoming).catch(e => console.warn('Wkrótce: brak listy z Workera', e));
     try {
       setActs(await fetchRecentLegalActs());
       save('zp:lastVisit', Date.now());
@@ -161,7 +165,7 @@ export default function App() {
         requestAnimationFrame(() => mainRef.current?.scrollTo(0, listScroll.current));
         return;
       }
-      const found = acts.find(a => a.id === m[1]);
+      const found = acts.find(a => a.id === m[1]) ?? upcoming.find(a => a.id === m[1]);
       if (found) setSelected(found);
       else if (!loading) {
         try { setSelected(await fetchActByEli(m[1])); } catch { setSelected(null); }
@@ -171,7 +175,7 @@ export default function App() {
     sync();
     window.addEventListener('hashchange', sync);
     return () => window.removeEventListener('hashchange', sync);
-  }, [acts, loading, projects]);
+  }, [acts, upcoming, loading, projects]);
 
   const openAct = (a: LegalAct) => {
     listScroll.current = mainRef.current?.scrollTop ?? 0;
@@ -198,16 +202,19 @@ export default function App() {
   const toggleDark = () => { setDark(d => { save('zp:theme', d ? 'light' : 'dark'); return !d; }); };
 
   // Wspólne filtry: kategoria, wyszukiwarka, kliknięty tag/organ
-  const base = useMemo(() => acts
+  const narrow = (list: LegalAct[]) => list
     .filter(a => filter === 'all' || a.category === filter)
     .filter(a => matches(a, search))
-    .filter(a => !refine || (refine.kind === 'tag' ? a.tags.includes(refine.value) : a.issuingBody === refine.value)),
-  [acts, filter, search, refine]);
+    .filter(a => !refine || (refine.kind === 'tag' ? a.tags.includes(refine.value) : a.issuingBody === refine.value));
+  const base = useMemo(() => narrow(acts), [acts, filter, search, refine]);
 
-  const soon = useMemo(() => base
-    .filter(a => a.effectiveDate && daysFromToday(a.effectiveDate) >= 0 && daysFromToday(a.effectiveDate) <= SOON_DAYS)
-    .sort((a, b) => a.effectiveDate!.localeCompare(b.effectiveDate!)),
-  [base]);
+  // „Wkrótce”: akty z ostatnich 30 dni + starsze z Workera (bez powtórzeń)
+  const soon = useMemo(() => {
+    const ids = new Set(acts.map(a => a.id));
+    return narrow([...acts, ...upcoming.filter(a => !ids.has(a.id))])
+      .filter(a => a.effectiveDate && daysFromToday(a.effectiveDate) >= 0 && daysFromToday(a.effectiveDate) <= SOON_DAYS)
+      .sort((a, b) => a.effectiveDate!.localeCompare(b.effectiveDate!) || b.position - a.position);
+  }, [acts, upcoming, filter, search, refine]);
 
   const topicCounts = useMemo(() => Object.fromEntries(topics.map(t => [t, acts.filter(a => matches(a, t)).length])), [acts, topics]);
   const watched = useMemo(() => base.filter(a => topics.some(t => matches(a, t))), [base, topics]);
