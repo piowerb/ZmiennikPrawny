@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeftIcon, FileTextIcon, GithubIcon, LandmarkIcon, LayersIcon, MegaphoneIcon, MoonIcon, RefreshCwIcon, ScaleIcon, SearchIcon, ShieldIcon, SunIcon, XIcon } from 'lucide-react';
+import { ArrowLeftIcon, BanIcon, Building2Icon, CircleCheckIcon, FileTextIcon, GavelIcon, GithubIcon, LandmarkIcon, LayersIcon, MegaphoneIcon, MoonIcon, RefreshCwIcon, ScaleIcon, SearchIcon, ShieldIcon, SignatureIcon, SunIcon, XIcon } from 'lucide-react';
 import { fetchActByEli, fetchRecentLegalActs } from './services/isapService';
 import { LegalAct, LegalActCategory } from './types/LegalAct';
 import { ActList, ListSkeleton } from './components/ActList';
@@ -29,6 +29,17 @@ const FILTERS: { id: 'all' | LegalActCategory; label: string; icon: typeof Scale
   { id: 'rozporzadzenie', label: 'Rozporządzenia', icon: FileTextIcon, iconCls: 'text-sky-700 dark:text-sky-300' },
   { id: 'ogloszenie', label: 'Obwieszczenia', icon: MegaphoneIcon, iconCls: 'text-violet-700 dark:text-violet-300' },
 ];
+
+// Ikony etapów projektów w kolorach etykiet etapów z listy
+const ALL_ICON = { icon: LayersIcon, cls: 'text-gray-500 dark:text-[#9aa59f]' };
+const PHASE_ICON: Record<ProjectPhase, { icon: typeof ScaleIcon; cls: string }> = {
+  signed: { icon: CircleCheckIcon, cls: 'text-[#005130] dark:text-[#6fd3a2]' },
+  president: { icon: SignatureIcon, cls: 'text-amber-700 dark:text-amber-300' },
+  senate: { icon: Building2Icon, cls: 'text-violet-700 dark:text-violet-300' },
+  sejm: { icon: LandmarkIcon, cls: 'text-sky-700 dark:text-sky-300' },
+  veto: { icon: BanIcon, cls: 'text-red-700 dark:text-red-300' },
+  tribunal: { icon: GavelIcon, cls: 'text-gray-500 dark:text-[#9aa59f]' },
+};
 const SOON_DAYS = 14;
 const ELI_HASH = /^#\/(DU\/\d{4}\/\d+)$/;
 // #/projekt/10/3400 (kadencja/druk); stare linki #/projekt/3400 nadal działają
@@ -233,9 +244,9 @@ export default function App() {
               </button>
             )}
             {/* Nazwa zawsze obok logo – w szczegółach aktu na telefonie mniejsza, żeby zmieściła się obok „Wstecz” */}
-            <a href="https://zmiennikprawny.pl" className={`flex items-center min-w-0 rounded-xl ${isDetail ? 'gap-2 sm:gap-3' : 'gap-3'}`} aria-label="ZmiennikPrawny – strona projektu" title="Strona projektu zmiennikprawny.pl">
-              <img src={logo} alt="" className={`rounded-xl shadow-sm flex-shrink-0 ${isDetail ? 'w-8 h-8 sm:w-10 sm:h-10' : 'w-10 h-10'}`} />
-              <span className={`font-bold tracking-tight truncate ${isDetail ? 'text-base sm:text-xl' : 'text-lg min-[360px]:text-xl'}`}>ZmiennikPrawny</span>
+            <a href="https://zmiennikprawny.pl" className={`flex items-center min-w-0 rounded-xl ${isDetail ? 'gap-2 sm:gap-3' : 'gap-2 min-[360px]:gap-3'}`} aria-label="ZmiennikPrawny – strona projektu" title="Strona projektu zmiennikprawny.pl">
+              <img src={logo} alt="" className={`rounded-xl shadow-sm flex-shrink-0 ${isDetail ? 'w-8 h-8 sm:w-10 sm:h-10' : 'w-9 h-9 min-[360px]:w-10 min-[360px]:h-10'}`} />
+              <span className={`font-bold tracking-tight truncate ${isDetail ? 'text-base sm:text-xl' : 'text-[17px] min-[360px]:text-xl'}`}>ZmiennikPrawny</span>
             </a>
           </div>
           <div className="flex items-center gap-1">
@@ -279,12 +290,20 @@ export default function App() {
                     </button>
                   ))}
                 </div>
-                {/* Na telefonie rodzaje aktów w układzie 2×2 (bez pustego miejsca obok „Obwieszczeń”), od sm w jednym rzędzie */}
-                <div className={tab === 'projects' ? 'flex flex-wrap gap-2' : 'grid grid-cols-2 gap-2 sm:flex sm:flex-wrap'}>
+                {/* Na telefonie filtry w dwóch kolumnach (bez pustych miejsc), od sm w jednym rzędzie.
+                    Przy nieparzystej liczbie etapów „Wszystkie” zajmuje cały pierwszy rząd. */}
+                <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                   {tab === 'projects'
-                    ? phaseFilters.map(f => (
-                      <button key={f.id} onClick={() => setPhase(f.id)} className={pill(phase === f.id)}>{f.label}</button>
-                    ))
+                    ? phaseFilters.map((f, i) => {
+                      const ic = f.id === 'all' ? ALL_ICON : PHASE_ICON[f.id];
+                      return (
+                        <button key={f.id} onClick={() => setPhase(f.id)}
+                          className={`${pill(phase === f.id)} ${i === 0 && phaseFilters.length % 2 === 1 ? 'col-span-2 sm:col-auto' : ''}`}>
+                          <ic.icon className={`w-4 h-4 shrink-0 ${phase === f.id ? '' : ic.cls}`} aria-hidden />
+                          {f.label}
+                        </button>
+                      );
+                    })
                     : FILTERS.map(f => (
                       <button key={f.id} onClick={() => setFilter(f.id)} className={pill(filter === f.id)}>
                         <f.icon className={`w-4 h-4 shrink-0 ${filter === f.id ? '' : f.iconCls}`} aria-hidden />
