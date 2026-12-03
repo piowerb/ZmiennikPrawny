@@ -93,7 +93,7 @@ function PushRow({ push, busy, error, hasTopics, onToggle }: {
           ? 'Dostaniesz powiadomienie, gdy w Dzienniku Ustaw pojawi się akt z Twoich tematów.'
           : 'Najpierw dodaj temat, potem włącz powiadomienia.',
         denied: 'Zablokowane w ustawieniach przeglądarki. Zezwól tej stronie na powiadomienia, żeby je włączyć.',
-        'ios-install': 'Na iPhonie: dotknij Udostępnij → „Do ekranu początkowego”, otwórz aplikację z ikonki i włącz tu powiadomienia.',
+        'ios-install': 'Na iPhonie: kliknij Udostępnij → „Do ekranu początkowego”, otwórz aplikację z ikonki i włącz tu powiadomienia.',
         unsupported: 'Ta przeglądarka nie obsługuje powiadomień.',
       }[push];
   const Icon = on ? BellRingIcon : push === 'off' ? BellIcon : BellOffIcon;

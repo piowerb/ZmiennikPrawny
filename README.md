@@ -284,7 +284,7 @@ Service worker w telefonie ◄────────────────�
 Aplikacja działa w przeglądarce, ale można ją też dodać do ekranu głównego jak zwykłą aplikację:
 
 1. Otwórz [app.zmiennikprawny.pl](https://app.zmiennikprawny.pl/) w Safari
-2. Stuknij „Udostępnij” (kwadrat ze strzałką)
+2. Kliknij „Udostępnij” (kwadrat ze strzałką)
 3. Wybierz „Dodaj do ekranu początkowego”
 
 Interfejs uwzględnia notch i Dynamic Island (safe areas), ma przyciski o rozmiarze min. 44×44 px i własną ikonę na ekranie głównym. Po dodaniu do ekranu początkowego można też włączyć powiadomienia (iOS 16.4 lub nowszy).
