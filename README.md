@@ -36,7 +36,7 @@
 
 **ZmiennikPrawny** – polska aplikacja internetowa z kategorii LegalTech, służąca do śledzenia nowych aktów prawnych ogłaszanych w Dzienniku Ustaw Rzeczypospolitej Polskiej. Pokazuje ustawy, rozporządzenia i obwieszczenia w formie przejrzystej listy, razem z datą wejścia w życie, organem wydającym i tematami. Każdy akt można też wyjaśnić prostym językiem dzięki AI, a osobna zakładka pokazuje projekty ustaw, które dopiero przechodzą przez Sejm, Senat i trafiają do Prezydenta. Działa w przeglądarce i jako aplikacja progresywna (PWA) na telefonie. Korzysta z publicznego API Sejmu RP. Projekt jest rozwijany od 2025 roku przez Piotra Werbowego ([@piowerb](https://github.com/piowerb)).
 
-| | |
+| Informacja | Szczegóły |
 |---|---|
 | **Typ** | aplikacja internetowa (PWA), LegalTech |
 | **Autor** | Piotr Werbowy ([@piowerb](https://github.com/piowerb)) |
@@ -117,7 +117,7 @@ Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w D
 
 ## Technologie
 
-| | |
+| Warstwa | Rozwiązanie |
 |---|---|
 | Interfejs | React 18 + TypeScript |
 | Style | Tailwind CSS v4 |
