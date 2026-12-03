@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeftIcon, BanIcon, Building2Icon, CircleCheckIcon, FileTextIcon, GavelIcon, GithubIcon, LandmarkIcon, LayersIcon, MegaphoneIcon, MoonIcon, RefreshCwIcon, ScaleIcon, SearchIcon, ShieldIcon, SignatureIcon, SunIcon, XIcon } from 'lucide-react';
+import { ArrowLeftIcon, BanIcon, Building2Icon, CircleCheckIcon, FileTextIcon, GavelIcon, GithubIcon, LandmarkIcon, LayersIcon, MegaphoneIcon, MoonIcon, RefreshCwIcon, ScaleIcon, SearchIcon, ShieldIcon, FilePenLineIcon, SunIcon, XIcon } from 'lucide-react';
 import { fetchActByEli, fetchRecentLegalActs } from './services/isapService';
 import { LegalAct, LegalActCategory } from './types/LegalAct';
 import { ActList, ListSkeleton } from './components/ActList';
@@ -34,7 +34,7 @@ const FILTERS: { id: 'all' | LegalActCategory; label: string; icon: typeof Scale
 const ALL_ICON = { icon: LayersIcon, cls: 'text-gray-500 dark:text-[#9aa59f]' };
 const PHASE_ICON: Record<ProjectPhase, { icon: typeof ScaleIcon; cls: string }> = {
   signed: { icon: CircleCheckIcon, cls: 'text-[#005130] dark:text-[#6fd3a2]' },
-  president: { icon: SignatureIcon, cls: 'text-amber-700 dark:text-amber-300' },
+  president: { icon: FilePenLineIcon, cls: 'text-amber-700 dark:text-amber-300' },
   senate: { icon: Building2Icon, cls: 'text-violet-700 dark:text-violet-300' },
   sejm: { icon: LandmarkIcon, cls: 'text-sky-700 dark:text-sky-300' },
   veto: { icon: BanIcon, cls: 'text-red-700 dark:text-red-300' },
