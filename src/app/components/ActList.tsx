@@ -78,7 +78,11 @@ function ActRow({ act: a, search, groupBy, onOpen }: { act: LegalAct; search: st
         <p className="text-sm text-gray-500 dark:text-[#9aa59f] mt-1.5">
           <span className="font-medium text-gray-700 dark:text-[#c9d1cc]">{a.journalNumber}</span>
           {' '}
-          <span className="whitespace-nowrap"><span aria-hidden className="inline-block w-1 h-1 ml-1 mr-2 align-middle rounded-full bg-gray-300 dark:bg-[#3a4640]" />{fmt(a.publicationDate)}, {publishedLabel(a.publicationDate)}</span>
+          <span className="whitespace-nowrap"><span aria-hidden className="inline-block w-1 h-1 ml-1 mr-2 align-middle rounded-full bg-gray-300 dark:bg-[#3a4640]" />{groupBy === 'effective'
+            // „Wkrótce”: najważniejsza jest data wejścia w życie (w nagłówku), a przy starszych aktach
+            // „171 dni temu” myliło – zostaje sama data ogłoszenia.
+            ? `ogłoszono ${fmt(a.publicationDate)}`
+            : `${fmt(a.publicationDate)}, ${publishedLabel(a.publicationDate)}`}</span>
           {a.effectiveDate && groupBy === 'published' && (
             <>
               {' '}
