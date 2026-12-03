@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ChevronDownIcon, ExternalLinkIcon, SparklesIcon } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { CheckIcon, ChevronDownIcon, ExternalLinkIcon, SparklesIcon } from 'lucide-react';
 import { LegalAct } from '../types/LegalAct';
 
 /** Adres Cloudflare Workera z podsumowaniami AI (worker/zp-ai-worker.js). */
@@ -27,6 +27,64 @@ const ERRORS: Record<string, string> = {
   no_text: 'Tekst tego aktu nie jest jeszcze dostępny w ISAP. Spróbuj za kilka godzin.',
   bad_output: 'Nie udało się przygotować podsumowania tego aktu. Spróbuj ponownie później.',
 };
+
+// Co dzieje się po kolei przy pierwszym wyjaśnieniu (orientacyjne czasy z pomiarów: zwykle 5–20 s).
+const STEPS = [
+  { from: 0, label: 'Pobieram oficjalny tekst aktu' },
+  { from: 2, label: 'Czytam przepisy' },
+  { from: 6, label: 'Piszę wyjaśnienie prostym językiem' },
+];
+
+/** Ładowanie wyjaśnienia: kroki, pasek postępu i podpowiedź przy dłuższym czekaniu. */
+function AiLoading() {
+  const [sec, setSec] = useState(0);
+  useEffect(() => {
+    const t0 = Date.now();
+    const id = setInterval(() => setSec((Date.now() - t0) / 1000), 250);
+    return () => clearInterval(id);
+  }, []);
+  const current = STEPS.reduce((acc, s, i) => (sec >= s.from ? i : acc), 0);
+  // Pasek zbliża się do końca coraz wolniej (nie wiemy dokładnie, ile potrwa) – maks. 92%.
+  const progress = Math.min(92, 92 * (1 - Math.exp(-sec / 10)));
+
+  return (
+    <div className="space-y-4" role="status" aria-live="polite">
+      <div className="h-1.5 rounded-full bg-[#dcefe4] dark:bg-[#1a2a21] overflow-hidden" aria-hidden>
+        <div className="h-full rounded-full bg-[#005130] dark:bg-[#6fd3a2] transition-[width] duration-300 ease-out" style={{ width: `${Math.max(4, progress)}%` }} />
+      </div>
+      <ol className="space-y-2.5">
+        {STEPS.map((s, i) => {
+          const done = i < current;
+          const active = i === current;
+          return (
+            <li key={s.label} className={`flex items-center gap-3 text-sm transition-colors ${active ? 'text-gray-900 dark:text-[#e8ece9] font-medium' : done ? 'text-gray-600 dark:text-[#9aa59f]' : 'text-gray-400 dark:text-[#5f6b65]'}`}>
+              <span className="w-5 h-5 shrink-0 grid place-items-center" aria-hidden>
+                {done ? (
+                  <span className="w-5 h-5 rounded-full bg-[#005130] dark:bg-[#1f7a52] grid place-items-center"><CheckIcon className="w-3 h-3 text-white" strokeWidth={3} /></span>
+                ) : active ? (
+                  <span className="w-4 h-4 rounded-full border-2 border-[#cfe6da] border-t-[#005130] dark:border-[#1f3a2c] dark:border-t-[#6fd3a2] motion-safe:animate-spin" />
+                ) : (
+                  <span className="w-2 h-2 rounded-full bg-gray-300 dark:bg-[#3a4640]" />
+                )}
+              </span>
+              {s.label}{active && <span className="sr-only"> – w toku</span>}
+            </li>
+          );
+        })}
+      </ol>
+      <div className="space-y-2" aria-hidden>
+        <div className="zp-shimmer h-3 rounded w-11/12" />
+        <div className="zp-shimmer h-3 rounded w-9/12" />
+        <div className="zp-shimmer h-3 rounded w-10/12" />
+      </div>
+      <p className="text-sm text-gray-600 dark:text-[#9aa59f]">
+        {sec < 20
+          ? 'Pierwsze wyjaśnienie aktu trwa zwykle 5–20 sekund. Potem zapisuje się i każdy widzi je od razu.'
+          : 'Ten akt jest dłuższy – jeszcze chwila. Wyjaśnienie zapisze się i następnym razem otworzy się od razu.'}
+      </p>
+    </div>
+  );
+}
 
 export function AiSummary({ act }: { act: LegalAct }) {
   const [state, setState] = useState<State>({ kind: 'idle' });
@@ -75,14 +133,7 @@ export function AiSummary({ act }: { act: LegalAct }) {
         </div>
       )}
 
-      {state.kind === 'loading' && (
-        <div className="space-y-2" role="status" aria-live="polite">
-          <div className="h-3 rounded bg-[#dcefe4] dark:bg-[#1a2a21] animate-pulse w-11/12" />
-          <div className="h-3 rounded bg-[#dcefe4] dark:bg-[#1a2a21] animate-pulse w-9/12" />
-          <div className="h-3 rounded bg-[#dcefe4] dark:bg-[#1a2a21] animate-pulse w-10/12" />
-          <p className="text-sm text-gray-600 dark:text-[#9aa59f] pt-1">AI czyta tekst aktu… przy pierwszym otwarciu może to potrwać do minuty.</p>
-        </div>
-      )}
+      {state.kind === 'loading' && <AiLoading />}
 
       {state.kind === 'error' && (
         <div className="space-y-3">
