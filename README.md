@@ -43,7 +43,7 @@
 | **Kontakt** | [adres e-mail na stronie zmiennikprawny.pl](https://zmiennikprawny.pl/#kontakt) |
 | **Początek prac** | wrzesień 2025 |
 | **Pierwsze publiczne wydanie** | listopad 2025 (Beta) |
-| **Aktualna wersja** | v1.6 (grudzień 2026) |
+| **Aktualna wersja** | v1.4 (grudzień 2026) |
 | **Język interfejsu** | polski |
 | **Platformy** | przeglądarka, Android, iOS (jako PWA) |
 | **Technologie** | React, TypeScript, Tailwind CSS, Vite, Cloudflare Workers AI |
@@ -96,7 +96,7 @@ Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w D
 | maj 2026 | v1.0 | Pierwsza wersja stabilna: dopracowany interfejs i UX |
 | październik 2026 | v1.2 | Aktualizacja: zakładki „Wkrótce” i „Obserwowane”, grupowanie po dniach, linki do aktów, klikalne tematy i organy, ikonki tematów, tryb ciemny, data wejścia w życie i organ wydający z ISAP, naprawa wyszukiwarki, pełne PWA, ok. 4× mniej pobieranych danych |
 | listopad 2026 | v1.3 | Wyjaśnienia AI (beta) z odnośnikami do przepisów i przyciskami „Zapytaj ChatGPT / Google AI”, zakładka „Projekty” z projektami ustaw w Sejmie, Senacie i u Prezydenta, własny backend na Cloudflare Workers, domena app.zmiennikprawny.pl, anonimowe statystyki i poprawki dostępności |
-| grudzień 2026 | v1.6 | Powiadomienia push o nowych aktach w obserwowanych tematach, najczęstsze pytania do aktu pod wyjaśnieniem AI, pełna zakładka „Wkrótce” (także akty z długim vacatio legis), skróty kodeksów w wyszukiwarce (KSH, KPC, KC…), dokładniejsze wyjaśnienia AI i wygodniejsza obsługa na telefonie |
+| grudzień 2026 | v1.4 | Powiadomienia push o nowych aktach w obserwowanych tematach, najczęstsze pytania do aktu pod wyjaśnieniem AI, pełna zakładka „Wkrótce” (także akty z długim vacatio legis), skróty kodeksów w wyszukiwarce (KSH, KPC, KC…), dokładniejsze wyjaśnienia AI i wygodniejsza obsługa na telefonie |
 
 ## Funkcje
 
