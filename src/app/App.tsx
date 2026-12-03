@@ -226,15 +226,16 @@ export default function App() {
     <div className="h-screen flex flex-col bg-white text-gray-900 dark:bg-[#0e1311] dark:text-[#e8ece9]">
       <header className="border-b border-gray-200 dark:border-[#26302b] safe-area-top">
         <div className="max-w-3xl mx-auto w-full flex items-center justify-between gap-2 px-4 pb-3">
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             {isDetail && (
-              <button onClick={closeAct} className="flex items-center gap-1.5 min-h-[44px] pr-3 mr-1 border-r border-gray-200 dark:border-[#26302b] text-[#005130] dark:text-[#6fd3a2] font-medium">
-                <ArrowLeftIcon className="w-5 h-5" /> Wstecz
+              <button onClick={closeAct} aria-label="Wstecz" className="flex items-center gap-1.5 min-h-[44px] min-w-[44px] pr-2 sm:pr-3 sm:mr-1 border-r border-gray-200 dark:border-[#26302b] text-[#005130] dark:text-[#6fd3a2] font-medium">
+                <ArrowLeftIcon className="w-5 h-5 shrink-0" /><span className="hidden min-[360px]:inline">Wstecz</span>
               </button>
             )}
-            <a href="https://zmiennikprawny.pl" className="flex items-center gap-3 min-w-0 rounded-xl" aria-label="ZmiennikPrawny – strona projektu" title="Strona projektu zmiennikprawny.pl">
-              <img src={logo} alt="" className="w-10 h-10 rounded-xl shadow-sm flex-shrink-0" />
-              <span className={`font-bold text-lg min-[360px]:text-xl tracking-tight ${isDetail ? 'hidden sm:inline' : ''}`}>ZmiennikPrawny</span>
+            {/* Nazwa zawsze obok logo – w szczegółach aktu na telefonie mniejsza, żeby zmieściła się obok „Wstecz” */}
+            <a href="https://zmiennikprawny.pl" className={`flex items-center min-w-0 rounded-xl ${isDetail ? 'gap-2 sm:gap-3' : 'gap-3'}`} aria-label="ZmiennikPrawny – strona projektu" title="Strona projektu zmiennikprawny.pl">
+              <img src={logo} alt="" className={`rounded-xl shadow-sm flex-shrink-0 ${isDetail ? 'w-8 h-8 sm:w-10 sm:h-10' : 'w-10 h-10'}`} />
+              <span className={`font-bold tracking-tight truncate ${isDetail ? 'text-base sm:text-xl' : 'text-lg min-[360px]:text-xl'}`}>ZmiennikPrawny</span>
             </a>
           </div>
           <div className="flex items-center gap-1">

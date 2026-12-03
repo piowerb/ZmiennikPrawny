@@ -49,6 +49,7 @@
 | **Technologie** | React, TypeScript, Tailwind CSS, Vite, Cloudflare Workers AI |
 | **Źródło danych** | API Sejmu RP (ELI i proces legislacyjny) |
 | **Licencja** | wszelkie prawa zastrzeżone |
+| **Dokumenty** | [Regulamin](https://zmiennikprawny.pl/regulamin) · [Polityka prywatności](https://zmiennikprawny.pl/prywatnosc) |
 | **Strona** | [zmiennikprawny.pl](https://zmiennikprawny.pl) |
 
 ## Spis treści
@@ -76,7 +77,7 @@ ZmiennikPrawny powstał, żeby to uprościć: jedna lista nowych aktów, czyteln
 
 ### Jak działa
 
-Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w Dzienniku Ustaw w ciągu ostatnich 30 dni. Każdy akt jest przypisywany do kategorii (ustawa, rozporządzenie, obwieszczenie), a jego słowa kluczowe stają się tematami, które można kliknąć albo obserwować. Zakładka „Wkrótce” zbiera akty wchodzące w życie w ciągu 14 dni. W szczegółach aktu można poprosić AI o wyjaśnienie: czego dotyczy, kogo dotyczy, co zmienia i jakie są odpowiedzi na najczęstsze pytania – zawsze z odnośnikiem do przepisu. Zakładka „Projekty” pokazuje, co dopiero nadchodzi: projekty ustaw w Sejmie, w Senacie i u Prezydenta, z oficjalnym opisem Kancelarii Sejmu i przebiegiem prac. Obserwowane tematy i ustawienia są zapisywane wyłącznie w przeglądarce użytkownika – aplikacja nie ma kont ani ciasteczek, a liczy tylko anonimowe statystyki odwiedzin (Cloudflare Web Analytics, bez ciasteczek i bez identyfikowania użytkownika).
+Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w Dzienniku Ustaw w ciągu ostatnich 30 dni. Każdy akt jest przypisywany do kategorii (ustawa, rozporządzenie, obwieszczenie), a jego słowa kluczowe stają się tematami, które można kliknąć albo obserwować. Zakładka „Wkrótce” zbiera akty wchodzące w życie w ciągu 14 dni. W szczegółach aktu można poprosić AI o wyjaśnienie: czego dotyczy, kogo dotyczy, co zmienia i jakie są odpowiedzi na najczęstsze pytania – zawsze z odnośnikiem do przepisu. Zakładka „Projekty” pokazuje, co dopiero nadchodzi: projekty ustaw w Sejmie, w Senacie i u Prezydenta, z oficjalnym opisem Kancelarii Sejmu i przebiegiem prac. Obserwowane tematy i ustawienia są zapisywane wyłącznie w przeglądarce użytkownika – aplikacja nie ma kont ani ciasteczek, a liczy tylko anonimowe statystyki odwiedzin (Cloudflare Web Analytics, bez ciasteczek i bez identyfikowania użytkownika). Szczegóły opisuje [polityka prywatności](https://zmiennikprawny.pl/prywatnosc).
 
 ### Dla kogo
 
