@@ -361,7 +361,8 @@ export default function App() {
               ZmiennikPrawny jest niezależną aplikacją, a nie serwisem Sejmu RP. Informacje w aplikacji nie są poradą prawną – moc prawną ma wyłącznie tekst w Dzienniku Ustaw.
             </p>
             <div className="mt-3 flex flex-wrap justify-center items-center gap-x-3">
-              <a href="https://zmiennikprawny.pl/#faq" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#e8ece9]">Prywatność i dane</a>
+              <a href="https://zmiennikprawny.pl/prywatnosc.html" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#e8ece9]">Prywatność</a>
+              <a href="https://zmiennikprawny.pl/regulamin.html" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#e8ece9]">Regulamin</a>
               <a href="https://zmiennikprawny.pl" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#e8ece9]">zmiennikprawny.pl</a>
               <a href="https://github.com/piowerb" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#e8ece9]">
                 <GithubIcon className="w-3.5 h-3.5" aria-hidden />Piotr Werbowy
