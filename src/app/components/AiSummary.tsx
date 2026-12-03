@@ -79,8 +79,8 @@ function AiLoading() {
       </div>
       <p className="text-sm text-gray-600 dark:text-[#9aa59f]">
         {sec < 20
-          ? 'Pierwsze wyjaśnienie aktu trwa zwykle 5–20 sekund. Potem zapisuje się i każdy widzi je od razu.'
-          : 'Ten akt jest dłuższy – jeszcze chwila. Wyjaśnienie zapisze się i następnym razem otworzy się od razu.'}
+          ? 'Zwykle zajmuje to 5–20 sekund.'
+          : 'Jeszcze chwilka – kończę pisać wyjaśnienie.'}
       </p>
     </div>
   );
