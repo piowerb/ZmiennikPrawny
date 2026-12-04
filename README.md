@@ -291,7 +291,7 @@ Service worker w telefonie ◄────────────────�
 Zakładka „Nauka” (`/#/nauka`, przycisk z czapką w nagłówku; opis dla wyszukiwarek: [zmiennikprawny.pl/nauka](https://zmiennikprawny.pl/nauka)) to trening do egzaminu wstępnego na aplikację adwokacką i radcowską.
 
 - **Pytania** – 450 pytań testowych z egzaminów z lat 2024, 2025 i 2026 (po 150 z każdego roku), z odpowiedziami według oficjalnych kluczy i podstawą prawną podaną przez komisję egzaminacyjną
-- **Tryby** – szybka seria 20 losowych pytań z natychmiastową odpowiedzią, egzamin próbny z wybranego roku (150 pytań, 150 minut, wynik na końcu, próg zaliczenia 100 punktów) i powtórka pytań, na które wcześniej padła błędna odpowiedź
+- **Tryby** – szybka seria 20 losowych pytań z natychmiastową odpowiedzią (najpierw pytania jeszcze nierozwiązane, potem te z błędną odpowiedzią, a opanowane tylko na dopełnienie, więc kolejne serie się nie powtarzają), egzamin próbny z wybranego roku (150 pytań, 150 minut, wynik na końcu, próg zaliczenia 100 punktów) i powtórka pytań, na które wcześniej padła błędna odpowiedź
 - **Nawigacja** – „Poprzednie” wraca do wcześniejszego pytania (w serii tylko do podejrzenia odpowiedzi i podstawy prawnej, w egzaminie także do zmiany odpowiedzi); na komputerze klawisze A/B/C, Enter oraz strzałki ← →
 - **Filtry** – rok egzaminu i dziedzina: prawo karne, cywilne, gospodarcze, administracyjne, prawo pracy, Konstytucja z ustrojem i prawem UE oraz zawody prawnicze. Dziedziny przypisano automatycznie na podstawie podanych przepisów
 - **Wyjaśnienie** – po odpowiedzi przyciski „Wyjaśnij z ChatGPT” i „Wyjaśnij z Google AI” otwierają rozmowę z gotowym pytaniem: treścią, odpowiedziami, podstawą prawną i prośbą o sprawdzenie, czy przepis zmienił się po egzaminie

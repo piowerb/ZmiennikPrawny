@@ -248,11 +248,21 @@ export function Learn() {
   const examMeta = (id: string) => bank?.exams.find(x => x.id === id);
   const domainLabel = (id: string) => bank?.domains.find(x => x.id === id)?.label ?? '';
 
+  // Szybka seria: najpierw pytania jeszcze nierozwiązane, potem te z błędną odpowiedzią, a opanowane tylko na dopełnienie –
+  // każda kolejna seria prowadzi do przodu. Wybrane pytania na koniec mieszamy, żeby kolejność była losowa.
+  const pickSeries = () => {
+    const wrongSet = new Set(progress.wrong);
+    const fresh = pool.filter(q => !masteredSet.has(q.id) && !wrongSet.has(q.id));
+    const wrongOnes = pool.filter(q => wrongSet.has(q.id));
+    const known = pool.filter(q => masteredSet.has(q.id));
+    return shuffle([...shuffle(fresh), ...shuffle(wrongOnes), ...shuffle(known)].slice(0, SERIES));
+  };
+
   const start = (mode: Mode) => {
     if (!bank) return;
     const items = mode === 'exam'
       ? bank.questions.filter(q => q.e === examYear).sort((a, b) => a.n - b.n)
-      : mode === 'review' ? shuffle(wrongQs).slice(0, SERIES) : shuffle(pool).slice(0, SERIES);
+      : mode === 'review' ? shuffle(wrongQs).slice(0, SERIES) : pickSeries();
     if (!items.length) return;
     snapshot();
     setRun({ mode, items, answers: items.map(() => null), index: 0, started: Date.now(), examId: mode === 'exam' ? examYear : undefined });
