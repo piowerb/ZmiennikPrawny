@@ -47,6 +47,8 @@ const ELI_HASH = /^#\/(DU\/\d{4}\/\d+)$/;
 const PROJ_HASH = /^#\/projekt\/(?:(\d+)\/)?(\d+)$/;
 // #/obserwowane – link z powiadomienia o kilku nowych aktach
 const WATCH_HASH = '#/obserwowane';
+// #/projekty – link ze strony głównej prosto do zakładki „Projekty”
+const PROJECTS_HASH = '#/projekty';
 // #/nauka – pytania z egzaminów na aplikację
 const LEARN_HASH = '#/nauka';
 
@@ -153,10 +155,10 @@ export default function App() {
         mainRef.current?.scrollTo(0, 0);
         return;
       }
-      if (window.location.hash === WATCH_HASH) {
+      if (window.location.hash === WATCH_HASH || window.location.hash === PROJECTS_HASH) {
         setSelected(null);
         setSelectedProject(null);
-        setTab('watch');
+        setTab(window.location.hash === WATCH_HASH ? 'watch' : 'projects');
         window.history.replaceState(null, '', window.location.pathname + window.location.search);
         return;
       }
@@ -275,7 +277,7 @@ export default function App() {
           {/* Na liście trzy przyciski (Nauka, motyw, odśwież) – na wąskich telefonach mniejsze, żeby nazwa zmieściła się w całości */}
           <div className="flex items-center min-[390px]:gap-1">
             {!isDetail && (
-              <button onClick={openLearn} aria-label="Nauka – pytania z egzaminów na aplikację" title="Nauka" className="w-10 h-10 min-[390px]:w-11 min-[390px]:h-11 grid place-items-center rounded-full text-gray-600 hover:bg-gray-100 dark:text-[#9aa59f] dark:hover:bg-[#1a221e]">
+              <button onClick={openLearn} aria-label="Nauka – testy na aplikację adwokacką i radcowską" title="Nauka" className="w-10 h-10 min-[390px]:w-11 min-[390px]:h-11 grid place-items-center rounded-full text-gray-600 hover:bg-gray-100 dark:text-[#9aa59f] dark:hover:bg-[#1a221e]">
                 <GraduationCapIcon className="w-5 h-5" />
               </button>
             )}
@@ -402,7 +404,9 @@ export default function App() {
           <footer className="mt-8 border-t border-gray-200 dark:border-[#26302b] px-4 pt-7 pb-[calc(2.5rem+env(safe-area-inset-bottom))] text-center text-xs text-gray-500 dark:text-[#7f8a84]">
             <div className="flex flex-wrap justify-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 dark:bg-[#1a221e] px-3 py-1.5 font-medium text-gray-600 dark:text-[#9aa59f]">
-                <LandmarkIcon className="w-3.5 h-3.5" aria-hidden />Oficjalne dane z API Sejmu RP
+                {learn
+                  ? <><GraduationCapIcon className="w-3.5 h-3.5" aria-hidden />Oficjalne pytania z gov.pl</>
+                  : <><LandmarkIcon className="w-3.5 h-3.5" aria-hidden />Oficjalne dane z API Sejmu RP</>}
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 dark:bg-[#1a221e] px-3 py-1.5 font-medium text-gray-600 dark:text-[#9aa59f]">
                 <ShieldIcon className="w-3.5 h-3.5" aria-hidden />Bez konta i ciasteczek

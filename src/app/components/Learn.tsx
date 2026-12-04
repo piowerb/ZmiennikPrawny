@@ -9,7 +9,8 @@ const askBtn =
 // Nauka: pytania z egzaminów wstępnych na aplikację adwokacką i radcowską.
 // Dane: public/nauka/aplikacja-adwokacka-radcowska.json – przygotowane z zestawów pytań
 // i wykazów odpowiedzi Ministerstwa Sprawiedliwości (gov.pl, CC BY-SA 4.0).
-// Postępy zapisują się tylko w przeglądarce (localStorage: zp:nauka).
+// Postępy zapisują się tylko w przeglądarce (localStorage: zp:nauka), a rozpoczęta seria albo egzamin
+// także (zp:nauka-run) – żeby nie przepadły po wyjściu z Nauki, odświeżeniu albo zamknięciu aplikacji w tle.
 
 type Question = { id: string; e: string; n: number; q: string; o: [string, string, string]; a: number; b: string; d: string };
 type Bank = {
@@ -28,6 +29,20 @@ const SERIES = 20;
 const EXAM_MINUTES = 150;
 const PASS = 100; // próg zaliczenia egzaminu wstępnego: 100 z 150
 const LETTERS = ['A', 'B', 'C'];
+const RUN_KEY = 'zp:nauka-run';
+const FILTER_KEY = 'zp:nauka-filtry';
+type SavedRun = { mode: Mode; ids: string[]; answers: (number | null)[]; index: number; started: number; examId?: string };
+const saveRun = (r: Run | null) => save(RUN_KEY, r ? { mode: r.mode, ids: r.items.map(q => q.id), answers: r.answers, index: r.index, started: r.started, examId: r.examId } : null);
+const restoreRun = (bank: Bank): Run | null => {
+  const s = load<SavedRun | null>(RUN_KEY, null);
+  if (!s || !Array.isArray(s.ids) || !Array.isArray(s.answers) || !['series', 'exam', 'review'].includes(s.mode) || !Number.isFinite(s.started)) return null;
+  const byId = new Map(bank.questions.map(q => [q.id, q]));
+  const items = s.ids.map(id => byId.get(id)).filter((q): q is Question => !!q);
+  if (!items.length || items.length !== s.answers.length) return null;
+  // Seria starsza niż doba nie wraca – po takim czasie lepiej zacząć od nowa
+  if (s.mode !== 'exam' && Date.now() - s.started > 24 * 3600 * 1000) return null;
+  return { mode: s.mode, items, answers: s.answers, index: Math.min(Math.max(0, s.index), items.length - 1), started: s.started, examId: s.examId };
+};
 
 let cache: Promise<Bank> | null = null;
 const loadBank = () => (cache ??= fetch(DATA_URL).then(r => {
@@ -79,14 +94,31 @@ const secondaryBtn = 'inline-flex items-center justify-center gap-2 px-4 min-h-[
 export function Learn() {
   const [bank, setBank] = useState<Bank | null>(null);
   const [failed, setFailed] = useState(false);
-  const [exam, setExam] = useState<string>('all');
-  const [domain, setDomain] = useState<string>('all');
-  const [progress, setProgress] = useState<Progress>(() => load<Progress>('zp:nauka', { wrong: [], done: 0, correct: 0 }));
-  const [run, setRun] = useState<Run | null>(null);
+  const [filters, setFilters] = useState<{ exam: string; domain: string }>(() => {
+    const f = load<{ exam?: unknown; domain?: unknown } | null>(FILTER_KEY, null);
+    return { exam: typeof f?.exam === 'string' ? f.exam : 'all', domain: typeof f?.domain === 'string' ? f.domain : 'all' };
+  });
+  const exam = filters.exam, domain = filters.domain;
+  const setExam = (v: string) => setFilters(f => { const n = { ...f, exam: v }; save(FILTER_KEY, n); return n; });
+  const setDomain = (v: string) => setFilters(f => { const n = { ...f, domain: v }; save(FILTER_KEY, n); return n; });
+  // Dane z pamięci przeglądarki sprawdzamy, zanim ich użyjemy – uszkodzony wpis nie może wywrócić Nauki
+  const [progress, setProgress] = useState<Progress>(() => {
+    const p = load<Partial<Progress> | null>('zp:nauka', null);
+    return {
+      wrong: Array.isArray(p?.wrong) ? p.wrong.filter((x): x is string => typeof x === 'string') : [],
+      done: Number.isFinite(p?.done) ? Number(p?.done) : 0,
+      correct: Number.isFinite(p?.correct) ? Number(p?.correct) : 0,
+    };
+  });
+  const [run, setRunState] = useState<Run | null>(null);
+  const setRun = (r: Run | null) => { setRunState(r); saveRun(r); };
   const [finished, setFinished] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
 
-  const fetchBank = () => { setFailed(false); loadBank().then(setBank).catch(() => setFailed(true)); };
+  const fetchBank = () => {
+    setFailed(false);
+    loadBank().then(b => { setBank(b); setRunState(r => r ?? restoreRun(b)); }).catch(() => setFailed(true));
+  };
   useEffect(fetchBank, []);
 
   const updateProgress = (fn: (p: Progress) => Progress) => setProgress(p => { const next = fn(p); save('zp:nauka', next); return next; });
@@ -95,6 +127,11 @@ export function Learn() {
     for (const r of results) r.ok ? wrong.delete(r.id) : wrong.add(r.id);
     return { wrong: [...wrong], done: p.done + results.length, correct: p.correct + results.filter(r => r.ok).length };
   });
+
+  // Filtry z poprzedniej wizyty mogą wskazywać rok albo dziedzinę, których już nie ma w danych
+  const validExam = exam === 'all' || !!bank?.exams.some(x => x.id === exam);
+  const validDomain = domain === 'all' || !!bank?.domains.some(x => x.id === domain);
+  useEffect(() => { if (bank && (!validExam || !validDomain)) setFilters({ exam: validExam ? exam : 'all', domain: validDomain ? domain : 'all' }); }, [bank, validExam, validDomain]);
 
   const pool = useMemo<Question[]>(() => (bank?.questions ?? [])
     .filter(q => exam === 'all' || q.e === exam)
@@ -117,6 +154,7 @@ export function Learn() {
 
   const finish = (r: Run) => {
     setFinished(true);
+    saveRun(null);
     // Egzamin próbny zapisujemy na końcu, seria i powtórki – po każdej odpowiedzi
     if (r.mode === 'exam') record(r.items.map((q, i) => ({ id: q.id, ok: r.answers[i] === q.a })).filter((_, i) => r.answers[i] !== null));
     topRef.current?.scrollIntoView({ block: 'start' });
@@ -158,7 +196,7 @@ export function Learn() {
 
           <p className="mt-4 text-sm leading-relaxed text-gray-700 dark:text-[#c9d1cc] text-pretty">
             {bank.questions.length} oficjalnych pytań z egzaminów z lat {bank.exams[bank.exams.length - 1].id}–{bank.exams[0].id}, z poprawną odpowiedzią i podstawą prawną.
-            Odpowiedzi są według stanu prawnego na dzień egzaminu, więc niektóre przepisy mogły się od tego czasu zmienić.
+            Odpowiedzi uwzględniają stan prawny z dnia egzaminu – część przepisów mogła się od tego czasu zmienić.
           </p>
 
           <div className="mt-5 space-y-3">
@@ -180,11 +218,11 @@ export function Learn() {
           </div>
 
           <div className="mt-6 grid gap-3 sm:grid-cols-3">
-            <ModeCard icon={ZapIcon} title="Szybka seria" text={`${Math.min(SERIES, pool.length)} losowych pytań z wybranych, odpowiedź od razu.`}
-              meta={`${pool.length} ${plural(pool.length, 'pytanie', 'pytania', 'pytań')} do wyboru`} onClick={() => start('series')} disabled={!pool.length} primary />
-            <ModeCard icon={TimerIcon} title={`Egzamin próbny ${examYear ?? ''}`} text={`Wszystkie 150 pytań, ${EXAM_MINUTES} minut, wynik na końcu – jak na prawdziwym egzaminie.`}
-              meta={`Próg zaliczenia: ${PASS} z 150`} onClick={() => start('exam')} />
-            <ModeCard icon={RotateCcwIcon} title="Powtórki" text="Pytania, w których się pomyliłeś. Po poprawnej odpowiedzi znikają z listy."
+            <ModeCard icon={ZapIcon} title="Szybka seria" text={`${Math.min(SERIES, pool.length)} losowych pytań z wybranego zakresu. Poprawną odpowiedź widzisz od razu.`}
+              meta={`${pool.length} ${plural(pool.length, 'pytanie', 'pytania', 'pytań')} do wyboru`} onClick={() => start('series')} disabled={!pool.length} />
+            <ModeCard icon={TimerIcon} title="Egzamin próbny" text={`Wszystkie 150 pytań z egzaminu ${examYear ?? ''}, ${EXAM_MINUTES} minut, wynik na końcu – jak na prawdziwym egzaminie.`}
+              meta={domain === 'all' ? `Próg zaliczenia: ${PASS} z 150` : `Wszystkie dziedziny · próg ${PASS} z 150`} onClick={() => start('exam')} />
+            <ModeCard icon={RotateCcwIcon} title="Powtórki" text="Pytania z błędną odpowiedzią. Gdy odpowiesz dobrze, znikają z listy."
               meta={wrongQs.length ? `${wrongQs.length} ${plural(wrongQs.length, 'pytanie', 'pytania', 'pytań')} do powtórki` : 'Na razie nic do powtórki'}
               onClick={() => start('review')} disabled={!wrongQs.length} />
           </div>
@@ -208,15 +246,15 @@ export function Learn() {
   );
 }
 
-function ModeCard({ icon: Icon, title, text, meta, onClick, disabled, primary }: {
-  icon: typeof ZapIcon; title: string; text: string; meta: string; onClick: () => void; disabled?: boolean; primary?: boolean;
+// Karty trybów wyglądają tak samo (żadna nie udaje „zaznaczonej” jak przycisk filtra); strzałka mówi, że to start
+function ModeCard({ icon: Icon, title, text, meta, onClick, disabled }: {
+  icon: typeof ZapIcon; title: string; text: string; meta: string; onClick: () => void; disabled?: boolean;
 }) {
   return (
     <button onClick={onClick} disabled={disabled}
-      className={`text-left rounded-2xl border p-4 min-h-[44px] transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${primary
-        ? 'border-[#005130] bg-[#f4faf6] hover:bg-[#e9f5ee] dark:border-[#1f7a52] dark:bg-[#10201a] dark:hover:bg-[#143323]'
-        : 'border-gray-200 hover:bg-gray-50 dark:border-[#26302b] dark:hover:bg-[#151d19]'}`}>
-      <span className="flex items-center gap-2 font-semibold"><Icon className="w-5 h-5 text-[#005130] dark:text-[#6fd3a2] shrink-0" aria-hidden />{title}</span>
+      className="group text-left rounded-2xl border border-gray-200 p-4 min-h-[44px] transition-colors hover:border-[#005130] hover:bg-[#f4faf6] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-gray-200 disabled:hover:bg-transparent dark:border-[#26302b] dark:hover:border-[#1f7a52] dark:hover:bg-[#10201a] dark:disabled:hover:border-[#26302b]">
+      <span className="flex items-center gap-2 font-semibold"><Icon className="w-5 h-5 text-[#005130] dark:text-[#6fd3a2] shrink-0" aria-hidden /><span className="flex-1">{title}</span>
+        {!disabled && <ChevronRightIcon className="w-4 h-4 text-gray-400 group-hover:text-[#005130] group-hover:translate-x-0.5 transition dark:text-[#5f6b65] dark:group-hover:text-[#6fd3a2] shrink-0" aria-hidden />}</span>
       <span className="block mt-1.5 text-sm text-gray-600 dark:text-[#9aa59f] leading-snug">{text}</span>
       <span className="block mt-2 text-xs font-medium text-[#005130] dark:text-[#6fd3a2]">{meta}</span>
     </button>
@@ -233,6 +271,13 @@ function Quiz({ run, setRun, examMeta, domainLabel, onAnswer, onFinish, onQuit }
   const revealed = !isExam && chosen !== null;
   const last = run.index === run.items.length - 1;
   const answeredCount = run.answers.filter(a => a !== null).length;
+
+  // Nowe pytanie: jeśli jego początek jest nad ekranem (po przewinięciu do „Dalej”), wracamy na górę
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = rootRef.current;
+    if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start' });
+  }, [run.index]);
 
   // Egzamin próbny: odliczanie 150 minut, po czasie koniec testu
   const [now, setNow] = useState(Date.now());
@@ -273,9 +318,10 @@ function Quiz({ run, setRun, examMeta, domainLabel, onAnswer, onFinish, onQuit }
     'Napisz też, czy ten przepis zmienił się od tamtego czasu.');
 
   return (
-    <div>
+    <div ref={rootRef} className="scroll-mt-4">
       <div className="flex items-center justify-between gap-3">
-        <button onClick={onQuit} className="inline-flex items-center gap-1 min-h-[40px] text-sm text-gray-600 dark:text-[#9aa59f]">
+        {/* W egzaminie „Zakończ” pokazuje wynik zamiast wyrzucać odpowiedzi */}
+        <button onClick={() => (isExam && answeredCount > 0 ? onFinish(run) : onQuit())} className="inline-flex items-center gap-1 min-h-[40px] text-sm text-gray-600 dark:text-[#9aa59f]">
           <XIcon className="w-4 h-4" />Zakończ
         </button>
         <span className="inline-flex items-center gap-1.5 text-sm font-medium leading-none tabular-nums text-gray-700 dark:text-[#c9d1cc]">

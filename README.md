@@ -83,7 +83,7 @@ Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w D
 
 ### Dla kogo
 
-- **Studenci prawa i aplikanci** – szybki przegląd tego, co zmienia się w prawie, i nauka do egzaminu wstępnego na aplikację
+- **Studenci prawa i aplikanci** – szybki przegląd tego, co zmienia się w prawie, i nauka do egzaminu wstępnego na aplikację adwokacką i radcowską
 - **Prawnicy i kancelarie** – kontrola nowych aktów w obszarach, którymi się zajmują
 - **Przedsiębiorcy i księgowi** – śledzenie zmian w podatkach, prawie pracy i opłatach
 - **Każdy obywatel** – sprawdzenie prostym językiem, jakie nowe przepisy właśnie wchodzą w życie
@@ -115,7 +115,7 @@ Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w D
 - **Szczegóły projektu** – opis Kancelarii Sejmu, pełny przebieg prac z datami i decyzjami, linki do sejm.gov.pl i do prac rządu w RCL, własny adres (np. `/#/projekt/10/3400`)
 - **Pytania do aktu i projektu** – przyciski „Zapytaj ChatGPT” i „Zapytaj Google AI” (tryb AI w wyszukiwarce Google, oparty na Gemini) otwierają rozmowę z gotowym pytaniem o konkretny akt albo projekt
 - **Szczegóły aktu** – sygnatura, data publikacji i wejścia w życie, organ, tematy, link do PDF i do strony w ISAP, kopiowanie sygnatury i linku
-- **Linki do aktów** – każdy akt ma własny adres (np. `/#/DU/2026/1539`), działa przycisk „wstecz”
+- **Linki do aktów** – każdy akt ma własny adres (np. `/#/DU/2026/1539`), działa przycisk „wstecz”; własne adresy mają też zakładki `/#/obserwowane`, `/#/projekty` i `/#/nauka` (np. do linków ze strony głównej)
 - **Nauka** – 450 oficjalnych pytań z egzaminów wstępnych na aplikację adwokacką i radcowską z lat 2024–2026: szybka seria 20 pytań, egzamin próbny (150 pytań, 150 minut, próg 100 punktów) i powtórka błędnych odpowiedzi; przy każdym pytaniu poprawna odpowiedź i podstawa prawna, postępy zapisane w przeglądarce (`/#/nauka`)
 - **Tryb ciemny** – automatycznie według systemu albo ręcznie
 - **PWA** – instalacja na ekranie głównym telefonu, dopasowanie do notcha i Dynamic Island
@@ -294,6 +294,7 @@ Zakładka „Nauka” (`/#/nauka`, przycisk z czapką w nagłówku) to trening d
 - **Wyjaśnienie** – po odpowiedzi przyciski „Wyjaśnij z ChatGPT” i „Wyjaśnij z Google AI” otwierają rozmowę z gotowym pytaniem: treścią, odpowiedziami, podstawą prawną i prośbą o sprawdzenie, czy przepis zmienił się po egzaminie
 - **Stan prawny** – odpowiedzi odpowiadają stanowi prawnemu z dnia danego egzaminu; przy każdym pytaniu widać tę datę. Przepisy mogły się od tego czasu zmienić
 - **Postępy** – liczba rozwiązanych pytań i lista błędnych zapisują się tylko w przeglądarce (`localStorage`), bez konta; można je wyzerować jednym przyciskiem
+- **Nic nie przepada** – rozpoczęta seria albo egzamin próbny (z odpowiedziami i upływającym czasem) wraca po wyjściu z Nauki, odświeżeniu strony albo zamknięciu aplikacji w tle; „Zakończ” w egzaminie pokazuje wynik zamiast wyrzucać odpowiedzi
 
 Źródło: testy i wykazy prawidłowych odpowiedzi opublikowane przez Ministerstwo Sprawiedliwości na gov.pl, na licencji [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.pl). Pytania zostały przeniesione z plików PDF do formatu JSON (`public/nauka/`) bez zmian w treści; poprawiono jedynie podział wierszy i zapis indeksów górnych w numerach przepisów (np. art. 300⁹⁵).
 
