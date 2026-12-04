@@ -13,6 +13,7 @@ import { fetchProjects, termOf } from './services/projectsService';
 import { ProjectList } from './components/ProjectList';
 import { ProjectDetail } from './components/ProjectDetail';
 import { Learn } from './components/Learn';
+import { LearnEgg } from './components/LearnEgg';
 import { PHASE_META, PHASE_ORDER, matchesProject } from './lib/phases';
 import { PushState, disablePush, enablePush, getPushState, syncPushTopics } from './services/pushService';
 
@@ -69,6 +70,8 @@ export default function App() {
   const [phase, setPhase] = useState<'all' | ProjectPhase>('all');
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [learn, setLearn] = useState(false);
+  const [egg, setEgg] = useState(false);
+  const eggDismissed = useRef(false);
   const [topics, setTopics] = useState<string[]>(() => load('zp:topics', [] as string[]));
   const [dark, setDark] = useState<boolean>(() =>
     load('zp:theme', typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') === 'dark',
@@ -205,6 +208,16 @@ export default function App() {
     openedFromList.current = true;
     window.location.hash = '/nauka';
   };
+  // Easter egg: „nauka” w wyszukiwarce po chwili otwiera zaproszenie do ukrytej Nauki
+  const isEggWord = search.trim().toLowerCase() === 'nauka';
+  useEffect(() => {
+    if (!isEggWord) { eggDismissed.current = false; return; }
+    if (eggDismissed.current || learn) return;
+    const t = window.setTimeout(() => setEgg(true), 450);
+    return () => window.clearTimeout(t);
+  }, [isEggWord, learn]);
+  const eggYes = () => { setEgg(false); eggDismissed.current = false; setSearch(''); openLearn(); };
+  const eggNo = () => { setEgg(false); eggDismissed.current = true; };
   const closeAct = () => {
     if (openedFromList.current) { openedFromList.current = false; window.history.back(); }
     else window.location.hash = '';
@@ -274,7 +287,7 @@ export default function App() {
               <span className={`font-bold tracking-tight truncate ${isDetail ? 'text-base sm:text-xl' : 'text-[15px] min-[340px]:text-base min-[360px]:text-lg min-[390px]:text-xl'}`}>ZmiennikPrawny</span>
             </a>
           </div>
-          {/* Na liście dwa przyciski (motyw, odśwież); Nauka jest ukryta: #/nauka albo „nauka” + Enter w wyszukiwarce */}
+          {/* Na liście dwa przyciski (motyw, odśwież); Nauka jest ukryta: #/nauka albo wpisanie „nauka” w wyszukiwarce */}
           <div className="flex items-center min-[390px]:gap-1">
             <button onClick={toggleDark} aria-label={dark ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'} className="w-10 h-10 min-[390px]:w-11 min-[390px]:h-11 grid place-items-center rounded-full text-gray-600 hover:bg-gray-100 dark:text-[#9aa59f] dark:hover:bg-[#1a221e]">
               {dark ? <SunIcon className="w-5 h-5" /> : <MoonIcon className="w-5 h-5" />}
@@ -306,7 +319,7 @@ export default function App() {
                     placeholder={tab === 'projects' ? 'Szukaj projektów i druków…' : 'Szukaj aktów i tematów…'}
                     value={search}
                     onChange={e => setSearch(e.target.value)}
-                    onKeyDown={e => { if (e.key === 'Enter' && search.trim().toLowerCase() === 'nauka') { e.preventDefault(); setSearch(''); openLearn(); } }}
+                    onKeyDown={e => { if (e.key === 'Enter' && isEggWord) { e.preventDefault(); eggDismissed.current = false; setEgg(true); } }}
                     className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-200 bg-white placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#005130] dark:bg-[#121916] dark:border-[#26302b] dark:focus:ring-[#6fd3a2]"
                   />
                 </div>
@@ -422,6 +435,7 @@ export default function App() {
           </footer>
         </div>
       </main>
+      {egg && !learn && <LearnEgg onYes={eggYes} onNo={eggNo} />}
     </div>
   );
 }

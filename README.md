@@ -286,7 +286,7 @@ Service worker w telefonie ◄────────────────�
 
 ## Nauka
 
-Nauka to ukryty, dodatkowy trening do egzaminu wstępnego na aplikację adwokacką i radcowską. W interfejsie nie ma do niej linku, bo ZmiennikPrawny służy do śledzenia prawa, a nie do nauki. Otwiera się ją adresem `/#/nauka` albo wpisując w wyszukiwarkę „nauka” i naciskając Enter.
+Nauka to ukryty, dodatkowy trening do egzaminu wstępnego na aplikację adwokacką i radcowską. W interfejsie nie ma do niej linku, bo ZmiennikPrawny służy do śledzenia prawa, a nie do nauki. Otwiera się ją adresem `/#/nauka` albo wpisując w wyszukiwarkę „nauka” – wtedy wyskakuje krótkie zaproszenie „Hej, chcesz się trochę pouczyć?” (z „Nie teraz” można dalej szukać aktów o nauce).
 
 <p align="center"><img src="docs/screenshot-mobile-nauka.png" width="260" alt="Nauka w aplikacji: opanowane pytania, dzienny cel i postęp w dziedzinach" /></p>
 
