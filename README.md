@@ -23,15 +23,13 @@
     <a href="https://zmiennikprawny.pl"><img alt="Strona projektu" src="https://img.shields.io/badge/zmiennikprawny.pl-ffffff?style=for-the-badge&labelColor=ffffff&color=e6f4ed" /></a>
   </p>
 
-  <img src="docs/screenshot-mobile-list.png" width="18%" alt="ZmiennikPrawny na telefonie – lista nowych aktów" />
+  <img src="docs/screenshot-mobile-list.png" width="23%" alt="ZmiennikPrawny na telefonie – lista nowych aktów" />
   &nbsp;
-  <img src="docs/screenshot-mobile-watch.png" width="18%" alt="ZmiennikPrawny na telefonie – obserwowane tematy i powiadomienia push" />
+  <img src="docs/screenshot-mobile-watch.png" width="23%" alt="ZmiennikPrawny na telefonie – obserwowane tematy i powiadomienia push" />
   &nbsp;
-  <img src="docs/screenshot-mobile-ai.png" width="18%" alt="ZmiennikPrawny na telefonie – wyjaśnienie aktu przez AI i najczęstsze pytania" />
+  <img src="docs/screenshot-mobile-ai.png" width="23%" alt="ZmiennikPrawny na telefonie – wyjaśnienie aktu przez AI i najczęstsze pytania" />
   &nbsp;
-  <img src="docs/screenshot-mobile-projects.png" width="18%" alt="ZmiennikPrawny na telefonie – projekty ustaw" />
-  &nbsp;
-  <img src="docs/screenshot-mobile-nauka.png" width="18%" alt="ZmiennikPrawny na telefonie – Nauka: testy na aplikację adwokacką i radcowską, opanowane pytania i postęp w dziedzinach" />
+  <img src="docs/screenshot-mobile-projects.png" width="23%" alt="ZmiennikPrawny na telefonie – projekty ustaw" />
 </div>
 
 ---
@@ -288,7 +286,9 @@ Service worker w telefonie ◄────────────────�
 
 ## Nauka
 
-Zakładka „Nauka” (`/#/nauka`, przycisk z czapką w nagłówku; opis dla wyszukiwarek: [zmiennikprawny.pl/nauka](https://zmiennikprawny.pl/nauka)) to trening do egzaminu wstępnego na aplikację adwokacką i radcowską.
+Zakładka „Nauka” (`/#/nauka`, link w stopce aplikacji) to dodatkowy trening do egzaminu wstępnego na aplikację adwokacką i radcowską.
+
+<p align="center"><img src="docs/screenshot-mobile-nauka.png" width="260" alt="Nauka w aplikacji: opanowane pytania, dzienny cel i postęp w dziedzinach" /></p>
 
 - **Pytania** – 450 pytań testowych z egzaminów z lat 2024, 2025 i 2026 (po 150 z każdego roku), z odpowiedziami według oficjalnych kluczy i podstawą prawną podaną przez komisję egzaminacyjną
 - **Tryby** – szybka seria 20 losowych pytań z natychmiastową odpowiedzią (najpierw pytania jeszcze nierozwiązane, potem te z błędną odpowiedzią, a opanowane tylko na dopełnienie, więc kolejne serie się nie powtarzają), egzamin próbny z wybranego roku (150 pytań, 150 minut, wynik na końcu, próg zaliczenia 100 punktów) i powtórka pytań, na które wcześniej padła błędna odpowiedź

@@ -274,13 +274,8 @@ export default function App() {
               <span className={`font-bold tracking-tight truncate ${isDetail ? 'text-base sm:text-xl' : 'text-[15px] min-[340px]:text-base min-[360px]:text-lg min-[390px]:text-xl'}`}>ZmiennikPrawny</span>
             </a>
           </div>
-          {/* Na liście trzy przyciski (Nauka, motyw, odśwież) – na wąskich telefonach mniejsze, żeby nazwa zmieściła się w całości */}
+          {/* Na liście dwa przyciski (motyw, odśwież); Nauka jest w stopce */}
           <div className="flex items-center min-[390px]:gap-1">
-            {!isDetail && (
-              <button onClick={openLearn} aria-label="Nauka – testy na aplikację adwokacką i radcowską" title="Nauka" className="w-10 h-10 min-[390px]:w-11 min-[390px]:h-11 grid place-items-center rounded-full text-gray-600 hover:bg-gray-100 dark:text-[#9aa59f] dark:hover:bg-[#1a221e]">
-                <GraduationCapIcon className="w-5 h-5" />
-              </button>
-            )}
             <button onClick={toggleDark} aria-label={dark ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'} className="w-10 h-10 min-[390px]:w-11 min-[390px]:h-11 grid place-items-center rounded-full text-gray-600 hover:bg-gray-100 dark:text-[#9aa59f] dark:hover:bg-[#1a221e]">
               {dark ? <SunIcon className="w-5 h-5" /> : <MoonIcon className="w-5 h-5" />}
             </button>
