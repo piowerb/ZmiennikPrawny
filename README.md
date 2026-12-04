@@ -115,7 +115,7 @@ Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w D
 - **Pytania do aktu i projektu** – przyciski „Zapytaj ChatGPT” i „Zapytaj Google AI” (tryb AI w wyszukiwarce Google, oparty na Gemini) otwierają rozmowę z gotowym pytaniem o konkretny akt albo projekt
 - **Szczegóły aktu** – sygnatura, data publikacji i wejścia w życie, organ, tematy, link do PDF i do strony w ISAP, kopiowanie sygnatury i linku
 - **Linki do aktów** – każdy akt ma własny adres (np. `/#/DU/2026/1539`), działa przycisk „wstecz”; własne adresy mają też zakładki `/#/obserwowane` i `/#/projekty` (np. do linków ze strony głównej)
-- **Nauka (ukryta)** – 450 oficjalnych pytań z egzaminów wstępnych na aplikację adwokacką i radcowską z lat 2024–2026: szybka seria 20 pytań, egzamin próbny (150 pytań, 150 minut, próg 100 punktów) i powtórka błędnych odpowiedzi; przy każdym pytaniu poprawna odpowiedź i podstawa prawna, postępy zapisane w przeglądarce (`/#/nauka`)
+- **Nauka (ukryta)** – 450 oficjalnych pytań z egzaminów wstępnych na aplikację adwokacką i radcowską z lat 2024–2026: szybka seria 20 pytań, egzamin próbny (150 pytań, 150 minut, próg 100 punktów) i powtórka błędnych odpowiedzi; przy każdym pytaniu poprawna odpowiedź i podstawa prawna, postępy zapisane w przeglądarce
 - **Tryb ciemny** – automatycznie według systemu albo ręcznie
 - **PWA** – instalacja na ekranie głównym telefonu, dopasowanie do notcha i Dynamic Island
 
@@ -285,7 +285,7 @@ Service worker w telefonie ◄────────────────�
 
 ## Nauka
 
-Nauka to ukryty, dodatkowy trening do egzaminu wstępnego na aplikację adwokacką i radcowską. W interfejsie nie ma do niej linku, bo ZmiennikPrawny służy do śledzenia prawa, a nie do nauki. Otwiera się ją adresem `/#/nauka` albo wpisując w wyszukiwarkę „nauka” – wtedy wyskakuje krótkie zaproszenie „Hej, chcesz się trochę pouczyć?” (z „Nie teraz” można dalej szukać aktów o nauce).
+Nauka to ukryty, dodatkowy trening do egzaminu wstępnego na aplikację adwokacką i radcowską. W aplikacji nie ma do niej linku – wystarczy jej poszukać.
 
 <p align="center"><img src="docs/screenshot-mobile-nauka.png" width="260" alt="Nauka w aplikacji: opanowane pytania, dzienny cel i postęp w dziedzinach" /></p>
 
