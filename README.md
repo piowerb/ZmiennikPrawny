@@ -23,13 +23,15 @@
     <a href="https://zmiennikprawny.pl"><img alt="Strona projektu" src="https://img.shields.io/badge/zmiennikprawny.pl-ffffff?style=for-the-badge&labelColor=ffffff&color=e6f4ed" /></a>
   </p>
 
-  <img src="docs/screenshot-mobile-list.png" width="23%" alt="ZmiennikPrawny na telefonie – lista nowych aktów" />
+  <img src="docs/screenshot-mobile-list.png" width="18%" alt="ZmiennikPrawny na telefonie – lista nowych aktów" />
   &nbsp;
-  <img src="docs/screenshot-mobile-watch.png" width="23%" alt="ZmiennikPrawny na telefonie – obserwowane tematy i powiadomienia push" />
+  <img src="docs/screenshot-mobile-watch.png" width="18%" alt="ZmiennikPrawny na telefonie – obserwowane tematy i powiadomienia push" />
   &nbsp;
-  <img src="docs/screenshot-mobile-ai.png" width="23%" alt="ZmiennikPrawny na telefonie – wyjaśnienie aktu przez AI i najczęstsze pytania" />
+  <img src="docs/screenshot-mobile-ai.png" width="18%" alt="ZmiennikPrawny na telefonie – wyjaśnienie aktu przez AI i najczęstsze pytania" />
   &nbsp;
-  <img src="docs/screenshot-mobile-projects.png" width="23%" alt="ZmiennikPrawny na telefonie – projekty ustaw" />
+  <img src="docs/screenshot-mobile-projects.png" width="18%" alt="ZmiennikPrawny na telefonie – projekty ustaw" />
+  &nbsp;
+  <img src="docs/screenshot-mobile-nauka.png" width="18%" alt="ZmiennikPrawny na telefonie – Nauka: testy na aplikację adwokacką i radcowską, opanowane pytania i postęp w dziedzinach" />
 </div>
 
 ---

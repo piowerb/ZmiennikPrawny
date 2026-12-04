@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { BriefcaseIcon, CalendarCheckIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon, GavelIcon, GraduationCapIcon, HandshakeIcon, LandmarkIcon, LayersIcon, RotateCcwIcon, ScaleIcon, ScrollTextIcon, StoreIcon, TargetIcon, TimerIcon, XIcon, ZapIcon, type LucideIcon } from 'lucide-react';
+import { BriefcaseIcon, CalendarCheckIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, CircleCheckIcon, ExternalLinkIcon, GavelIcon, GraduationCapIcon, HandshakeIcon, LandmarkIcon, LayersIcon, ListChecksIcon, RotateCcwIcon, ScaleIcon, ScrollTextIcon, StoreIcon, TimerIcon, XIcon, ZapIcon, type LucideIcon } from 'lucide-react';
 import { load, save } from '../lib/storage';
 
 // Przyciski „Wyjaśnij z…” – ten sam wygląd co „Zapytaj ChatGPT / Google AI” w wyjaśnieniu aktu
@@ -313,7 +313,9 @@ export function Learn() {
             <Bar value={masteredAll / bank.questions.length} className="mt-2 h-2" />
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-gray-600 dark:text-[#9aa59f]">
               <span className="inline-flex items-center gap-1.5">
-                <TargetIcon className={`w-4 h-4 ${today >= DAILY_GOAL ? 'text-[#005130] dark:text-[#6fd3a2]' : ''}`} aria-hidden />
+                {today >= DAILY_GOAL
+                  ? <CircleCheckIcon className="w-4 h-4 text-[#005130] dark:text-[#6fd3a2]" aria-hidden />
+                  : <ListChecksIcon className="w-4 h-4" aria-hidden />}
                 {today >= DAILY_GOAL ? <>Dziś <b className="tabular-nums text-gray-900 dark:text-[#e8ece9]">{today}</b> {plural(today, 'pytanie', 'pytania', 'pytań')} – cel osiągnięty</> : <>Dziś <b className="tabular-nums text-gray-900 dark:text-[#e8ece9]">{today}/{DAILY_GOAL}</b> pytań</>}
               </span>
               {streak >= 2 && (
@@ -566,7 +568,7 @@ function Result({ run, examMeta, progress, before, onRetryWrong, onMenu }: {
         {(gained > 0 || goalReached || streak >= 2) && (
           <ul className="mt-4 flex flex-wrap justify-center gap-2 text-sm">
             {gained > 0 && <li className="zp-pop inline-flex items-center gap-1.5 rounded-full bg-[#e6f4ed] px-3 py-1 text-[#005130] dark:bg-[#143323] dark:text-[#6fd3a2]"><CheckIcon className="w-4 h-4" aria-hidden />+{gained} {plural(gained, 'opanowane pytanie', 'opanowane pytania', 'opanowanych pytań')}</li>}
-            {goalReached && <li className="zp-pop inline-flex items-center gap-1.5 rounded-full bg-[#e6f4ed] px-3 py-1 text-[#005130] dark:bg-[#143323] dark:text-[#6fd3a2]"><TargetIcon className="w-4 h-4" aria-hidden />Cel na dziś osiągnięty</li>}
+            {goalReached && <li className="zp-pop inline-flex items-center gap-1.5 rounded-full bg-[#e6f4ed] px-3 py-1 text-[#005130] dark:bg-[#143323] dark:text-[#6fd3a2]"><CircleCheckIcon className="w-4 h-4" aria-hidden />Cel na dziś osiągnięty</li>}
             {streak >= 2 && <li className="zp-pop inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 text-gray-700 dark:bg-[#1a221e] dark:text-[#c9d1cc]"><CalendarCheckIcon className="w-4 h-4" aria-hidden />{streak} {plural(streak, 'dzień', 'dni', 'dni')} z rzędu</li>}
           </ul>
         )}
