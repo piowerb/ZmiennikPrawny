@@ -288,7 +288,7 @@ Service worker w telefonie ◄────────────────�
 
 ## Nauka
 
-Zakładka „Nauka” (`/#/nauka`, przycisk z czapką w nagłówku) to trening do egzaminu wstępnego na aplikację adwokacką i radcowską.
+Zakładka „Nauka” (`/#/nauka`, przycisk z czapką w nagłówku; opis dla wyszukiwarek: [zmiennikprawny.pl/nauka](https://zmiennikprawny.pl/nauka)) to trening do egzaminu wstępnego na aplikację adwokacką i radcowską.
 
 - **Pytania** – 450 pytań testowych z egzaminów z lat 2024, 2025 i 2026 (po 150 z każdego roku), z odpowiedziami według oficjalnych kluczy i podstawą prawną podaną przez komisję egzaminacyjną
 - **Tryby** – szybka seria 20 losowych pytań z natychmiastową odpowiedzią, egzamin próbny z wybranego roku (150 pytań, 150 minut, wynik na końcu, próg zaliczenia 100 punktów) i powtórka pytań, na które wcześniej padła błędna odpowiedź
