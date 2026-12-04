@@ -2,6 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon, GraduationCapIcon, RotateCcwIcon, TimerIcon, XIcon, ZapIcon } from 'lucide-react';
 import { load, save } from '../lib/storage';
 
+// Przyciski „Wyjaśnij z…” – ten sam wygląd co „Zapytaj ChatGPT / Google AI” w wyjaśnieniu aktu
+const askBtn =
+  'flex items-center justify-center gap-2 min-h-[44px] px-3 rounded-xl border border-gray-200 bg-white text-sm font-medium text-gray-800 hover:border-[#005130] hover:text-[#005130] dark:bg-transparent dark:border-[#26302b] dark:text-[#e8ece9] dark:hover:border-[#6fd3a2] dark:hover:text-[#6fd3a2] transition-colors';
+
 // Nauka: pytania z egzaminów wstępnych na aplikację adwokacką i radcowską.
 // Dane: public/nauka/aplikacja-adwokacka-radcowska.json – przygotowane z zestawów pytań
 // i wykazów odpowiedzi Ministerstwa Sprawiedliwości (gov.pl, CC BY-SA 4.0).
@@ -296,10 +300,14 @@ function Quiz({ run, setRun, examMeta, domainLabel, onAnswer, onFinish, onQuit }
           </p>
           <p className="mt-1.5 text-sm text-gray-700 dark:text-[#c9d1cc]"><span className="text-gray-500 dark:text-[#9aa59f]">Podstawa prawna: </span>{q.b}</p>
           <p className="mt-1 text-xs text-gray-500 dark:text-[#9aa59f]">Stan prawny na dzień egzaminu{meta ? ` (${fmtDate(meta.date)})` : ''}.</p>
-          <a href={`https://chatgpt.com/?q=${ask}`} target="_blank" rel="noopener noreferrer"
-            className="mt-3 inline-flex items-center gap-1.5 min-h-[40px] text-sm font-medium text-[#005130] dark:text-[#6fd3a2]">
-            Wyjaśnij z ChatGPT<ExternalLinkIcon className="w-3.5 h-3.5" />
-          </a>
+          <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <a href={`https://chatgpt.com/?q=${ask}`} target="_blank" rel="noopener noreferrer" className={askBtn}>
+              Wyjaśnij z ChatGPT<ExternalLinkIcon className="w-4 h-4" aria-hidden />
+            </a>
+            <a href={`https://www.google.com/search?udm=50&q=${ask}`} target="_blank" rel="noopener noreferrer" className={askBtn}>
+              Wyjaśnij z Google AI<ExternalLinkIcon className="w-4 h-4" aria-hidden />
+            </a>
+          </div>
         </div>
       )}
 
