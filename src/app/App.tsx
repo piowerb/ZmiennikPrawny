@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeftIcon, BanIcon, Building2Icon, CircleCheckIcon, FileTextIcon, GavelIcon, GithubIcon, LandmarkIcon, LayersIcon, MegaphoneIcon, MoonIcon, RefreshCwIcon, ScaleIcon, SearchIcon, ShieldIcon, FilePenLineIcon, SunIcon, XIcon } from 'lucide-react';
+import { ArrowLeftIcon, BanIcon, Building2Icon, CircleCheckIcon, FileTextIcon, GavelIcon, GithubIcon, GraduationCapIcon, LandmarkIcon, LayersIcon, MegaphoneIcon, MoonIcon, RefreshCwIcon, ScaleIcon, SearchIcon, ShieldIcon, FilePenLineIcon, SunIcon, XIcon } from 'lucide-react';
 import { fetchActByEli, fetchRecentLegalActs, fetchUpcomingActs } from './services/isapService';
 import { LegalAct, LegalActCategory } from './types/LegalAct';
 import { ActList, ListSkeleton } from './components/ActList';
@@ -12,6 +12,7 @@ import { Project, ProjectPhase } from './types/Project';
 import { fetchProjects, termOf } from './services/projectsService';
 import { ProjectList } from './components/ProjectList';
 import { ProjectDetail } from './components/ProjectDetail';
+import { Learn } from './components/Learn';
 import { PHASE_META, PHASE_ORDER, matchesProject } from './lib/phases';
 import { PushState, disablePush, enablePush, getPushState, syncPushTopics } from './services/pushService';
 
@@ -46,6 +47,8 @@ const ELI_HASH = /^#\/(DU\/\d{4}\/\d+)$/;
 const PROJ_HASH = /^#\/projekt\/(?:(\d+)\/)?(\d+)$/;
 // #/obserwowane – link z powiadomienia o kilku nowych aktach
 const WATCH_HASH = '#/obserwowane';
+// #/nauka – pytania z egzaminów na aplikację
+const LEARN_HASH = '#/nauka';
 
 export default function App() {
   const [acts, setActs] = useState<LegalAct[]>([]);
@@ -63,6 +66,7 @@ export default function App() {
   const [projUpdated, setProjUpdated] = useState<string | null>(null);
   const [phase, setPhase] = useState<'all' | ProjectPhase>('all');
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const [learn, setLearn] = useState(false);
   const [topics, setTopics] = useState<string[]>(() => load('zp:topics', [] as string[]));
   const [dark, setDark] = useState<boolean>(() =>
     load('zp:theme', typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') === 'dark',
@@ -142,6 +146,13 @@ export default function App() {
   // Linki do aktów (#/DU/2026/1539) i przycisk „wstecz” w przeglądarce
   useEffect(() => {
     const sync = async () => {
+      setLearn(window.location.hash === LEARN_HASH);
+      if (window.location.hash === LEARN_HASH) {
+        setSelected(null);
+        setSelectedProject(null);
+        mainRef.current?.scrollTo(0, 0);
+        return;
+      }
       if (window.location.hash === WATCH_HASH) {
         setSelected(null);
         setSelectedProject(null);
@@ -187,6 +198,11 @@ export default function App() {
     openedFromList.current = true;
     window.location.hash = `/projekt/${termOf(p)}/${p.number}`;
   };
+  const openLearn = () => {
+    if (!isDetail) listScroll.current = mainRef.current?.scrollTop ?? 0;
+    openedFromList.current = true;
+    window.location.hash = '/nauka';
+  };
   const closeAct = () => {
     if (openedFromList.current) { openedFromList.current = false; window.history.back(); }
     else window.location.hash = '';
@@ -227,7 +243,7 @@ export default function App() {
     { id: 'all' as const, label: 'Wszystkie' },
     ...PHASE_ORDER.filter(ph => projects.some(p => p.phase === ph)).map(ph => ({ id: ph, label: PHASE_META[ph].filter })),
   ];
-  const isDetail = !!(selected || selectedProject);
+  const isDetail = !!(selected || selectedProject || learn);
   const busy = tab === 'projects' ? projState === 'loading' : loading;
 
   const tabs: { id: Tab; label: string; count?: number; dot?: boolean }[] = [
@@ -251,17 +267,23 @@ export default function App() {
               </button>
             )}
             {/* Nazwa zawsze obok logo – w szczegółach aktu na telefonie mniejsza, żeby zmieściła się obok „Wstecz” */}
-            <a href="https://zmiennikprawny.pl" className={`flex items-center min-w-0 rounded-xl ${isDetail ? 'gap-2 sm:gap-3' : 'gap-2 min-[360px]:gap-3'}`} aria-label="ZmiennikPrawny – strona projektu" title="Strona projektu zmiennikprawny.pl">
-              <img src={logo} alt="" className={`rounded-xl shadow-sm flex-shrink-0 ${isDetail ? 'w-8 h-8 sm:w-10 sm:h-10' : 'w-9 h-9 min-[360px]:w-10 min-[360px]:h-10'}`} />
-              <span className={`font-bold tracking-tight truncate ${isDetail ? 'text-base sm:text-xl' : 'text-[17px] min-[360px]:text-xl'}`}>ZmiennikPrawny</span>
+            <a href="https://zmiennikprawny.pl" className={`flex items-center min-w-0 rounded-xl ${isDetail ? 'gap-2 sm:gap-3' : 'gap-1.5 min-[360px]:gap-2 min-[390px]:gap-3'}`} aria-label="ZmiennikPrawny – strona projektu" title="Strona projektu zmiennikprawny.pl">
+              <img src={logo} alt="" className={`rounded-xl shadow-sm flex-shrink-0 ${isDetail ? 'w-8 h-8 sm:w-10 sm:h-10' : 'w-8 h-8 min-[360px]:w-9 min-[360px]:h-9 min-[390px]:w-10 min-[390px]:h-10'}`} />
+              <span className={`font-bold tracking-tight truncate ${isDetail ? 'text-base sm:text-xl' : 'text-[15px] min-[340px]:text-base min-[360px]:text-lg min-[390px]:text-xl'}`}>ZmiennikPrawny</span>
             </a>
           </div>
-          <div className="flex items-center gap-1">
-            <button onClick={toggleDark} aria-label={dark ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'} className="w-11 h-11 grid place-items-center rounded-full text-gray-600 hover:bg-gray-100 dark:text-[#9aa59f] dark:hover:bg-[#1a221e]">
+          {/* Na liście trzy przyciski (Nauka, motyw, odśwież) – na wąskich telefonach mniejsze, żeby nazwa zmieściła się w całości */}
+          <div className="flex items-center min-[390px]:gap-1">
+            {!isDetail && (
+              <button onClick={openLearn} aria-label="Nauka – pytania z egzaminów na aplikację" title="Nauka" className="w-10 h-10 min-[390px]:w-11 min-[390px]:h-11 grid place-items-center rounded-full text-gray-600 hover:bg-gray-100 dark:text-[#9aa59f] dark:hover:bg-[#1a221e]">
+                <GraduationCapIcon className="w-5 h-5" />
+              </button>
+            )}
+            <button onClick={toggleDark} aria-label={dark ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'} className="w-10 h-10 min-[390px]:w-11 min-[390px]:h-11 grid place-items-center rounded-full text-gray-600 hover:bg-gray-100 dark:text-[#9aa59f] dark:hover:bg-[#1a221e]">
               {dark ? <SunIcon className="w-5 h-5" /> : <MoonIcon className="w-5 h-5" />}
             </button>
             {!isDetail && (
-              <button onClick={tab === 'projects' ? loadProjects : loadData} disabled={busy} aria-label="Odśwież" className="w-11 h-11 grid place-items-center rounded-full text-gray-600 hover:bg-gray-100 dark:text-[#9aa59f] dark:hover:bg-[#1a221e]">
+              <button onClick={tab === 'projects' ? loadProjects : loadData} disabled={busy} aria-label="Odśwież" className="w-10 h-10 min-[390px]:w-11 min-[390px]:h-11 grid place-items-center rounded-full text-gray-600 hover:bg-gray-100 dark:text-[#9aa59f] dark:hover:bg-[#1a221e]">
                 <RefreshCwIcon className={`w-5 h-5 ${busy ? 'animate-spin' : ''}`} />
               </button>
             )}
@@ -271,7 +293,9 @@ export default function App() {
 
       <main ref={mainRef} className="flex-1 overflow-y-auto">
         <div className="max-w-3xl mx-auto w-full">
-          {selected ? (
+          {learn ? (
+            <Learn />
+          ) : selected ? (
             <ActDetail act={selected} search={search} onTag={t => applyRefine('tag', t)} onBody={b => applyRefine('body', b)} />
           ) : selectedProject ? (
             <ProjectDetail project={selectedProject} search={search} />
@@ -388,6 +412,7 @@ export default function App() {
               ZmiennikPrawny jest niezależną aplikacją, a nie serwisem Sejmu RP. Informacje w aplikacji nie są poradą prawną – moc prawną ma wyłącznie tekst w Dzienniku Ustaw.
             </p>
             <div className="mt-3 flex flex-wrap justify-center items-center gap-x-3">
+              {!learn && <a href="#/nauka" onClick={e => { e.preventDefault(); openLearn(); }} className="inline-flex items-center gap-1.5 min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#e8ece9]"><GraduationCapIcon className="w-3.5 h-3.5" aria-hidden />Nauka</a>}
               <a href="https://zmiennikprawny.pl/prywatnosc" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#e8ece9]">Prywatność</a>
               <a href="https://zmiennikprawny.pl/regulamin" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#e8ece9]">Regulamin</a>
               <a href="https://zmiennikprawny.pl" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#e8ece9]">zmiennikprawny.pl</a>

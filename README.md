@@ -43,11 +43,11 @@
 | **Kontakt** | [adres e-mail na stronie zmiennikprawny.pl](https://zmiennikprawny.pl/#kontakt) |
 | **Początek prac** | wrzesień 2025 |
 | **Pierwsze publiczne wydanie** | listopad 2025 (Beta) |
-| **Aktualna wersja** | v1.4 (grudzień 2026) |
+| **Aktualna wersja** | v1.5 (grudzień 2026) |
 | **Język interfejsu** | polski |
 | **Platformy** | przeglądarka, Android, iOS (jako PWA) |
 | **Technologie** | React, TypeScript, Tailwind CSS, Vite, Cloudflare Workers AI |
-| **Źródło danych** | API Sejmu RP (ELI i proces legislacyjny) |
+| **Źródło danych** | API Sejmu RP (ELI i proces legislacyjny); pytania egzaminacyjne: Ministerstwo Sprawiedliwości (CC BY-SA 4.0) |
 | **Licencja** | wszelkie prawa zastrzeżone |
 | **Dokumenty** | [Regulamin](https://zmiennikprawny.pl/regulamin) · [Polityka prywatności](https://zmiennikprawny.pl/prywatnosc) |
 | **Strona** | [zmiennikprawny.pl](https://zmiennikprawny.pl) |
@@ -65,6 +65,7 @@
 - [Projekty ustaw](#projekty-ustaw)
 - [Akty „Wkrótce” z długim vacatio legis](#akty-wkrótce-z-długim-vacatio-legis)
 - [Powiadomienia](#powiadomienia)
+- [Nauka](#nauka)
 - [iPhone i PWA](#iphone-i-pwa)
 - [Licencja i prawa autorskie](#licencja-i-prawa-autorskie)
 
@@ -98,6 +99,7 @@ Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w D
 | październik 2026 | v1.2 | Aktualizacja: zakładki „Wkrótce” i „Obserwowane”, grupowanie po dniach, linki do aktów, klikalne tematy i organy, ikonki tematów, tryb ciemny, data wejścia w życie i organ wydający z ISAP, naprawa wyszukiwarki, pełne PWA, ok. 4× mniej pobieranych danych |
 | listopad 2026 | v1.3 | Wyjaśnienia AI (beta) z odnośnikami do przepisów i przyciskami „Zapytaj ChatGPT / Google AI”, zakładka „Projekty” z projektami ustaw w Sejmie, Senacie i u Prezydenta, własny backend na Cloudflare Workers, domena app.zmiennikprawny.pl, anonimowe statystyki i poprawki dostępności |
 | grudzień 2026 | v1.4 | Powiadomienia push o nowych aktach w obserwowanych tematach, najczęstsze pytania do aktu pod wyjaśnieniem AI, pełna zakładka „Wkrótce” (także akty z długim vacatio legis), skróty kodeksów w wyszukiwarce (KSH, KPC, KC…), dokładniejsze wyjaśnienia AI i wygodniejsza obsługa na telefonie |
+| grudzień 2026 | v1.5 | Nauka: 450 pytań z egzaminów wstępnych na aplikację adwokacką i radcowską (2024–2026) z podstawą prawną – serie, egzamin próbny na czas i powtórki błędnych odpowiedzi |
 
 ## Funkcje
 
@@ -114,6 +116,7 @@ Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w D
 - **Pytania do aktu i projektu** – przyciski „Zapytaj ChatGPT” i „Zapytaj Google AI” (tryb AI w wyszukiwarce Google, oparty na Gemini) otwierają rozmowę z gotowym pytaniem o konkretny akt albo projekt
 - **Szczegóły aktu** – sygnatura, data publikacji i wejścia w życie, organ, tematy, link do PDF i do strony w ISAP, kopiowanie sygnatury i linku
 - **Linki do aktów** – każdy akt ma własny adres (np. `/#/DU/2026/1539`), działa przycisk „wstecz”
+- **Nauka** – 450 oficjalnych pytań z egzaminów wstępnych na aplikację adwokacką i radcowską z lat 2024–2026: szybka seria 20 pytań, egzamin próbny (150 pytań, 150 minut, próg 100 punktów) i powtórka błędnych odpowiedzi; przy każdym pytaniu poprawna odpowiedź i podstawa prawna, postępy zapisane w przeglądarce (`/#/nauka`)
 - **Tryb ciemny** – automatycznie według systemu albo ręcznie
 - **PWA** – instalacja na ekranie głównym telefonu, dopasowanie do notcha i Dynamic Island
 
@@ -164,6 +167,7 @@ src/
 │   │   ├── ActDetail.tsx       # szczegóły aktu
 │   │   ├── TopicsPanel.tsx     # obserwowane tematy
 │   │   ├── AiSummary.tsx       # karta „Wyjaśnienie AI”
+│   │   ├── Learn.tsx           # Nauka: pytania egzaminacyjne, serie, egzamin próbny, powtórki
 │   │   ├── ProjectList.tsx     # projekty ustaw pogrupowane według etapu
 │   │   └── ProjectDetail.tsx   # szczegóły projektu i przebieg prac
 │   ├── lib/
@@ -182,6 +186,7 @@ src/
 ├── imports/                    # logo aplikacji
 └── styles/                     # Tailwind i motyw
 public/                         # manifest PWA, ikony i sw.js (service worker powiadomień)
+└── nauka/                      # baza pytań egzaminacyjnych (JSON)
 worker/
 └── zp-ai-worker.js             # backend: wyjaśnienia AI, projekty ustaw, akty „Wkrótce” i powiadomienia (Cloudflare Worker)
 docs/                           # zrzuty ekranu do README
@@ -279,6 +284,18 @@ Service worker w telefonie ◄────────────────�
 - **Darmowy plan** – maks. 45 powiadomień na jeden przebieg harmonogramu; przy większej liczbie odbiorców reszta idzie w kolejnych przebiegach (co 15 minut).
 - **iPhone** – powiadomienia działają od iOS 16.4, po dodaniu aplikacji do ekranu początkowego (patrz niżej).
 
+## Nauka
+
+Zakładka „Nauka” (`/#/nauka`, przycisk z czapką w nagłówku) to trening do egzaminu wstępnego na aplikację adwokacką i radcowską.
+
+- **Pytania** – 450 pytań testowych z egzaminów z lat 2024, 2025 i 2026 (po 150 z każdego roku), z odpowiedziami według oficjalnych kluczy i podstawą prawną podaną przez komisję egzaminacyjną
+- **Tryby** – szybka seria 20 losowych pytań z natychmiastową odpowiedzią, egzamin próbny z wybranego roku (150 pytań, 150 minut, wynik na końcu, próg zaliczenia 100 punktów) i powtórka pytań, na które wcześniej padła błędna odpowiedź
+- **Filtry** – rok egzaminu i dziedzina: prawo karne, cywilne, gospodarcze, administracyjne, prawo pracy, Konstytucja z ustrojem i prawem UE oraz zawody prawnicze. Dziedziny przypisano automatycznie na podstawie podanych przepisów
+- **Stan prawny** – odpowiedzi odpowiadają stanowi prawnemu z dnia danego egzaminu; przy każdym pytaniu widać tę datę. Przepisy mogły się od tego czasu zmienić
+- **Postępy** – liczba rozwiązanych pytań i lista błędnych zapisują się tylko w przeglądarce (`localStorage`), bez konta; można je wyzerować jednym przyciskiem
+
+Źródło: testy i wykazy prawidłowych odpowiedzi opublikowane przez Ministerstwo Sprawiedliwości na gov.pl, na licencji [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.pl). Pytania zostały przeniesione z plików PDF do formatu JSON (`public/nauka/`) bez zmian w treści; poprawiono jedynie podział wierszy i zapis indeksów górnych w numerach przepisów (np. art. 300⁹⁵).
+
 ## iPhone i PWA
 
 Aplikacja działa w przeglądarce, ale można ją też dodać do ekranu głównego jak zwykłą aplikację:
@@ -302,7 +319,7 @@ Jeśli chcesz użyć tego projektu, rozwinąć go albo wdrożyć u siebie, najpi
 
 ### Licencje komponentów zewnętrznych
 
-Prawa zastrzeżone dotyczą mojego kodu i projektu aplikacji. Projekt korzysta też z bibliotek open source na ich własnych licencjach, m.in. React (MIT), Tailwind CSS (MIT) i ikony Lucide (ISC). Ich prawa należą do autorów tych bibliotek. Wyjaśnienia AI generują modele dostępne w Cloudflare Workers AI (m.in. Gemma od Google), na warunkach tej usługi.
+Prawa zastrzeżone dotyczą mojego kodu i projektu aplikacji. Projekt korzysta też z bibliotek open source na ich własnych licencjach, m.in. React (MIT), Tailwind CSS (MIT) i ikony Lucide (ISC). Ich prawa należą do autorów tych bibliotek. Wyjaśnienia AI generują modele dostępne w Cloudflare Workers AI (m.in. Gemma od Google), na warunkach tej usługi. Pytania w zakładce „Nauka” pochodzą z materiałów Ministerstwa Sprawiedliwości udostępnionych na licencji CC BY-SA 4.0 i nie są objęte zastrzeżeniem praw do mojego kodu.
 
 ---
 
