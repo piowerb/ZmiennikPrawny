@@ -21,6 +21,8 @@
 @keyframes zp-pop { from { transform: scale(0.5); opacity: 0.3; } to { transform: scale(1); opacity: 1; } }
 .zp-grow { animation: zp-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 @keyframes zp-grow { from { transform: scaleX(0); } }
+.zp-ring { animation: zp-ring 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+@keyframes zp-ring { from { stroke-dashoffset: var(--c); } }
 .zp-confetti i {
   position: absolute; top: -14px; width: 7px; height: 12px; border-radius: 2px; opacity: 0;
   animation: zp-fall var(--d) cubic-bezier(0.25, 0.6, 0.4, 1) var(--delay) forwards;
@@ -31,7 +33,7 @@
   100% { opacity: 0; transform: translate3d(var(--x), 100vh, 0) rotate(var(--r)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .zp-pop, .zp-grow { animation: none; }
+  .zp-pop, .zp-grow, .zp-ring { animation: none; }
   .zp-confetti { display: none; }
 }
 

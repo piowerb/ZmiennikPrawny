@@ -241,6 +241,10 @@ export function Learn() {
   }, [bank, exam, masteredSet]);
   const streak = streakOf(progress.days);
   const today = todayCount(progress);
+  // Krótki opis zakresu pod przyciskiem: „20 pytań z całej bazy”, „20 pytań · egzamin 2025”, „· karne” albo „· 2025 · karne”
+  const domainShort = domain === 'all' ? '' : (DOMAIN_SHORT[domain] ?? bank?.domains.find(x => x.id === domain)?.label ?? '').toLowerCase();
+  const scopeLabel = exam === 'all' && domain === 'all' ? ' z całej bazy'
+    : ' · ' + (domain === 'all' ? `egzamin ${exam}` : exam === 'all' ? domainShort : `${exam} · ${domainShort}`);
   const examMeta = (id: string) => bank?.exams.find(x => x.id === id);
   const domainLabel = (id: string) => bank?.domains.find(x => x.id === id)?.label ?? '';
 
@@ -291,101 +295,122 @@ export function Learn() {
           onFinish={finish} onQuit={() => setRun(null)} />
       ) : (
         <>
-          <div className="flex items-center gap-3">
-            <span className="w-11 h-11 rounded-xl grid place-items-center bg-[#e6f4ed] text-[#005130] dark:bg-[#143323] dark:text-[#6fd3a2] shrink-0"><GraduationCapIcon className="w-6 h-6" /></span>
-            <div className="min-w-0">
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Nauka</h1>
-              <p className="text-sm text-gray-600 dark:text-[#9aa59f]">{bank.title}</p>
-            </div>
-          </div>
+          {/* Karta startowa: postęp (pierścień), dzisiejszy cel, seria dni i jeden duży przycisk do nauki */}
+          <section className="rounded-3xl border border-[#cfe6da] bg-[#f4faf6] p-5 sm:p-6 dark:border-[#1f3a2c] dark:bg-[#10201a]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e6f4ed] px-2.5 py-1 text-xs font-semibold text-[#005130] dark:bg-[#143323] dark:text-[#6fd3a2]">
+              <GraduationCapIcon className="w-3.5 h-3.5" aria-hidden />Nauka
+            </span>
+            <h1 className="mt-3 text-[22px] sm:text-2xl font-bold tracking-tight leading-tight text-balance">{bank.title.replace('Egzamin wstępny na', 'Testy na')}</h1>
+            <p className="mt-1.5 text-sm text-gray-600 dark:text-[#9aa59f] text-pretty">
+              {bank.questions.length} oficjalnych pytań z egzaminów <span className="whitespace-nowrap">{bank.exams[bank.exams.length - 1].id}–{bank.exams[0].id}</span>, z odpowiedzią i podstawą prawną.
+            </p>
 
-          <p className="mt-4 text-sm leading-relaxed text-gray-700 dark:text-[#c9d1cc] text-pretty">
-            {bank.questions.length} oficjalnych pytań z egzaminów z lat {bank.exams[bank.exams.length - 1].id}–{bank.exams[0].id}, z poprawną odpowiedzią i podstawą prawną.
-            Odpowiedzi uwzględniają stan prawny z dnia egzaminu – część przepisów mogła się od tego czasu zmienić.
-          </p>
-
-          {/* Twoje postępy: opanowane pytania, dzienny cel i seria dni – bez punktów i rankingów */}
-          <div className="mt-5 rounded-2xl border border-gray-200 dark:border-[#26302b] p-4">
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="text-sm font-semibold">Opanowane pytania</span>
-              <span className="text-sm tabular-nums text-gray-600 dark:text-[#9aa59f]"><b className="text-gray-900 dark:text-[#e8ece9]">{masteredAll}</b> z {bank.questions.length}</span>
+            <div className="mt-5 flex items-center gap-4">
+              <Ring value={masteredAll / bank.questions.length} />
+              <div className="min-w-0">
+                <p className="text-sm text-gray-600 dark:text-[#9aa59f]"><b className="text-lg text-gray-900 dark:text-[#e8ece9] tabular-nums">{masteredAll}</b> z {bank.questions.length} opanowanych</p>
+                <div className="mt-2 flex flex-wrap gap-1.5 text-[13px]">
+                  <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 ${today >= DAILY_GOAL ? 'bg-[#005130] text-white dark:bg-[#1f7a52]' : 'bg-white text-gray-700 border border-[#dcebe2] dark:bg-[#151d19] dark:border-[#26302b] dark:text-[#c9d1cc]'}`}>
+                    {today >= DAILY_GOAL ? <CircleCheckIcon className="w-3.5 h-3.5" aria-hidden /> : <ListChecksIcon className="w-3.5 h-3.5" aria-hidden />}
+                    {today >= DAILY_GOAL ? 'Cel na dziś osiągnięty' : <>Dziś <b className="tabular-nums">{today}/{DAILY_GOAL}</b></>}
+                  </span>
+                  {streak >= 2 && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#dcebe2] px-2.5 py-1 text-gray-700 dark:bg-[#151d19] dark:border-[#26302b] dark:text-[#c9d1cc]">
+                      <CalendarCheckIcon className="w-3.5 h-3.5" aria-hidden /><b>{streak}</b> {plural(streak, 'dzień', 'dni', 'dni')} z rzędu
+                    </span>
+                  )}
+                </div>
+              </div>
             </div>
-            <Bar value={masteredAll / bank.questions.length} className="mt-2 h-2" />
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-gray-600 dark:text-[#9aa59f]">
-              <span className="inline-flex items-center gap-1.5">
-                {today >= DAILY_GOAL
-                  ? <CircleCheckIcon className="w-4 h-4 text-[#005130] dark:text-[#6fd3a2]" aria-hidden />
-                  : <ListChecksIcon className="w-4 h-4" aria-hidden />}
-                {today >= DAILY_GOAL ? <>Dziś <b className="tabular-nums text-gray-900 dark:text-[#e8ece9]">{today}</b> {plural(today, 'pytanie', 'pytania', 'pytań')} – cel osiągnięty</> : <>Dziś <b className="tabular-nums text-gray-900 dark:text-[#e8ece9]">{today}/{DAILY_GOAL}</b> pytań</>}
+
+            <button onClick={() => start('series')} disabled={!pool.length}
+              className="group mt-5 w-full flex items-center gap-3 rounded-2xl bg-[#005130] px-4 py-3.5 text-left text-white shadow-[0_10px_24px_-14px_rgba(0,81,48,0.8)] transition-colors hover:bg-[#00633b] disabled:opacity-40 dark:bg-[#1f7a52] dark:hover:bg-[#23885c]">
+              <span className="w-10 h-10 shrink-0 grid place-items-center rounded-xl bg-white/15"><ZapIcon className="w-5 h-5" aria-hidden /></span>
+              <span className="flex-1 min-w-0">
+                <span className="block font-semibold">{progress.done > 0 ? 'Ucz się dalej' : 'Zacznij szybką serię'}</span>
+                <span className="block text-[13px] text-white/80 truncate">{Math.min(SERIES, pool.length)} {plural(Math.min(SERIES, pool.length), 'pytanie', 'pytania', 'pytań')}{scopeLabel}</span>
               </span>
-              {streak >= 2 && (
-                <span className="inline-flex items-center gap-1.5"><CalendarCheckIcon className="w-4 h-4" aria-hidden /><b className="text-gray-900 dark:text-[#e8ece9]">{streak}</b> {plural(streak, 'dzień', 'dni', 'dni')} z rzędu</span>
-              )}
+              <ChevronRightIcon className="w-5 h-5 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden />
+            </button>
+          </section>
+
+          {/* Zakres pytań do szybkiej serii */}
+          <section className="mt-6" aria-labelledby="zakres">
+            <h2 id="zakres" className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-[#9aa59f]">Zakres pytań</h2>
+            <div role="group" aria-label="Egzamin" className="mt-2 grid grid-cols-4 gap-1 rounded-xl bg-gray-100 p-1 dark:bg-[#151d19]">
+              {[{ id: 'all', label: 'Wszystkie' }, ...bank.exams.map(x => ({ id: x.id, label: x.id }))].map(x => (
+                <button key={x.id} onClick={() => setExam(x.id)} aria-pressed={exam === x.id}
+                  className={`min-h-[38px] rounded-lg text-sm font-medium transition-colors ${exam === x.id ? 'bg-white text-[#005130] shadow-sm dark:bg-[#26302b] dark:text-[#6fd3a2]' : 'text-gray-600 hover:text-gray-900 dark:text-[#9aa59f] dark:hover:text-[#e8ece9]'}`}>
+                  {x.label}
+                </button>
+              ))}
             </div>
-            {masteredAll === 0 && (
-              <p className="mt-2 text-xs text-gray-500 dark:text-[#7f8a84]">Pytanie trafia do opanowanych, gdy odpowiesz na nie dobrze.</p>
+            {/* 8 przycisków w równej siatce: 2×4 na telefonie, 4×2 na szerszym ekranie – bez pustego miejsca na końcu */}
+            <div role="group" aria-label="Dziedzina prawa" className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <DomainChip id="all" label="Wszystkie" active={domain === 'all'} onClick={() => setDomain('all')} share={masteredAll ? domainShare.all : undefined} />
+              {bank.domains.map(x => <DomainChip key={x.id} id={x.id} label={x.label} active={domain === x.id} onClick={() => setDomain(x.id)} share={masteredAll ? domainShare[x.id] : undefined} />)}
+            </div>
+          </section>
+
+          {/* Pozostałe tryby */}
+          <section className="mt-6" aria-labelledby="tryby">
+            <h2 id="tryby" className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-[#9aa59f]">Inne tryby</h2>
+            <div className="mt-2 grid gap-2.5 sm:grid-cols-2">
+              <ModeCard icon={TimerIcon} title={`Egzamin próbny ${examYear ?? ''}`} text={`150 pytań, ${EXAM_MINUTES} minut, wynik na końcu`}
+                meta={domain === 'all' ? `Próg zaliczenia: ${PASS} z 150` : `Wszystkie dziedziny · próg ${PASS} z 150`} onClick={() => start('exam')} />
+              <ModeCard icon={RotateCcwIcon} title="Powtórki" text="Pytania z błędną odpowiedzią, aż odpowiesz dobrze"
+                meta={wrongQs.length ? `${wrongQs.length} ${plural(wrongQs.length, 'pytanie', 'pytania', 'pytań')} do powtórki` : 'Na razie nic do powtórki'}
+                onClick={() => start('review')} disabled={!wrongQs.length} />
+            </div>
+          </section>
+
+          <div className="mt-6 pt-4 border-t border-gray-200 dark:border-[#26302b] text-xs leading-relaxed text-gray-500 dark:text-[#7f8a84] space-y-1.5">
+            {progress.done > 0 && (
+              <p className="flex flex-wrap items-center justify-between gap-2">
+                <span>Wszystkich odpowiedzi: <b className="text-gray-700 dark:text-[#c9d1cc]">{progress.done}</b> · poprawnych <b className="text-gray-700 dark:text-[#c9d1cc]">{Math.round(progress.correct / progress.done * 100)}%</b></span>
+                <button onClick={() => updateProgress(() => EMPTY_PROGRESS)} className="text-xs underline underline-offset-2 min-h-[32px]">Wyzeruj postępy</button>
+              </p>
             )}
+            <p>Odpowiedzi uwzględniają stan prawny z dnia egzaminu – część przepisów mogła się od tego czasu zmienić.</p>
+            <p>Źródło pytań i odpowiedzi: {bank.source}. ZmiennikPrawny nie jest serwisem Ministerstwa Sprawiedliwości. Postępy zapisują się tylko w Twojej przeglądarce.</p>
           </div>
-
-          <div className="mt-5 space-y-3">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-[#9aa59f] mb-2">Egzamin</p>
-              <div className="flex flex-wrap gap-2">
-                <button onClick={() => setExam('all')} className={chip(exam === 'all')}>Wszystkie lata</button>
-                {bank.exams.map(x => <button key={x.id} onClick={() => setExam(x.id)} className={chip(exam === x.id)}>{x.id}</button>)}
-              </div>
-            </div>
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-[#9aa59f] mb-2">Dziedzina prawa</p>
-              {/* 8 przycisków w równej siatce: 2×4 na telefonie, 4×2 na szerszym ekranie – bez pustego miejsca na końcu */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <DomainChip id="all" label="Wszystkie" active={domain === 'all'} onClick={() => setDomain('all')} share={masteredAll ? domainShare.all : undefined} />
-                {bank.domains.map(x => <DomainChip key={x.id} id={x.id} label={x.label} active={domain === x.id} onClick={() => setDomain(x.id)} share={masteredAll ? domainShare[x.id] : undefined} />)}
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-6 grid gap-3 sm:grid-cols-3">
-            <ModeCard icon={ZapIcon} title="Szybka seria" text={`${Math.min(SERIES, pool.length)} losowych pytań z wybranego zakresu. Poprawną odpowiedź widzisz od razu.`}
-              meta={`${pool.length} ${plural(pool.length, 'pytanie', 'pytania', 'pytań')} do wyboru`} onClick={() => start('series')} disabled={!pool.length} />
-            <ModeCard icon={TimerIcon} title="Egzamin próbny" text={`Wszystkie 150 pytań z egzaminu ${examYear ?? ''}, ${EXAM_MINUTES} minut, wynik na końcu – jak na prawdziwym egzaminie.`}
-              meta={domain === 'all' ? `Próg zaliczenia: ${PASS} z 150` : `Wszystkie dziedziny · próg ${PASS} z 150`} onClick={() => start('exam')} />
-            <ModeCard icon={RotateCcwIcon} title="Powtórki" text="Pytania z błędną odpowiedzią. Gdy odpowiesz dobrze, znikają z listy."
-              meta={wrongQs.length ? `${wrongQs.length} ${plural(wrongQs.length, 'pytanie', 'pytania', 'pytań')} do powtórki` : 'Na razie nic do powtórki'}
-              onClick={() => start('review')} disabled={!wrongQs.length} />
-          </div>
-
-          {progress.done > 0 && (
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-sm text-gray-600 dark:text-[#9aa59f]">
-              <span>
-                Wszystkich odpowiedzi: <b className="text-gray-900 dark:text-[#e8ece9]">{progress.done}</b> · poprawnych <b className="text-gray-900 dark:text-[#e8ece9]">{Math.round(progress.correct / progress.done * 100)}%</b>
-              </span>
-              <button onClick={() => updateProgress(() => EMPTY_PROGRESS)} className="text-xs text-gray-500 underline underline-offset-2 dark:text-[#9aa59f] min-h-[36px]">Wyzeruj postępy</button>
-            </div>
-          )}
-
-          <p className="mt-6 text-xs leading-relaxed text-gray-500 dark:text-[#7f8a84]">
-            Źródło pytań i odpowiedzi: {bank.source}. ZmiennikPrawny nie jest serwisem Ministerstwa Sprawiedliwości.
-            Postępy zapisują się tylko w Twojej przeglądarce.
-          </p>
         </>
       )}
     </div>
   );
 }
 
-// Karty trybów wyglądają tak samo (żadna nie udaje „zaznaczonej” jak przycisk filtra); strzałka mówi, że to start
+// Karty trybów: ikonka w miętowym kafelku, tytuł, krótki opis i informacja pod spodem; strzałka mówi, że to start
 function ModeCard({ icon: Icon, title, text, meta, onClick, disabled }: {
   icon: typeof ZapIcon; title: string; text: string; meta: string; onClick: () => void; disabled?: boolean;
 }) {
   return (
     <button onClick={onClick} disabled={disabled}
-      className="group text-left rounded-2xl border border-gray-200 p-4 min-h-[44px] transition-colors hover:border-[#005130] hover:bg-[#f4faf6] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-gray-200 disabled:hover:bg-transparent dark:border-[#26302b] dark:hover:border-[#1f7a52] dark:hover:bg-[#10201a] dark:disabled:hover:border-[#26302b]">
-      <span className="flex items-center gap-2 font-semibold"><Icon className="w-5 h-5 text-[#005130] dark:text-[#6fd3a2] shrink-0" aria-hidden /><span className="flex-1">{title}</span>
-        {!disabled && <ChevronRightIcon className="w-4 h-4 text-gray-400 group-hover:text-[#005130] group-hover:translate-x-0.5 transition dark:text-[#5f6b65] dark:group-hover:text-[#6fd3a2] shrink-0" aria-hidden />}</span>
-      <span className="block mt-1.5 text-sm text-gray-600 dark:text-[#9aa59f] leading-snug">{text}</span>
-      <span className="block mt-2 text-xs font-medium text-[#005130] dark:text-[#6fd3a2]">{meta}</span>
+      className="group flex items-center gap-3 text-left rounded-2xl border border-gray-200 bg-white p-3.5 min-h-[44px] transition-colors hover:border-[#005130] hover:bg-[#f4faf6] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-gray-200 disabled:hover:bg-white dark:border-[#26302b] dark:bg-transparent dark:hover:border-[#1f7a52] dark:hover:bg-[#10201a] dark:disabled:hover:border-[#26302b] dark:disabled:hover:bg-transparent">
+      <span className="w-11 h-11 shrink-0 grid place-items-center rounded-xl bg-[#e6f4ed] text-[#005130] dark:bg-[#143323] dark:text-[#6fd3a2]"><Icon className="w-5 h-5" aria-hidden /></span>
+      <span className="flex-1 min-w-0">
+        <span className="block font-semibold leading-snug">{title}</span>
+        <span className="block text-[13px] text-gray-600 dark:text-[#9aa59f] leading-snug">{text}</span>
+        <span className="block mt-0.5 text-xs font-medium text-[#005130] dark:text-[#6fd3a2]">{meta}</span>
+      </span>
+      {!disabled && <ChevronRightIcon className="w-4 h-4 shrink-0 text-gray-400 group-hover:text-[#005130] group-hover:translate-x-0.5 transition dark:text-[#5f6b65] dark:group-hover:text-[#6fd3a2]" aria-hidden />}
     </button>
+  );
+}
+
+// Pierścień postępu: ile pytań opanowanych (procent w środku); przy pojawieniu się płynnie się wypełnia
+function Ring({ value }: { value: number }) {
+  const r = 34, c = 2 * Math.PI * r, v = Math.max(0, Math.min(1, value));
+  const pct = Math.round(v * 100);
+  return (
+    <div className="relative w-[84px] h-[84px] shrink-0" role="img" aria-label={`Opanowane ${pct}% pytań`}>
+      <svg viewBox="0 0 84 84" className="w-full h-full -rotate-90" aria-hidden>
+        <circle cx="42" cy="42" r={r} fill="none" strokeWidth="8" className="stroke-[#dcebe2] dark:stroke-[#1f2a24]" />
+        <circle cx="42" cy="42" r={r} fill="none" strokeWidth="8" strokeLinecap="round" className="stroke-[#005130] dark:stroke-[#6fd3a2] zp-ring transition-[stroke-dashoffset] duration-700"
+          style={{ strokeDasharray: c, strokeDashoffset: c * (1 - v), ['--c' as string]: c } as CSSProperties} />
+      </svg>
+      <span className="absolute inset-0 grid place-items-center text-lg font-bold tabular-nums">{pct}%</span>
+    </div>
   );
 }
 
