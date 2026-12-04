@@ -426,14 +426,15 @@ function Quiz({ run, setRun, examMeta, domainLabel, onAnswer, onFinish, onQuit }
   const go = (d: number) => setRun({ ...run, index: Math.min(run.items.length - 1, Math.max(0, run.index + d)) });
   const next = () => (last ? onFinish(run) : go(1));
 
-  // Klawiatura: A/B/C albo 1/2/3 wybiera odpowiedź, Enter – dalej
+  // Klawiatura: A/B/C albo 1/2/3 wybiera odpowiedź, Enter albo → – dalej, ← – poprzednie
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey) return;
       const k = e.key.toLowerCase();
       const idx = ['a', 'b', 'c'].indexOf(k) >= 0 ? ['a', 'b', 'c'].indexOf(k) : ['1', '2', '3'].indexOf(k);
       if (idx >= 0) choose(idx);
-      else if (e.key === 'Enter' && (isExam ? true : revealed)) next();
+      else if ((e.key === 'Enter' || e.key === 'ArrowRight') && (isExam ? true : revealed)) next();
+      else if (e.key === 'ArrowLeft' && run.index > 0) go(-1);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -514,10 +515,11 @@ function Quiz({ run, setRun, examMeta, domainLabel, onAnswer, onFinish, onQuit }
       )}
 
       <div className="mt-5 flex items-center justify-between gap-3">
-        {isExam ? (
-          <button onClick={() => go(-1)} disabled={run.index === 0} className={secondaryBtn}><ChevronLeftIcon className="w-4 h-4" />Poprzednie</button>
-        ) : <span />}
-        <button onClick={next} disabled={!isExam && !revealed} className={primaryBtn}>
+        {/* „Poprzednie” w każdym trybie (w serii tylko do podejrzenia – odpowiedzi nie da się zmienić), „Dalej” na resztę szerokości */}
+        <button onClick={() => go(-1)} disabled={run.index === 0} aria-label="Poprzednie pytanie" className={`${secondaryBtn} shrink-0 min-h-[48px]`}>
+          <ChevronLeftIcon className="w-4 h-4" /><span className="max-[359px]:sr-only">Poprzednie</span>
+        </button>
+        <button onClick={next} disabled={!isExam && !revealed} className={`${primaryBtn} flex-1`}>
           {last ? (isExam ? 'Zakończ i sprawdź' : 'Zobacz wynik') : 'Dalej'}{!last && <ChevronRightIcon className="w-4 h-4" />}
         </button>
       </div>
