@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon, GraduationCapIcon, RotateCcwIcon, TimerIcon, XIcon, ZapIcon } from 'lucide-react';
+import { BriefcaseIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon, GavelIcon, GraduationCapIcon, HandshakeIcon, LandmarkIcon, LayersIcon, RotateCcwIcon, ScaleIcon, ScrollTextIcon, StoreIcon, TimerIcon, XIcon, ZapIcon, type LucideIcon } from 'lucide-react';
 import { load, save } from '../lib/storage';
 
 // Przyciski „Wyjaśnij z…” – ten sam wygląd co „Zapytaj ChatGPT / Google AI” w wyjaśnieniu aktu
@@ -46,6 +46,33 @@ const plural = (n: number, one: string, few: string, many: string) =>
 
 const chip = (active: boolean) => `inline-flex items-center justify-center px-3.5 min-h-[40px] rounded-full text-sm whitespace-nowrap transition-colors ${
   active ? 'bg-[#005130] text-white dark:bg-[#1f7a52]' : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-[#1a221e] dark:text-[#c9d1cc] dark:hover:bg-[#222c27]'}`;
+// Ten sam wygląd, ale na całą szerokość komórki siatki; długa nazwa na bardzo wąskim ekranie łamie się na dwie linijki
+const gridChip = (active: boolean) => chip(active).replace('px-3.5', 'w-full gap-1.5 px-2 text-left leading-tight').replace('text-sm', 'text-[13px] min-[375px]:text-sm').replace('whitespace-nowrap', 'py-1.5');
+// Ikonki dziedzin – te same co przy tematach aktów (praca → teczka, administracja → urząd, spółki → sklep, sądy i zawody → waga)
+const DOMAIN_ICONS: Record<string, LucideIcon> = {
+  all: LayersIcon,
+  karne: GavelIcon,
+  cywilne: HandshakeIcon,
+  gospodarcze: StoreIcon,
+  administracyjne: LandmarkIcon,
+  pracy: BriefcaseIcon,
+  konstytucja: ScrollTextIcon,
+  zawody: ScaleIcon,
+};
+// Krótkie nazwy na przyciskach (nagłówek mówi „Dziedzina prawa”); nad pytaniem zostaje pełna nazwa
+const DOMAIN_SHORT: Record<string, string> = {
+  karne: 'Karne', cywilne: 'Cywilne', gospodarcze: 'Gospodarcze', administracyjne: 'Administracyjne',
+  pracy: 'Prawo pracy', konstytucja: 'Konstytucja i UE', zawody: 'Zawody prawnicze',
+};
+function DomainChip({ id, label, active, onClick }: { id: string; label: string; active: boolean; onClick: () => void }) {
+  const Icon = DOMAIN_ICONS[id] ?? LayersIcon;
+  return (
+    <button onClick={onClick} aria-pressed={active} className={gridChip(active)}>
+      <Icon className="w-4 h-4 flex-shrink-0" aria-hidden />
+      <span>{DOMAIN_SHORT[id] ?? label}</span>
+    </button>
+  );
+}
 const primaryBtn = 'inline-flex items-center justify-center gap-2 px-5 min-h-[48px] rounded-xl font-medium text-white bg-[#005130] hover:bg-[#00633b] disabled:opacity-40 dark:bg-[#1f7a52] dark:hover:bg-[#23885c]';
 const secondaryBtn = 'inline-flex items-center justify-center gap-2 px-4 min-h-[44px] rounded-xl text-sm font-medium border border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-40 dark:border-[#26302b] dark:text-[#c9d1cc] dark:hover:bg-[#1a221e]';
 
@@ -143,10 +170,11 @@ export function Learn() {
               </div>
             </div>
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-[#9aa59f] mb-2">Dziedzina</p>
-              <div className="flex flex-wrap gap-2">
-                <button onClick={() => setDomain('all')} className={chip(domain === 'all')}>Wszystkie</button>
-                {bank.domains.map(x => <button key={x.id} onClick={() => setDomain(x.id)} className={chip(domain === x.id)}>{x.label}</button>)}
+              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-[#9aa59f] mb-2">Dziedzina prawa</p>
+              {/* 8 przycisków w równej siatce: 2×4 na telefonie, 4×2 na szerszym ekranie – bez pustego miejsca na końcu */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <DomainChip id="all" label="Wszystkie" active={domain === 'all'} onClick={() => setDomain('all')} />
+                {bank.domains.map(x => <DomainChip key={x.id} id={x.id} label={x.label} active={domain === x.id} onClick={() => setDomain(x.id)} />)}
               </div>
             </div>
           </div>
@@ -250,11 +278,11 @@ function Quiz({ run, setRun, examMeta, domainLabel, onAnswer, onFinish, onQuit }
         <button onClick={onQuit} className="inline-flex items-center gap-1 min-h-[40px] text-sm text-gray-600 dark:text-[#9aa59f]">
           <XIcon className="w-4 h-4" />Zakończ
         </button>
-        <span className="text-sm font-medium tabular-nums text-gray-700 dark:text-[#c9d1cc]">
-          {isExam
-            ? <span className="inline-flex items-center gap-1.5"><TimerIcon className="w-4 h-4" />{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span>
-            : `${run.mode === 'review' ? 'Powtórka' : 'Seria'}`}
-          <span className="text-gray-400 dark:text-[#5f6b65]"> · </span>{run.index + 1}/{run.items.length}
+        <span className="inline-flex items-center gap-1.5 text-sm font-medium leading-none tabular-nums text-gray-700 dark:text-[#c9d1cc]">
+          {isExam && <TimerIcon className="w-4 h-4 flex-shrink-0" aria-hidden />}
+          <span>{isExam ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : run.mode === 'review' ? 'Powtórka' : 'Seria'}</span>
+          <span className="text-gray-400 dark:text-[#5f6b65]" aria-hidden>·</span>
+          <span>{run.index + 1}/{run.items.length}</span>
         </span>
       </div>
       <div className="mt-2 h-1.5 rounded-full bg-gray-100 dark:bg-[#1a221e] overflow-hidden" aria-hidden>

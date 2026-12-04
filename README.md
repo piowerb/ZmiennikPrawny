@@ -34,7 +34,7 @@
 
 ---
 
-**ZmiennikPrawny** – polska aplikacja internetowa z kategorii LegalTech, służąca do śledzenia nowych aktów prawnych ogłaszanych w Dzienniku Ustaw Rzeczypospolitej Polskiej. Pokazuje ustawy, rozporządzenia i obwieszczenia w formie przejrzystej listy, razem z datą wejścia w życie, organem wydającym i tematami. Każdy akt można też wyjaśnić prostym językiem dzięki AI, a osobna zakładka pokazuje projekty ustaw, które dopiero przechodzą przez Sejm, Senat i trafiają do Prezydenta. Działa w przeglądarce i jako aplikacja progresywna (PWA) na telefonie. Korzysta z publicznego API Sejmu RP. Projekt jest rozwijany od 2025 roku przez Piotra Werbowego ([@piowerb](https://github.com/piowerb)).
+**ZmiennikPrawny** – polska aplikacja internetowa z kategorii LegalTech, służąca do śledzenia nowych aktów prawnych ogłaszanych w Dzienniku Ustaw Rzeczypospolitej Polskiej. Pokazuje ustawy, rozporządzenia i obwieszczenia w formie przejrzystej listy, razem z datą wejścia w życie, organem wydającym i tematami. Każdy akt można też wyjaśnić prostym językiem dzięki AI, a osobna zakładka pokazuje projekty ustaw, które dopiero przechodzą przez Sejm, Senat i trafiają do Prezydenta. W zakładce „Nauka” można przygotować się do egzaminu wstępnego na aplikację adwokacką i radcowską na oficjalnych pytaniach z lat 2024–2026. Działa w przeglądarce i jako aplikacja progresywna (PWA) na telefonie. Korzysta z publicznego API Sejmu RP. Projekt jest rozwijany od 2025 roku przez Piotra Werbowego ([@piowerb](https://github.com/piowerb)).
 
 | Informacja | Szczegóły |
 |---|---|
@@ -79,11 +79,11 @@ ZmiennikPrawny powstał, żeby to uprościć: jedna lista nowych aktów, czyteln
 
 ### Jak działa
 
-Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w Dzienniku Ustaw w ciągu ostatnich 30 dni. Każdy akt jest przypisywany do kategorii (ustawa, rozporządzenie, obwieszczenie), a jego słowa kluczowe stają się tematami, które można kliknąć albo obserwować. Zakładka „Wkrótce” zbiera akty wchodzące w życie w ciągu 14 dni – także te opublikowane wiele miesięcy wcześniej, z długim vacatio legis. W szczegółach aktu można poprosić AI o wyjaśnienie: czego dotyczy, kogo dotyczy, co zmienia i jakie są odpowiedzi na najczęstsze pytania – zawsze z odnośnikiem do przepisu. Zakładka „Projekty” pokazuje, co dopiero nadchodzi: projekty ustaw w Sejmie, w Senacie i u Prezydenta, z oficjalnym opisem Kancelarii Sejmu i przebiegiem prac. Obserwowane tematy i ustawienia są zapisywane wyłącznie w przeglądarce użytkownika – aplikacja nie ma kont ani ciasteczek, a liczy tylko anonimowe statystyki odwiedzin (Cloudflare Web Analytics, bez ciasteczek i bez identyfikowania użytkownika). Szczegóły opisuje [polityka prywatności](https://zmiennikprawny.pl/prywatnosc).
+Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w Dzienniku Ustaw w ciągu ostatnich 30 dni. Każdy akt jest przypisywany do kategorii (ustawa, rozporządzenie, obwieszczenie), a jego słowa kluczowe stają się tematami, które można kliknąć albo obserwować. Zakładka „Wkrótce” zbiera akty wchodzące w życie w ciągu 14 dni – także te opublikowane wiele miesięcy wcześniej, z długim vacatio legis. W szczegółach aktu można poprosić AI o wyjaśnienie: czego dotyczy, kogo dotyczy, co zmienia i jakie są odpowiedzi na najczęstsze pytania – zawsze z odnośnikiem do przepisu. Zakładka „Projekty” pokazuje, co dopiero nadchodzi: projekty ustaw w Sejmie, w Senacie i u Prezydenta, z oficjalnym opisem Kancelarii Sejmu i przebiegiem prac. Zakładka „Nauka” to trening do egzaminu wstępnego na aplikację adwokacką i radcowską: 450 pytań z egzaminów z lat 2024–2026 z odpowiedziami i podstawą prawną. Obserwowane tematy, ustawienia i postępy w nauce są zapisywane wyłącznie w przeglądarce użytkownika – aplikacja nie ma kont ani ciasteczek, a liczy tylko anonimowe statystyki odwiedzin (Cloudflare Web Analytics, bez ciasteczek i bez identyfikowania użytkownika). Szczegóły opisuje [polityka prywatności](https://zmiennikprawny.pl/prywatnosc).
 
 ### Dla kogo
 
-- **Studenci prawa i aplikanci** – szybki przegląd tego, co zmienia się w prawie
+- **Studenci prawa i aplikanci** – szybki przegląd tego, co zmienia się w prawie, i nauka do egzaminu wstępnego na aplikację
 - **Prawnicy i kancelarie** – kontrola nowych aktów w obszarach, którymi się zajmują
 - **Przedsiębiorcy i księgowi** – śledzenie zmian w podatkach, prawie pracy i opłatach
 - **Każdy obywatel** – sprawdzenie prostym językiem, jakie nowe przepisy właśnie wchodzą w życie
@@ -128,7 +128,7 @@ Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w D
 | Style | Tailwind CSS v4 |
 | Budowanie | Vite 6 |
 | Ikony | Lucide React |
-| Dane | API Sejmu RP (ELI) |
+| Dane | API Sejmu RP (ELI); pytania egzaminacyjne Ministerstwa Sprawiedliwości jako plik JSON (`public/nauka/`) |
 | AI | Cloudflare Workers AI (Gemma 4 26B, zapasowo GLM-4.7 Flash) + Workers KV |
 | Backend | Cloudflare Worker: wyjaśnienia AI, projekty ustaw, akty „Wkrótce” i powiadomienia, harmonogram (Cron Trigger) co 15 minut |
 | Powiadomienia | Web Push (VAPID, podpis przez Web Crypto) i service worker, bez zewnętrznych usług |
@@ -291,6 +291,7 @@ Zakładka „Nauka” (`/#/nauka`, przycisk z czapką w nagłówku) to trening d
 - **Pytania** – 450 pytań testowych z egzaminów z lat 2024, 2025 i 2026 (po 150 z każdego roku), z odpowiedziami według oficjalnych kluczy i podstawą prawną podaną przez komisję egzaminacyjną
 - **Tryby** – szybka seria 20 losowych pytań z natychmiastową odpowiedzią, egzamin próbny z wybranego roku (150 pytań, 150 minut, wynik na końcu, próg zaliczenia 100 punktów) i powtórka pytań, na które wcześniej padła błędna odpowiedź
 - **Filtry** – rok egzaminu i dziedzina: prawo karne, cywilne, gospodarcze, administracyjne, prawo pracy, Konstytucja z ustrojem i prawem UE oraz zawody prawnicze. Dziedziny przypisano automatycznie na podstawie podanych przepisów
+- **Wyjaśnienie** – po odpowiedzi przyciski „Wyjaśnij z ChatGPT” i „Wyjaśnij z Google AI” otwierają rozmowę z gotowym pytaniem: treścią, odpowiedziami, podstawą prawną i prośbą o sprawdzenie, czy przepis zmienił się po egzaminie
 - **Stan prawny** – odpowiedzi odpowiadają stanowi prawnemu z dnia danego egzaminu; przy każdym pytaniu widać tę datę. Przepisy mogły się od tego czasu zmienić
 - **Postępy** – liczba rozwiązanych pytań i lista błędnych zapisują się tylko w przeglądarce (`localStorage`), bez konta; można je wyzerować jednym przyciskiem
 
