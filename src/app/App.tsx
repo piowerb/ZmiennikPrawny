@@ -274,7 +274,7 @@ export default function App() {
               <span className={`font-bold tracking-tight truncate ${isDetail ? 'text-base sm:text-xl' : 'text-[15px] min-[340px]:text-base min-[360px]:text-lg min-[390px]:text-xl'}`}>ZmiennikPrawny</span>
             </a>
           </div>
-          {/* Na liście dwa przyciski (motyw, odśwież); Nauka jest w stopce */}
+          {/* Na liście dwa przyciski (motyw, odśwież); Nauka jest ukryta: #/nauka albo „nauka” + Enter w wyszukiwarce */}
           <div className="flex items-center min-[390px]:gap-1">
             <button onClick={toggleDark} aria-label={dark ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'} className="w-10 h-10 min-[390px]:w-11 min-[390px]:h-11 grid place-items-center rounded-full text-gray-600 hover:bg-gray-100 dark:text-[#9aa59f] dark:hover:bg-[#1a221e]">
               {dark ? <SunIcon className="w-5 h-5" /> : <MoonIcon className="w-5 h-5" />}
@@ -306,6 +306,7 @@ export default function App() {
                     placeholder={tab === 'projects' ? 'Szukaj projektów i druków…' : 'Szukaj aktów i tematów…'}
                     value={search}
                     onChange={e => setSearch(e.target.value)}
+                    onKeyDown={e => { if (e.key === 'Enter' && search.trim().toLowerCase() === 'nauka') { e.preventDefault(); setSearch(''); openLearn(); } }}
                     className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-200 bg-white placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#005130] dark:bg-[#121916] dark:border-[#26302b] dark:focus:ring-[#6fd3a2]"
                   />
                 </div>
@@ -411,7 +412,6 @@ export default function App() {
               ZmiennikPrawny jest niezależną aplikacją, a nie serwisem Sejmu RP. Informacje w aplikacji nie są poradą prawną – moc prawną ma wyłącznie tekst w Dzienniku Ustaw.
             </p>
             <div className="mt-3 flex flex-wrap justify-center items-center gap-x-3">
-              {!learn && <a href="#/nauka" onClick={e => { e.preventDefault(); openLearn(); }} className="inline-flex items-center gap-1.5 min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#e8ece9]"><GraduationCapIcon className="w-3.5 h-3.5" aria-hidden />Nauka</a>}
               <a href="https://zmiennikprawny.pl/prywatnosc" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#e8ece9]">Prywatność</a>
               <a href="https://zmiennikprawny.pl/regulamin" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#e8ece9]">Regulamin</a>
               <a href="https://zmiennikprawny.pl" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#e8ece9]">zmiennikprawny.pl</a>

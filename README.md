@@ -34,7 +34,7 @@
 
 ---
 
-**ZmiennikPrawny** – polska aplikacja internetowa z kategorii LegalTech, służąca do śledzenia nowych aktów prawnych ogłaszanych w Dzienniku Ustaw Rzeczypospolitej Polskiej. Pokazuje ustawy, rozporządzenia i obwieszczenia w formie przejrzystej listy, razem z datą wejścia w życie, organem wydającym i tematami. Każdy akt można też wyjaśnić prostym językiem dzięki AI, a osobna zakładka pokazuje projekty ustaw, które dopiero przechodzą przez Sejm, Senat i trafiają do Prezydenta. W zakładce „Nauka” można przygotować się do egzaminu wstępnego na aplikację adwokacką i radcowską na oficjalnych pytaniach z lat 2024–2026. Działa w przeglądarce i jako aplikacja progresywna (PWA) na telefonie. Korzysta z publicznego API Sejmu RP. Projekt jest rozwijany od 2025 roku przez Piotra Werbowego ([@piowerb](https://github.com/piowerb)).
+**ZmiennikPrawny** – polska aplikacja internetowa z kategorii LegalTech, służąca do śledzenia nowych aktów prawnych ogłaszanych w Dzienniku Ustaw Rzeczypospolitej Polskiej. Pokazuje ustawy, rozporządzenia i obwieszczenia w formie przejrzystej listy, razem z datą wejścia w życie, organem wydającym i tematami. Każdy akt można też wyjaśnić prostym językiem dzięki AI, a osobna zakładka pokazuje projekty ustaw, które dopiero przechodzą przez Sejm, Senat i trafiają do Prezydenta. Działa w przeglądarce i jako aplikacja progresywna (PWA) na telefonie. Korzysta z publicznego API Sejmu RP. Projekt jest rozwijany od 2025 roku przez Piotra Werbowego ([@piowerb](https://github.com/piowerb)).
 
 | Informacja | Szczegóły |
 |---|---|
@@ -79,11 +79,11 @@ ZmiennikPrawny powstał, żeby to uprościć: jedna lista nowych aktów, czyteln
 
 ### Jak działa
 
-Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w Dzienniku Ustaw w ciągu ostatnich 30 dni. Każdy akt jest przypisywany do kategorii (ustawa, rozporządzenie, obwieszczenie), a jego słowa kluczowe stają się tematami, które można kliknąć albo obserwować. Zakładka „Wkrótce” zbiera akty wchodzące w życie w ciągu 14 dni – także te opublikowane wiele miesięcy wcześniej, z długim vacatio legis. W szczegółach aktu można poprosić AI o wyjaśnienie: czego dotyczy, kogo dotyczy, co zmienia i jakie są odpowiedzi na najczęstsze pytania – zawsze z odnośnikiem do przepisu. Zakładka „Projekty” pokazuje, co dopiero nadchodzi: projekty ustaw w Sejmie, w Senacie i u Prezydenta, z oficjalnym opisem Kancelarii Sejmu i przebiegiem prac. Zakładka „Nauka” to trening do egzaminu wstępnego na aplikację adwokacką i radcowską: 450 pytań z egzaminów z lat 2024–2026 z odpowiedziami i podstawą prawną. Obserwowane tematy, ustawienia i postępy w nauce są zapisywane wyłącznie w przeglądarce użytkownika – aplikacja nie ma kont ani ciasteczek, a liczy tylko anonimowe statystyki odwiedzin (Cloudflare Web Analytics, bez ciasteczek i bez identyfikowania użytkownika). Szczegóły opisuje [polityka prywatności](https://zmiennikprawny.pl/prywatnosc).
+Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w Dzienniku Ustaw w ciągu ostatnich 30 dni. Każdy akt jest przypisywany do kategorii (ustawa, rozporządzenie, obwieszczenie), a jego słowa kluczowe stają się tematami, które można kliknąć albo obserwować. Zakładka „Wkrótce” zbiera akty wchodzące w życie w ciągu 14 dni – także te opublikowane wiele miesięcy wcześniej, z długim vacatio legis. W szczegółach aktu można poprosić AI o wyjaśnienie: czego dotyczy, kogo dotyczy, co zmienia i jakie są odpowiedzi na najczęstsze pytania – zawsze z odnośnikiem do przepisu. Zakładka „Projekty” pokazuje, co dopiero nadchodzi: projekty ustaw w Sejmie, w Senacie i u Prezydenta, z oficjalnym opisem Kancelarii Sejmu i przebiegiem prac. Obserwowane tematy, ustawienia i postępy w nauce są zapisywane wyłącznie w przeglądarce użytkownika – aplikacja nie ma kont ani ciasteczek, a liczy tylko anonimowe statystyki odwiedzin (Cloudflare Web Analytics, bez ciasteczek i bez identyfikowania użytkownika). Szczegóły opisuje [polityka prywatności](https://zmiennikprawny.pl/prywatnosc).
 
 ### Dla kogo
 
-- **Studenci prawa i aplikanci** – szybki przegląd tego, co zmienia się w prawie, i nauka do egzaminu wstępnego na aplikację adwokacką i radcowską
+- **Studenci prawa i aplikanci** – szybki przegląd tego, co zmienia się w prawie
 - **Prawnicy i kancelarie** – kontrola nowych aktów w obszarach, którymi się zajmują
 - **Przedsiębiorcy i księgowi** – śledzenie zmian w podatkach, prawie pracy i opłatach
 - **Każdy obywatel** – sprawdzenie prostym językiem, jakie nowe przepisy właśnie wchodzą w życie
@@ -115,8 +115,8 @@ Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w D
 - **Szczegóły projektu** – opis Kancelarii Sejmu, pełny przebieg prac z datami i decyzjami, linki do sejm.gov.pl i do prac rządu w RCL, własny adres (np. `/#/projekt/10/3400`)
 - **Pytania do aktu i projektu** – przyciski „Zapytaj ChatGPT” i „Zapytaj Google AI” (tryb AI w wyszukiwarce Google, oparty na Gemini) otwierają rozmowę z gotowym pytaniem o konkretny akt albo projekt
 - **Szczegóły aktu** – sygnatura, data publikacji i wejścia w życie, organ, tematy, link do PDF i do strony w ISAP, kopiowanie sygnatury i linku
-- **Linki do aktów** – każdy akt ma własny adres (np. `/#/DU/2026/1539`), działa przycisk „wstecz”; własne adresy mają też zakładki `/#/obserwowane`, `/#/projekty` i `/#/nauka` (np. do linków ze strony głównej)
-- **Nauka** – 450 oficjalnych pytań z egzaminów wstępnych na aplikację adwokacką i radcowską z lat 2024–2026: szybka seria 20 pytań, egzamin próbny (150 pytań, 150 minut, próg 100 punktów) i powtórka błędnych odpowiedzi; przy każdym pytaniu poprawna odpowiedź i podstawa prawna, postępy zapisane w przeglądarce (`/#/nauka`)
+- **Linki do aktów** – każdy akt ma własny adres (np. `/#/DU/2026/1539`), działa przycisk „wstecz”; własne adresy mają też zakładki `/#/obserwowane` i `/#/projekty` (np. do linków ze strony głównej)
+- **Nauka (ukryta)** – 450 oficjalnych pytań z egzaminów wstępnych na aplikację adwokacką i radcowską z lat 2024–2026: szybka seria 20 pytań, egzamin próbny (150 pytań, 150 minut, próg 100 punktów) i powtórka błędnych odpowiedzi; przy każdym pytaniu poprawna odpowiedź i podstawa prawna, postępy zapisane w przeglądarce (`/#/nauka`)
 - **Tryb ciemny** – automatycznie według systemu albo ręcznie
 - **PWA** – instalacja na ekranie głównym telefonu, dopasowanie do notcha i Dynamic Island
 
@@ -286,7 +286,7 @@ Service worker w telefonie ◄────────────────�
 
 ## Nauka
 
-Zakładka „Nauka” (`/#/nauka`, link w stopce aplikacji) to dodatkowy trening do egzaminu wstępnego na aplikację adwokacką i radcowską.
+Nauka to ukryty, dodatkowy trening do egzaminu wstępnego na aplikację adwokacką i radcowską. W interfejsie nie ma do niej linku, bo ZmiennikPrawny służy do śledzenia prawa, a nie do nauki. Otwiera się ją adresem `/#/nauka` albo wpisując w wyszukiwarkę „nauka” i naciskając Enter.
 
 <p align="center"><img src="docs/screenshot-mobile-nauka.png" width="260" alt="Nauka w aplikacji: opanowane pytania, dzienny cel i postęp w dziedzinach" /></p>
 
