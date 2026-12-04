@@ -285,7 +285,7 @@ Service worker w telefonie ◄────────────────�
 
 ## Nauka
 
-Nauka to ukryty trening do egzaminu wstępnego na aplikację adwokacką i radcowską – dla tych, którzy wiedzą, gdzie zajrzeć. W aplikacji nie ma do niej ani linku, ani przycisku, ani wzmianki. Kto jej poszuka, ten znajdzie.
+Ukryta funkcja do ćwiczeń przed egzaminem wstępnym na aplikację adwokacką i radcowską – dla tych, którzy wiedzą, gdzie zajrzeć. W aplikacji nie ma do niej ani linku, ani przycisku, ani wzmianki. Kto jej poszuka, ten znajdzie.
 
 <p align="center"><img src="docs/screenshot-mobile-nauka.png" width="260" alt="Nauka w aplikacji: opanowane pytania, dzienny cel i postęp w dziedzinach" /></p>
 
