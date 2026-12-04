@@ -16,6 +16,25 @@
 @keyframes zp-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @media (prefers-reduced-motion: reduce) { .zp-shimmer { animation: none; } }
 
+/* Nauka: krótkie, spokojne animacje – ptaszek „wskakuje”, paski się wypełniają, konfetti tylko po zdanym egzaminie */
+.zp-pop { animation: zp-pop 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.3); }
+@keyframes zp-pop { from { transform: scale(0.5); opacity: 0.3; } to { transform: scale(1); opacity: 1; } }
+.zp-grow { animation: zp-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+@keyframes zp-grow { from { transform: scaleX(0); } }
+.zp-confetti i {
+  position: absolute; top: -14px; width: 7px; height: 12px; border-radius: 2px; opacity: 0;
+  animation: zp-fall var(--d) cubic-bezier(0.25, 0.6, 0.4, 1) var(--delay) forwards;
+}
+@keyframes zp-fall {
+  0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg); }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--x), 100vh, 0) rotate(var(--r)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zp-pop, .zp-grow { animation: none; }
+  .zp-confetti { display: none; }
+}
+
 /* Ograniczony ruch w systemie: szare paski ładowania stoją w miejscu, a przejścia są natychmiastowe
    (kręcące się kółko zostaje, bo samo mówi, że coś się wczytuje) */
 @media (prefers-reduced-motion: reduce) {
