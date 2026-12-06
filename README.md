@@ -47,7 +47,7 @@
 | **Język interfejsu** | polski |
 | **Platformy** | przeglądarka, Android, iOS (jako PWA) |
 | **Technologie** | React, TypeScript, Tailwind CSS, Vite, Cloudflare Workers AI |
-| **Źródło danych** | API Sejmu RP (ELI i proces legislacyjny); pytania egzaminacyjne: Ministerstwo Sprawiedliwości (CC BY-SA 4.0) |
+| **Źródło danych** | API Sejmu RP (ELI i proces legislacyjny) |
 | **Licencja** | wszelkie prawa zastrzeżone |
 | **Dokumenty** | [Regulamin](https://zmiennikprawny.pl/regulamin) · [Polityka prywatności](https://zmiennikprawny.pl/prywatnosc) |
 | **Strona** | [zmiennikprawny.pl](https://zmiennikprawny.pl) |
@@ -55,6 +55,7 @@
 ## Spis treści
 
 - [O projekcie](#o-projekcie)
+- [Aspekty prawne projektu](#aspekty-prawne-projektu)
 - [Historia projektu](#historia-projektu)
 - [Funkcje](#funkcje)
 - [Technologie](#technologie)
@@ -79,7 +80,7 @@ ZmiennikPrawny powstał, żeby to uprościć: jedna lista nowych aktów, czyteln
 
 ### Jak działa
 
-Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w Dzienniku Ustaw w ciągu ostatnich 30 dni. Każdy akt jest przypisywany do kategorii (ustawa, rozporządzenie, obwieszczenie), a jego słowa kluczowe stają się tematami, które można kliknąć albo obserwować. Zakładka „Wkrótce” zbiera akty wchodzące w życie w ciągu 14 dni – także te opublikowane wiele miesięcy wcześniej, z długim vacatio legis. W szczegółach aktu można poprosić AI o wyjaśnienie: czego dotyczy, kogo dotyczy, co zmienia i jakie są odpowiedzi na najczęstsze pytania – zawsze z odnośnikiem do przepisu. Zakładka „Projekty” pokazuje, co dopiero nadchodzi: projekty ustaw w Sejmie, w Senacie i u Prezydenta, z oficjalnym opisem Kancelarii Sejmu i przebiegiem prac. Obserwowane tematy, ustawienia i postępy w nauce są zapisywane wyłącznie w przeglądarce użytkownika – aplikacja nie ma kont ani ciasteczek, a liczy tylko anonimowe statystyki odwiedzin (Cloudflare Web Analytics, bez ciasteczek i bez identyfikowania użytkownika). Szczegóły opisuje [polityka prywatności](https://zmiennikprawny.pl/prywatnosc).
+Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w Dzienniku Ustaw w ciągu ostatnich 30 dni. Każdy akt jest przypisywany do kategorii (ustawa, rozporządzenie, obwieszczenie), a jego słowa kluczowe stają się tematami, które można kliknąć albo obserwować. Zakładka „Wkrótce” zbiera akty wchodzące w życie w ciągu 14 dni – także te opublikowane wiele miesięcy wcześniej, z długim vacatio legis. W szczegółach aktu można poprosić AI o wyjaśnienie: czego dotyczy, kogo dotyczy, co zmienia i jakie są odpowiedzi na najczęstsze pytania – zawsze z odnośnikiem do przepisu. Zakładka „Projekty” pokazuje, co dopiero nadchodzi: projekty ustaw w Sejmie, w Senacie i u Prezydenta, z oficjalnym opisem Kancelarii Sejmu i przebiegiem prac. Obserwowane tematy i ustawienia są zapisywane wyłącznie w przeglądarce użytkownika – aplikacja nie ma kont ani ciasteczek, a liczy tylko anonimowe statystyki odwiedzin (Cloudflare Web Analytics, bez ciasteczek i bez identyfikowania użytkownika). Szczegóły opisuje [polityka prywatności](https://zmiennikprawny.pl/prywatnosc).
 
 ### Dla kogo
 
@@ -87,6 +88,16 @@ Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w D
 - **Prawnicy i kancelarie** – kontrola nowych aktów w obszarach, którymi się zajmują
 - **Przedsiębiorcy i księgowi** – śledzenie zmian w podatkach, prawie pracy i opłatach
 - **Każdy obywatel** – sprawdzenie prostym językiem, jakie nowe przepisy właśnie wchodzą w życie
+
+## Aspekty prawne projektu
+
+ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne produktu – te same, z którymi na co dzień mierzą się firmy technologiczne – przygotował samodzielnie:
+
+- **Ochrona danych osobowych (privacy by design)** – aplikacja od początku zaprojektowana tak, żeby nie zbierać danych: bez kont, e-maili i ciasteczek. Ustawienia zostają w przeglądarce, a przy powiadomieniach na serwer trafia tylko adres subskrypcji i lista tematów, usuwane po wyłączeniu powiadomień. Statystyki odwiedzin są anonimowe. Całość opisuje [polityka prywatności](https://zmiennikprawny.pl/prywatnosc).
+- **Regulamin usługi świadczonej drogą elektroniczną** – [regulamin](https://zmiennikprawny.pl/regulamin) z datą wejścia w życie zmian i archiwum poprzedniej wersji, żeby było jasne, jakie zasady obowiązywały w danym czasie.
+- **Prawa autorskie i licencje** – kod i projekt aplikacji są zastrzeżone, biblioteki open source działają na swoich licencjach (MIT, ISC), a materiały na licencji CC BY-SA są oznaczone zgodnie z jej warunkami. Akty normatywne nie są przedmiotem prawa autorskiego (art. 4 ustawy o prawie autorskim i prawach pokrewnych), więc mogą być swobodnie pokazywane.
+- **Dane publiczne** – akty i projekty ustaw pochodzą z otwartego API Sejmu RP, a przy każdym akcie jest link do oficjalnego tekstu, bo wiążący jest wyłącznie Dziennik Ustaw.
+- **Odpowiedzialne korzystanie z AI** – model dostaje tylko publiczny tekst aktu, bez danych użytkownika. Każda zmiana ma odnośnik do przepisu, daty pochodzą z oficjalnych danych, a nie od AI, a przy każdym wyjaśnieniu jest zastrzeżenie, że nie jest to porada prawna.
 
 ## Historia projektu
 
@@ -127,7 +138,7 @@ Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w D
 | Style | Tailwind CSS v4 |
 | Budowanie | Vite 6 |
 | Ikony | Lucide React |
-| Dane | API Sejmu RP (ELI); pytania egzaminacyjne Ministerstwa Sprawiedliwości jako plik JSON (`public/nauka/`) |
+| Dane | API Sejmu RP (ELI i proces legislacyjny) |
 | AI | Cloudflare Workers AI (Gemma 4 26B, zapasowo GLM-4.7 Flash) + Workers KV |
 | Backend | Cloudflare Worker: wyjaśnienia AI, projekty ustaw, akty „Wkrótce” i powiadomienia, harmonogram (Cron Trigger) co 15 minut |
 | Powiadomienia | Web Push (VAPID, podpis przez Web Crypto) i service worker, bez zewnętrznych usług |
