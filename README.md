@@ -112,8 +112,7 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 | czerwiec–wrzesień 2026 | v1.1 | Wersja wewnętrzna, niewydana publicznie |
 | październik 2026 | v1.2 | Aktualizacja: zakładki „Wkrótce” i „Obserwowane”, grupowanie po dniach, linki do aktów, klikalne tematy i organy, ikonki tematów, tryb ciemny, data wejścia w życie i organ wydający z ISAP, naprawa wyszukiwarki, pełne PWA, ok. 4× mniej pobieranych danych |
 | listopad 2026 | v1.3 | Wyjaśnienia AI (beta) z odnośnikami do przepisów i przyciskami „Zapytaj ChatGPT / Google AI”, zakładka „Projekty” z projektami ustaw w Sejmie, Senacie i u Prezydenta, własny backend na Cloudflare Workers, domena app.zmiennikprawny.pl, anonimowe statystyki i poprawki dostępności |
-| grudzień 2026 | v1.4 | Powiadomienia push o nowych aktach w obserwowanych tematach, najczęstsze pytania do aktu pod wyjaśnieniem AI, pełna zakładka „Wkrótce” (także akty z długim vacatio legis), skróty kodeksów w wyszukiwarce (KSH, KPC, KC…), dokładniejsze wyjaśnienia AI i wygodniejsza obsługa na telefonie |
-| grudzień 2026 | v1.5 | Publiczne strony aktów i projektów ustaw dla wyszukiwarek (`/akt/2026/1586`, `/projekt/10/3157`), archiwum według miesięcy i tematów, mapa witryny, kanały RSS, darmowy widżet „Nowe przepisy” dla innych stron, „Dodaj do kalendarza”, gotowe zestawy tematów (np. Przedsiębiorca, Kierowca) i podsumowanie tygodnia w powiadomieniach |
+| grudzień 2026 | v1.4–v1.5 | Powiadomienia push i podsumowanie tygodnia, najczęstsze pytania do aktu, skróty kodeksów w wyszukiwarce (KC, KPC, KSH…), „Dodaj do kalendarza” i gotowe zestawy tematów. Publiczne strony aktów, projektów ustaw i 450 pytań egzaminacyjnych dla wyszukiwarek, RSS i widżet dla innych stron |
 
 ## Funkcje
 
