@@ -3,6 +3,7 @@
 
 import { SITE, esc, fetchRecent, fetchYear, send, slugify, todayPl, topicsOf } from './_lib.js';
 import { fetchProjectList, projectPath } from './_projekty.js';
+import { DOMAINS, bank, questionPath, years } from './_egzamin.js';
 
 export default async function handler(req, res) {
   try {
@@ -18,6 +19,10 @@ export default async function handler(req, res) {
     add(`${SITE}/akty`, today, 'daily');
     add(`${SITE}/dla-stron`, null, 'monthly');
     add(`${SITE}/projekty`, today, 'daily');
+    add(`${SITE}/egzamin`, null, 'monthly');
+    for (const yy of years()) add(`${SITE}/egzamin/${yy}`, null, 'yearly');
+    for (const d of Object.values(DOMAINS)) add(`${SITE}/egzamin/dziedzina/${d.slug}`, null, 'yearly');
+    for (const q of bank().questions) add(`${SITE}${questionPath(q)}`, null, null);
     for (const p of proj.projects || []) add(`${SITE}${projectPath(p)}`, (p.lastDate || p.changeDate || '').slice(0, 10) || null, 'weekly');
     for (let mm = m; mm >= 1; mm--) add(`${SITE}/akty/${y}/${String(mm).padStart(2, '0')}`, mm === m ? today : null, mm === m ? 'daily' : 'monthly');
     for (let mm = 12; mm >= 1; mm--) add(`${SITE}/akty/${y - 1}/${String(mm).padStart(2, '0')}`, null, 'yearly');

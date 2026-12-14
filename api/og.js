@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { ImageResponse } from '@vercel/og';
 import { category, fetchAct, fmtDate, shortTitle, signature } from './_lib.js';
 import { PHASES, fetchProcess } from './_projekty.js';
+import { DOMAINS, find, plainQ } from './_egzamin.js';
 
 const asset = name => readFileSync(new URL(`./_og/${name}`, import.meta.url));
 let cache = null;
@@ -100,12 +101,16 @@ export default async function handler(req, res) {
     let el = null;
     if (type === 'akt' && /^\d{4}$/.test(a) && /^\d{1,5}$/.test(b)) el = await actCard(Number(a), Number(b));
     if (type === 'projekt' && /^\d{1,2}$/.test(a) && /^\d{1,5}$/.test(b)) el = await projectCard(Number(a), b);
+    if (type === 'egzamin' && /^\d{4}$/.test(a) && /^\d{1,3}$/.test(b)) {
+      const q = find(a, b);
+      if (q) el = card({ label: `Aplikacja ${q.e} · pytanie ${q.n}`, title: plainQ(q), left: DOMAINS[q.d]?.label || 'Egzamin na aplikację', right: 'Sprawdź odpowiedź' });
+    }
     if (!el) return fallback();
     const png = await renderPng(el);
     res.statusCode = 200;
     res.setHeader('Content-Type', 'image/png');
     // Akty się nie zmieniają; projekty zmieniają etap, więc krócej
-    res.setHeader('Cache-Control', `public, max-age=86400, s-maxage=${type === 'akt' ? 604800 : 86400}, stale-while-revalidate=604800`);
+    res.setHeader('Cache-Control', `public, max-age=86400, s-maxage=${type === 'projekt' ? 86400 : 604800}, stale-while-revalidate=604800`);
     res.setHeader('X-Robots-Tag', 'noindex');
     return res.end(png);
   } catch (e) {

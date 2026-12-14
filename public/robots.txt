@@ -1,5 +1,5 @@
 # app.zmiennikprawny.pl
-# Strony aktów (/akt/…), listy (/akty…) i /dla-stron są dla wyszukiwarek.
+# Strony aktów (/akt/…), projektów (/projekt/…), pytań egzaminacyjnych (/egzamin/…), listy i /dla-stron są dla wyszukiwarek.
 # Sama aplikacja (/) ma noindex – jest narzędziem, a nie treścią.
 User-agent: *
 Allow: /

@@ -74,6 +74,26 @@
       "destination": "/api/og?type=projekt&a=:a&b=:b"
     },
     {
+      "source": "/egzamin",
+      "destination": "/api/egzamin"
+    },
+    {
+      "source": "/egzamin/dziedzina/:dziedzina",
+      "destination": "/api/egzamin?dziedzina=:dziedzina"
+    },
+    {
+      "source": "/egzamin/:rok(\\d{4})",
+      "destination": "/api/egzamin?rok=:rok"
+    },
+    {
+      "source": "/egzamin/:rok(\\d{4})/:nr(\\d{1,3})",
+      "destination": "/api/egzamin?rok=:rok&nr=:nr"
+    },
+    {
+      "source": "/og/egzamin/:a(\\d{4})/:b(\\d{1,3})",
+      "destination": "/api/og?type=egzamin&a=:a&b=:b"
+    },
+    {
       "source": "/sitemap-akty.xml",
       "destination": "/api/sitemap"
     },
@@ -104,8 +124,14 @@
   ],
   "functions": {
     "api/og.js": {
-      "includeFiles": "api/_og/**",
+      "includeFiles": "{api/_og/**,public/nauka/**}",
       "maxDuration": 15
+    },
+    "api/egzamin.js": {
+      "includeFiles": "public/nauka/**"
+    },
+    "api/sitemap.js": {
+      "includeFiles": "public/nauka/**"
     }
   }
 }

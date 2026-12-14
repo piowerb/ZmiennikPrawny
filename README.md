@@ -216,6 +216,8 @@ api/                            # funkcje serwerowe Vercel – publiczne strony 
 ├── dla-stron.js                # /dla-stron – kod widżetu i lista kanałów RSS
 ├── projekt.js                  # /projekty i /projekt/10/3157 – projekty ustaw
 ├── _projekty.js                # wspólne: etapy projektów, pobieranie z API Sejmu i Workera
+├── egzamin.js                  # /egzamin… – publiczna baza pytań egzaminacyjnych
+├── _egzamin.js                 # wspólne: pytania (public/nauka/…json), dziedziny
 ├── og.js                       # /og/… – obrazki podglądu linku (@vercel/og)
 └── _og/                        # czcionka Inter (SIL OFL) i logo do obrazków podglądu
 worker/
@@ -332,6 +334,8 @@ Aplikacja jest narzędziem (`noindex`), ale każdy akt ma też publiczną stron�
 | `/dla-stron` | generator kodu widżetu i lista kanałów RSS |
 | `/projekty` | projekty ustaw w toku, pogrupowane według etapu |
 | `/projekt/10/3157` | strona projektu: etap, opis Kancelarii Sejmu, przebieg prac; po ogłoszeniu ustawy prowadzi do strony aktu |
+| `/egzamin`, `/egzamin/2026`, `/egzamin/dziedzina/prawo-karne` | publiczna baza 450 pytań z egzaminów wstępnych na aplikację adwokacką i radcowską (2024–2026), według egzaminu i dziedziny |
+| `/egzamin/2026/1` | jedno pytanie: odpowiedzi A–C, poprawna odpowiedź (po kliknięciu), podstawa prawna, źródło i licencja CC BY-SA 4.0; link do ćwiczeń w aplikacji |
 | `/og/akt/2026/1586`, `/og/projekt/10/2644` | obrazek podglądu linku (1200×630, PNG) z tytułem na zielonej karcie – do LinkedIna, Facebooka, Messengera |
 | `/sitemap-akty.xml` | mapa witryny (akty z bieżącego i poprzedniego roku, miesiące, tematy, projekty ustaw) |
 

@@ -302,7 +302,7 @@ footer a{text-decoration:none;display:inline-flex;align-items:center;min-height:
 `;
 
 /** Cała strona: nagłówek jak na zmiennikprawny.pl, treść, stopka z zastrzeżeniem. */
-export function page({ title, description, path, body, jsonLd = [], robots = 'index, follow', ogType = 'website', back = null, image = null }) {
+export function page({ title, description, path, body, jsonLd = [], robots = 'index, follow', ogType = 'website', back = null, image = null, css = '' }) {
   const img = image || `${SITE}/og-image.png`;
   const url = `${SITE}${path}`;
   const ld = jsonLd.map(o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`).join('\n');
@@ -331,7 +331,7 @@ export function page({ title, description, path, body, jsonLd = [], robots = 'in
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="alternate" type="application/rss+xml" title="ZmiennikPrawny – nowe akty z Dziennika Ustaw" href="${SITE}/rss">
 <meta name="theme-color" content="#005130">
-<style>${CSS}</style>
+<style>${CSS}${css}</style>
 ${ld}
 </head>
 <body>
@@ -345,7 +345,7 @@ ${body}
 </div></main>
 <footer><div class="wrap">
 <p>ZmiennikPrawny jest niezależną aplikacją, a nie serwisem Sejmu RP. Informacje na tej stronie nie są poradą prawną – moc prawną ma wyłącznie tekst w Dzienniku Ustaw. Dane: API Sejmu RP.</p>
-<nav><a href="${LANDING}/">zmiennikprawny.pl</a><a href="/akty">Nowe akty</a><a href="/projekty">Projekty ustaw</a><a href="/dla-stron">Widżet i RSS</a><a href="${LANDING}/prywatnosc">Prywatność</a><a href="${LANDING}/regulamin">Regulamin</a></nav>
+<nav><a href="${LANDING}/">zmiennikprawny.pl</a><a href="/akty">Nowe akty</a><a href="/projekty">Projekty ustaw</a><a href="/egzamin">Egzamin na aplikację</a><a href="/dla-stron">Widżet i RSS</a><a href="${LANDING}/prywatnosc">Prywatność</a><a href="${LANDING}/regulamin">Regulamin</a></nav>
 </div></footer>
 </body>
 </html>`;
