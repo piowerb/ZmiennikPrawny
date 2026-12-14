@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { BellIcon, BellOffIcon, BellRingIcon, PlusIcon, XIcon } from 'lucide-react';
+import { BellIcon, BellOffIcon, BellRingIcon, BriefcaseIcon, CalendarDaysIcon, CarIcon, HeartPulseIcon, HomeIcon, PlusIcon, StoreIcon, UsersIcon, XIcon } from 'lucide-react';
 import { TopicIcon } from '../lib/topicIcon';
 import type { PushState } from '../services/pushService';
 
@@ -7,16 +7,30 @@ interface Props {
   topics: string[];
   counts: Record<string, number>;
   onAdd: (topic: string) => void;
+  onAddMany: (topics: string[]) => void;
   onRemove: (topic: string) => void;
   push: PushState | 'loading';
   pushBusy: boolean;
   pushError: boolean;
   onPushToggle: () => void;
+  weekly: boolean;
+  onWeeklyToggle: () => void;
 }
 
 const SUGGESTIONS = ['podatku', 'pracy', 'zdrowia', 'energii', 'cyfryzacji'];
 
-export function TopicsPanel({ topics, counts, onAdd, onRemove, push, pushBusy, pushError, onPushToggle }: Props) {
+// Gotowe zestawy tematów („kim jesteś”) – dodają kilka tematów naraz. Tematy dopasowują się do tytułów
+// i słów kluczowych tak samo jak wpisane ręcznie, więc formy są takie, jakie występują w tytułach aktów.
+const PRESETS: { label: string; icon: typeof BellIcon; topics: string[] }[] = [
+  { label: 'Przedsiębiorca', icon: StoreIcon, topics: ['podatku', 'działalności gospodarczej', 'ubezpieczeń społecznych', 'przedsiębiorców'] },
+  { label: 'Pracownik', icon: BriefcaseIcon, topics: ['pracy', 'wynagrodzenia', 'zatrudnienia', 'emerytur'] },
+  { label: 'Najemca i właściciel', icon: HomeIcon, topics: ['najmu', 'nieruchomości', 'budowlane', 'lokali'] },
+  { label: 'Kierowca', icon: CarIcon, topics: ['pojazd', 'ruchu drogowym', 'kierowców', 'dróg'] },
+  { label: 'Rodzic', icon: UsersIcon, topics: ['oświaty', 'szkół', 'dzieci', 'rodzin'] },
+  { label: 'Pacjent', icon: HeartPulseIcon, topics: ['zdrowia', 'leków', 'pacjentów', 'opieki zdrowotnej'] },
+];
+
+export function TopicsPanel({ topics, counts, onAdd, onAddMany, onRemove, push, pushBusy, pushError, onPushToggle, weekly, onWeeklyToggle }: Props) {
   const [value, setValue] = useState('');
 
   const submit = (e: FormEvent) => {
@@ -74,7 +88,25 @@ export function TopicsPanel({ topics, counts, onAdd, onRemove, push, pushBusy, p
         </div>
       )}
 
+      <div>
+        <p className="text-xs font-medium text-gray-500 dark:text-[#9aa59f] mb-1.5">{topics.length ? 'Dodaj gotowy zestaw:' : 'Albo wybierz gotowy zestaw:'}</p>
+        <div className="flex flex-wrap gap-2">
+          {PRESETS.map(p => {
+            const added = p.topics.every(t => topics.includes(t));
+            return (
+              <button key={p.label} onClick={() => onAddMany(p.topics.filter(t => !topics.includes(t)))} disabled={added}
+                title={`Dodaje tematy: ${p.topics.join(', ')}`}
+                className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-full text-sm border border-gray-200 text-gray-700 hover:border-[#005130] hover:text-[#005130] disabled:opacity-50 disabled:hover:border-gray-200 disabled:hover:text-gray-700 dark:border-[#26302b] dark:text-[#c9d1cc] dark:hover:border-[#6fd3a2] dark:hover:text-[#6fd3a2]">
+                <p.icon className="w-4 h-4" aria-hidden />
+                {p.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       <PushRow push={push} busy={pushBusy} error={pushError} hasTopics={topics.length > 0} onToggle={onPushToggle} />
+      {push === 'on' && <WeeklyRow on={weekly} busy={pushBusy} onToggle={onWeeklyToggle} />}
     </div>
   );
 }
@@ -118,6 +150,31 @@ function PushRow({ push, busy, error, hasTopics, onToggle }: {
           <span className={`absolute top-0.5 left-0.5 w-6 h-6 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-5' : ''} ${busy ? 'animate-pulse' : ''}`} />
         </button>
       )}
+    </div>
+  );
+}
+
+function WeeklyRow({ on, busy, onToggle }: { on: boolean; busy: boolean; onToggle: () => void }) {
+  return (
+    <div className="flex items-center gap-3 p-3 rounded-xl border border-gray-200 dark:border-[#26302b]">
+      <CalendarDaysIcon className={`w-5 h-5 flex-shrink-0 ${on ? 'text-[#005130] dark:text-[#6fd3a2]' : 'text-gray-400 dark:text-[#7f8a84]'}`} aria-hidden />
+      <div className="flex-1 min-w-0">
+        <p id="weekly-label" className="text-sm font-medium text-gray-900 dark:text-[#e8ece9]">Podsumowanie tygodnia</p>
+        <p className="text-xs mt-0.5 text-gray-500 dark:text-[#9aa59f]">
+          W poniedziałek rano jedno powiadomienie: ile aktów ukazało się w zeszłym tygodniu i ile z Twoich tematów.
+        </p>
+      </div>
+      <button
+        role="switch"
+        aria-checked={on}
+        aria-labelledby="weekly-label"
+        disabled={busy}
+        onClick={onToggle}
+        className={`relative flex-shrink-0 w-12 h-7 rounded-full transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005130] dark:focus-visible:ring-[#6fd3a2] ${
+          on ? 'bg-[#005130] dark:bg-[#1f7a52]' : 'bg-gray-300 dark:bg-[#3a4640]'}`}
+      >
+        <span className={`absolute top-0.5 left-0.5 w-6 h-6 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-5' : ''}`} />
+      </button>
     </div>
   );
 }

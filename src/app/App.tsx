@@ -79,7 +79,10 @@ export default function App() {
   const [push, setPush] = useState<PushState | 'loading'>('loading');
   const [pushBusy, setPushBusy] = useState(false);
   const [pushError, setPushError] = useState(false);
-  const pushSynced = useRef(JSON.stringify(topics));
+  // Podsumowanie tygodnia w poniedziałek rano (tylko przy włączonych powiadomieniach)
+  const [weekly, setWeekly] = useState<boolean>(() => load('zp:weekly', false));
+  const pushKey = (t: string[], w: boolean) => JSON.stringify({ t, w });
+  const pushSynced = useRef(pushKey(topics, weekly));
   const lastVisit = useRef<number>(load('zp:lastVisit', 0));
   const mainRef = useRef<HTMLElement>(null);
   const listScroll = useRef(0);
@@ -111,19 +114,20 @@ export default function App() {
   useEffect(() => { getPushState().then(setPush).catch(() => setPush('unsupported')); }, []);
   useEffect(() => {
     if (push !== 'on') return;
-    const next = JSON.stringify(topics);
+    const next = pushKey(topics, weekly);
     if (next === pushSynced.current) return;
     const t = setTimeout(() => {
-      syncPushTopics(topics).then(() => { pushSynced.current = next; }).catch(e => console.error(e));
+      syncPushTopics(topics, weekly).then(() => { pushSynced.current = next; }).catch(e => console.error(e));
     }, 800);
     return () => clearTimeout(t);
-  }, [topics, push]);
+  }, [topics, weekly, push]);
+  const toggleWeekly = () => setWeekly(w => { save('zp:weekly', !w); return !w; });
   const togglePush = async () => {
     setPushBusy(true);
     setPushError(false);
     try {
-      const next = push === 'on' ? await disablePush() : await enablePush(topics);
-      if (next === 'on') pushSynced.current = JSON.stringify(topics);
+      const next = push === 'on' ? await disablePush() : await enablePush(topics, weekly);
+      if (next === 'on') pushSynced.current = pushKey(topics, weekly);
       setPush(next);
     } catch (e) {
       console.error(e);
@@ -367,8 +371,10 @@ export default function App() {
 
               {tab === 'watch' && (
                 <TopicsPanel topics={topics} counts={topicCounts}
-                  onAdd={t => updateTopics([...topics, t])} onRemove={t => updateTopics(topics.filter(x => x !== t))}
-                  push={push} pushBusy={pushBusy} pushError={pushError} onPushToggle={togglePush} />
+                  onAdd={t => updateTopics([...topics, t])} onAddMany={ts => updateTopics([...topics, ...ts.filter(t => !topics.includes(t))])}
+                  onRemove={t => updateTopics(topics.filter(x => x !== t))}
+                  push={push} pushBusy={pushBusy} pushError={pushError} onPushToggle={togglePush}
+                  weekly={weekly} onWeeklyToggle={toggleWeekly} />
               )}
 
               {tab === 'projects' ? (

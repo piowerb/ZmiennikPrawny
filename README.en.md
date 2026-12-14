@@ -1,0 +1,84 @@
+<div align="center">
+  <img src="src/imports/squircle_zmiennikprawny.png" width="140" alt="ZmiennikPrawny logo" />
+  <h1>ZmiennikPrawny</h1>
+  <p>New Polish laws and regulations from the Journal of Laws (Dziennik Ustaw), in one place, in plain language.</p>
+  <p>
+    <a href="https://app.zmiennikprawny.pl/"><b>Open the app</b></a> ·
+    <a href="https://zmiennikprawny.pl"><b>Website</b></a> ·
+    <a href="https://zmiennikprawny.pl/jak-powstal"><b>Case study (PL)</b></a> ·
+    <a href="README.md">🇵🇱 Wersja polska</a>
+  </p>
+</div>
+
+---
+
+**ZmiennikPrawny** is a Polish LegalTech web app (PWA) that tracks new legal acts published in the *Dziennik Ustaw* – Poland's official journal of laws. It shows statutes, regulations and notices with their entry-into-force dates, issuing body and topics, explains each act in plain Polish with AI, and follows bills still going through Parliament. Free, no account, no cookies.
+
+Built and maintained by **Piotr Werbowy**, a law student at Nicolaus Copernicus University in Toruń, Poland – from the idea and the code to the terms of service and privacy policy.
+
+> The interface and content are in Polish. The name is a pun: *zmiennik* means a "relief / shift partner" – someone who keeps you up to date with what has changed (*zmiana* = change), not a law teacher.
+
+## The problem
+
+More than 1,600 acts were published in the Journal of Laws in 2026 by early December – several every working day. Official databases are built for looking up a specific document, not for answering the everyday questions: *does this affect me, what changes, and from when?* Commercial legal information systems answer them, but they are paid and designed for law firms.
+
+## What it does
+
+- **Latest acts** from the last 30 days, grouped by day, with search (understands common code abbreviations such as KSH, KC, KPC, VAT, GDPR/RODO) and filters
+- **"Coming into force"** – everything taking effect in the next 14 days, including acts published months earlier with a long *vacatio legis*
+- **Watched topics** with push notifications and an optional **weekly digest**; one-tap topic presets (Business owner, Employee, Tenant & landlord, Driver, Parent, Patient)
+- **AI explanations** – what the act is about, who it affects, the key changes and answers to common questions, each with a reference to the provision; dates always come from official data, never from the model
+- **Bills in progress** – draft laws in the Sejm, Senate and with the President, with the full legislative timeline
+- **Public act pages for search engines** (`/akt/2026/1586`) with `schema.org/Legislation` structured data, monthly and topic archives, a sitemap, **RSS feeds** and an embeddable **"New laws" widget** for law firm or student society websites
+- **Add to calendar** – an `.ics` event on the entry-into-force date with a reminder the day before
+
+## Legal design
+
+Being a law student, I treated the legal side of the product as seriously as the code:
+
+- **Information, not legal advice** – every AI explanation is labelled as AI-generated and links to the official text, the only legally binding source.
+- **Privacy by design (Art. 25 GDPR)** – no accounts, no cookies, settings stay in the browser. For notifications the server stores only the browser's push subscription URL and the topic list; the push itself is empty and the device fetches what to display.
+- **Terms of service under the Polish Act on Providing Services by Electronic Means** – list of services, technical requirements, complaints procedure, changes announced at least 7 days in advance.
+- **Copyright** – normative acts are not protected by copyright (Art. 4 of the Polish Copyright Act); third-party materials are used under their licences (MIT, ISC, CC BY-SA).
+- **Constrained AI** – the model receives only the public text of the act, is instructed not to guess and to cite provisions, and gets extra hints for codes where article numbers alone are ambiguous.
+
+## Architecture
+
+| Layer | Technology |
+|---|---|
+| Front end | React 18, TypeScript, Tailwind CSS v4, Vite 6, installable PWA |
+| Act pages, RSS, widget, sitemap | Vercel serverless functions (Node.js), server-rendered HTML, CDN caching |
+| Back end | Cloudflare Worker (free plan): AI summaries, bills, upcoming acts, Web Push, Cron Trigger every 15 min |
+| AI | Cloudflare Workers AI (Gemma 4 26B, GLM-4.7 Flash as fallback); every act is summarised once and cached in Workers KV, with a daily cap |
+| Notifications | Web Push with VAPID signatures implemented on Web Crypto – no third-party libraries or services |
+| Data | Official Polish Sejm API (ELI and legislative process) |
+| Analytics | Cloudflare Web Analytics (cookieless) |
+
+```text
+Browser / PWA ──► api.sejm.gov.pl (latest acts)
+      │
+      ├──► ai.zmiennikprawny.pl (Cloudflare Worker) ──► Workers AI + KV cache
+      │         └── cron: bills, upcoming acts, push notifications, weekly digest
+      │
+Google ──► app.zmiennikprawny.pl/akt/… (Vercel functions) ──► Sejm API + cached AI summaries only
+```
+
+Search-engine visits never trigger new AI summaries: act pages only read summaries that are already cached (`/summary?…&cached=1`), so crawling costs nothing.
+
+## Run locally
+
+```bash
+pnpm install
+pnpm dev        # http://localhost:5173
+pnpm build
+```
+
+The server-side pages in `api/` run on Vercel (`vercel dev` locally).
+
+## Licence
+
+All rights reserved. The code is public for reference and review only; reuse requires the author's permission. Normative acts are public domain under Polish law.
+
+---
+
+<p align="center">Piotr Werbowy · <a href="https://github.com/piowerb">@piowerb</a> · <a href="https://www.linkedin.com/in/piotrwerbowy">LinkedIn</a></p>

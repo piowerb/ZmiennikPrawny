@@ -12,7 +12,12 @@
  *   → { updated, count, acts[] } – akty, które dopiero wejdą w życie (także opublikowane wiele
  *     miesięcy temu, np. z długim vacatio legis); zakładka „Wkrótce” w aplikacji.
  *
- * /push/* – powiadomienia o nowych aktach w obserwowanych tematach (opis niżej, przy kodzie).
+ * GET /summary?eli=DU/2026/1527&cached=1
+ *   → to samo, ale tylko z pamięci (404 not_cached, gdy wyjaśnienia jeszcze nie ma) – dla stron aktów
+ *     na app.zmiennikprawny.pl/akt/…, żeby wizyty Google nigdy nie zlecały nowych wyjaśnień.
+ *
+ * /push/* – powiadomienia o nowych aktach w obserwowanych tematach i podsumowanie tygodnia
+ *   (opis niżej, przy kodzie).
  *
  * Bezpieczeństwo kosztów (plan Free = brak karty = brak rachunku):
  *  - każdy akt jest streszczany tylko raz, potem odpowiedź idzie z pamięci (KV),
@@ -41,6 +46,8 @@ const MAX_CHARS = 60000;
 const DAILY_LIMIT = 150;
 const CACHE_TTL = 60 * 60 * 24 * 180; // 180 dni
 const SEJM = 'https://api.sejm.gov.pl/eli/acts';
+// Co umie ten Worker – strony aktów (app.zmiennikprawny.pl/akt/…) sprawdzają to przed pytaniem o wyjaśnienie
+const FEATURES = ['cached-only', 'weekly'];
 
 const ALLOWED_ORIGINS = [
   'https://app.zmiennikprawny.pl',
@@ -75,7 +82,7 @@ export default {
     if (request.method !== 'GET') return json({ error: 'method' }, 405, cors);
 
     if (url.pathname === '/' || url.pathname === '/health') {
-      return json({ ok: true, service: 'ZmiennikPrawny AI', models: MODELS.map(m => m.id) }, 200, cors);
+      return json({ ok: true, service: 'ZmiennikPrawny AI', models: MODELS.map(m => m.id), features: FEATURES }, 200, cors, 300);
     }
     if (url.pathname === '/projects') return handleProjects(env, ctx, cors, json);
     if (url.pathname === '/upcoming') return handleUpcoming(env, ctx, cors, json);
@@ -90,6 +97,8 @@ export default {
     const key = `sum:${PROMPT_VERSION}:${eli}`;
     const cached = await env.CACHE.get(key, 'json');
     if (cached) return json({ ...cached, ...tidySummary(cached), cached: true }, 200, cors, 3600);
+    // Strony aktów pytają tylko o gotowe wyjaśnienia – nigdy nie zlecają nowych
+    if (url.searchParams.get('cached') === '1') return json({ error: 'not_cached' }, 404, cors);
 
     // 1. Metadane aktu – tylko świeże akty albo te, które dopiero wejdą w życie
     const metaRes = await fetch(`${SEJM}/${eli}`, { cf: { cacheTtl: 3600 } });
@@ -592,6 +601,10 @@ export function upcomingView(blob, today = warsawToday()) {
 // POST /push/subscribe    { endpoint, topics[] } → { id }
 // POST /push/unsubscribe  { endpoint }
 // GET  /push/new?id=…     → { total, acts[] } – co pokazać w powiadomieniu (pyta o to service worker)
+//                           albo { weekly: true, total, mine, topics[], acts[] } – podsumowanie tygodnia
+//
+// Podsumowanie tygodnia (dla chętnych – przełącznik w aplikacji, w subskrypcji pole weekly: true):
+// w poniedziałek po 8:00 jedno powiadomienie „W zeszłym tygodniu: 34 nowe akty, 3 w Twoich tematach”.
 //
 // Prywatność: zapisywany jest tylko adres subskrypcji (losowy URL usługi push przeglądarki)
 // i lista tematów. Bez kont, bez e-maili, bez adresów IP. Wypisanie usuwa wpis od razu.
@@ -611,6 +624,9 @@ const PUSH_SUB = 'push:sub:';
 const PUSH_SEEN = 'push:seen';
 const PUSH_BATCH = 'push:batch';
 const PUSH_QUEUE = 'push:queue';
+const PUSH_WEEKLY = 'push:weekly';          // treść ostatniego podsumowania tygodnia
+const PUSH_WEEKLY_LAST = 'push:weekly:last'; // data poniedziałku, w który już wysłano
+const WEEKLY_HOUR = 8;                       // od 8:00 czasu polskiego
 const PUSH_SENDS_PER_RUN = 45;       // 1 zapytanie do API Sejmu + 45 wysyłek < 50
 const PUSH_MAX_TOPICS = 20;
 const PUSH_DAILY_WRITES = 150;       // ochrona dziennego limitu zapisów KV (plan Free)
@@ -629,11 +645,14 @@ export async function handlePush(request, env, url, cors) {
   if (path === '/push/new' && request.method === 'GET') {
     const id = (url.searchParams.get('id') || '').trim();
     if (!/^[0-9a-f]{32}$/.test(id)) return json({ error: 'bad_id' }, 400, cors);
-    const [sub, batch] = await Promise.all([
+    const [sub, batch, weekly] = await Promise.all([
       env.CACHE.getWithMetadata(PUSH_SUB + id),
       env.CACHE.get(PUSH_BATCH, 'json'),
+      env.CACHE.get(PUSH_WEEKLY, 'json'),
     ]);
     const topics = sub?.metadata?.t || [];
+    // Ostatnia wysyłka była podsumowaniem tygodnia (nowsza niż zwykła paczka) i ta osoba je włączyła
+    if (weekly && sub?.metadata?.w && (!batch || weekly.id > batch.id)) return json(weeklyView(weekly, topics), 200, cors);
     const matched = (batch?.acts || [])
       .map(a => ({ eli: a.eli, title: a.title, topic: topics.find(t => a.hay.includes(t)) }))
       .filter(a => a.topic);
@@ -658,9 +677,11 @@ export async function handlePush(request, env, url, cors) {
       await env.CACHE.delete(PUSH_SUB + id);
       return json({ id, topics: [] }, 200, cors);
     }
-    const meta = fitMeta({ e: endpoint, t: topics });
+    const meta = fitMeta({ e: endpoint, t: topics, ...(body?.weekly === true ? { w: 1 } : {}) });
     const prev = await env.CACHE.getWithMetadata(PUSH_SUB + id);
-    if (prev?.metadata && JSON.stringify(prev.metadata.t) === JSON.stringify(meta.t)) return json({ id, topics: meta.t }, 200, cors);
+    if (prev?.metadata && JSON.stringify(prev.metadata.t) === JSON.stringify(meta.t) && !prev.metadata.w === !meta.w) {
+      return json({ id, topics: meta.t, weekly: !!meta.w }, 200, cors);
+    }
     const dayKey = `push:w:${new Date().toISOString().slice(0, 10)}`;
     const used = parseInt((await env.CACHE.get(dayKey)) || '0', 10);
     if (used >= PUSH_DAILY_WRITES) return json({ error: 'limit' }, 429, cors);
@@ -668,7 +689,7 @@ export async function handlePush(request, env, url, cors) {
       env.CACHE.put(PUSH_SUB + id, '', { metadata: meta }),
       env.CACHE.put(dayKey, String(used + 1), { expirationTtl: 60 * 60 * 48 }),
     ]);
-    return json({ id, topics: meta.t }, 200, cors);
+    return json({ id, topics: meta.t, weekly: !!meta.w }, 200, cors);
   }
 
   return json({ error: 'not_found' }, 404, cors);
@@ -680,6 +701,9 @@ export async function runPushCycle(env, now = Date.now()) {
 
   const queue = await env.CACHE.get(PUSH_QUEUE, 'json');
   if (queue?.items?.length) return sendFromQueue(env, queue.items);
+
+  const weekly = await startWeeklyIfDue(env, now);
+  if (weekly) return weekly;
 
   // Nowe akty z ostatnich 3 dni (1 zapytanie)
   const from = new Date(now - 3 * 864e5).toISOString().slice(0, 10);
@@ -784,7 +808,7 @@ export function cleanTopics(list) {
 
 // Metadane klucza KV mogą mieć najwyżej 1024 bajty.
 function fitMeta(meta) {
-  const m = { e: meta.e, t: [...meta.t] };
+  const m = { e: meta.e, t: [...meta.t], ...(meta.w ? { w: 1 } : {}) };
   while (m.t.length > 1 && new TextEncoder().encode(JSON.stringify(m)).length > 1000) m.t.pop();
   return m;
 }
@@ -835,4 +859,65 @@ export async function vapidHeaders(env, endpoint, now = Date.now()) {
     k.jwts.set(aud, cached);
   }
   return { Authorization: `vapid t=${cached.jwt}, k=${k.pub}`, TTL: '86400', Urgency: 'normal' };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Podsumowanie tygodnia – w poniedziałek po WEEKLY_HOUR, raz na tydzień, tylko dla chętnych (w: 1).
+// Koszt: 1 zapytanie do API Sejmu, 2 zapisy KV na tydzień, wysyłka tą samą kolejką co zwykłe powiadomienia.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Poniedziałek tego tygodnia (YYYY-MM-DD) i godzina – w czasie polskim. */
+export function warsawWeek(now = Date.now()) {
+  const d = new Date(now);
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Warsaw', weekday: 'short', hour: '2-digit', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(d).map(p => [p.type, p.value]));
+  const dow = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(parts.weekday);
+  const today = `${parts.year}-${parts.month}-${parts.day}`;
+  const monday = new Date(Date.parse(`${today}T12:00:00Z`) - dow * 864e5).toISOString().slice(0, 10);
+  return { dow, hour: Number(parts.hour), today, monday };
+}
+
+export async function startWeeklyIfDue(env, now = Date.now(), fetchFn = fetch) {
+  const { dow, hour, monday } = warsawWeek(now);
+  if (dow !== 0 || hour < WEEKLY_HOUR) return null;
+  if ((await env.CACHE.get(PUSH_WEEKLY_LAST)) === monday) return null;
+
+  // Akty z poprzedniego tygodnia (od poniedziałku do niedzieli)
+  const from = new Date(Date.parse(`${monday}T12:00:00Z`) - 7 * 864e5).toISOString().slice(0, 10);
+  const res = await fetchFn(`${SEJM}/search?publisher=DU&pubDateFrom=${from}&limit=500`);
+  if (!res.ok) return `podsumowanie tygodnia: API Sejmu ${res.status}`;
+  const items = ((await res.json()).items || []).filter(a => a.ELI && (a.promulgation || '') < monday);
+  const acts = items.map(a => ({ eli: a.ELI, title: a.title, type: a.type, hay: actHaystack(a) }));
+
+  const recipients = [];
+  let cursor;
+  do {
+    const page = await env.CACHE.list({ prefix: PUSH_SUB, cursor });
+    for (const k of page.keys) if (k.metadata?.w && k.metadata?.e) recipients.push({ id: k.name.slice(PUSH_SUB.length), e: k.metadata.e });
+    cursor = page.list_complete ? null : page.cursor;
+  } while (cursor);
+
+  await Promise.all([
+    env.CACHE.put(PUSH_WEEKLY, JSON.stringify({ id: now, from, to: monday, total: acts.length, acts }), { expirationTtl: 60 * 60 * 24 * 8 }),
+    env.CACHE.put(PUSH_WEEKLY_LAST, monday, { expirationTtl: 60 * 60 * 24 * 14 }),
+  ]);
+  if (!recipients.length || !acts.length) return `podsumowanie tygodnia: ${acts.length} aktów, odbiorców ${recipients.length} – bez wysyłki`;
+  return sendFromQueue(env, recipients, `podsumowanie tygodnia (${acts.length} aktów): `);
+}
+
+/** Co pokazać w powiadomieniu z podsumowaniem – ogólna liczba i to, co pasuje do tematów tej osoby. */
+export function weeklyView(weekly, topics = []) {
+  const mine = (weekly.acts || [])
+    .map(a => ({ eli: a.eli, title: a.title, topic: topics.find(t => a.hay.includes(t)) }))
+    .filter(a => a.topic);
+  const ustawy = (weekly.acts || []).filter(a => (a.type || '').toLowerCase() === 'ustawa').length;
+  return {
+    weekly: true,
+    total: weekly.total || 0,
+    ustawy,
+    mine: mine.length,
+    topics: [...new Set(mine.map(a => a.topic))].slice(0, 3),
+    acts: mine.slice(0, 3),
+  };
 }

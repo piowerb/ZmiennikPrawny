@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { CheckIcon, CopyIcon, ExternalLinkIcon, FileTextIcon, LinkIcon } from 'lucide-react';
+import { CalendarPlusIcon, CheckIcon, CopyIcon, ExternalLinkIcon, FileTextIcon, LinkIcon } from 'lucide-react';
 import { LegalAct } from '../types/LegalAct';
 import { TopicIcon } from '../lib/topicIcon';
 import { AiSummary } from './AiSummary';
-import { CATEGORY_META, Highlight, effectiveShort, fmt, publishedLabel } from '../lib/text';
+import { CATEGORY_META, Highlight, daysFromToday, effectiveShort, fmt, publishedLabel } from '../lib/text';
 
 interface Props {
   act: LegalAct;
@@ -14,6 +14,10 @@ interface Props {
 
 const isapPage = (a: LegalAct) =>
   `https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU${a.year}${String(a.position).padStart(7, '0')}`;
+
+// Publiczna strona aktu (app.zmiennikprawny.pl/akt/2026/1586) – ładny podgląd linku i dobra dla Google
+const PUBLIC = 'https://app.zmiennikprawny.pl';
+const actPage = (a: LegalAct) => `${PUBLIC}/akt/${a.year}/${a.position}`;
 
 export function ActDetail({ act: a, search, onTag, onBody }: Props) {
   const [copied, setCopied] = useState<'sig' | 'link' | null>(null);
@@ -89,6 +93,11 @@ export function ActDetail({ act: a, search, onTag, onBody }: Props) {
             <FileTextIcon className="w-5 h-5" /> Pobierz PDF
           </a>
         )}
+        {a.effectiveDate && daysFromToday(a.effectiveDate) >= 0 && (
+          <a href={`${actPage(a)}/kalendarz.ics`} className={`${secondaryBtn} w-full`} title="Wydarzenie w dniu wejścia w życie, z przypomnieniem dzień wcześniej">
+            <CalendarPlusIcon className="w-4 h-4" /> Dodaj do kalendarza ({fmt(a.effectiveDate)})
+          </a>
+        )}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <a href={isapPage(a)} target="_blank" rel="noopener noreferrer" className={secondaryBtn}>
             <ExternalLinkIcon className="w-4 h-4" /> Strona w ISAP
@@ -97,7 +106,7 @@ export function ActDetail({ act: a, search, onTag, onBody }: Props) {
             {copied === 'sig' ? <CheckIcon className="w-4 h-4" /> : <CopyIcon className="w-4 h-4" />}
             {copied === 'sig' ? 'Skopiowano' : 'Kopiuj sygnaturę'}
           </button>
-          <button onClick={() => copy(window.location.href, 'link')} className={secondaryBtn}>
+          <button onClick={() => copy(actPage(a), 'link')} className={secondaryBtn}>
             {copied === 'link' ? <CheckIcon className="w-4 h-4" /> : <LinkIcon className="w-4 h-4" />}
             {copied === 'link' ? 'Skopiowano' : 'Kopiuj link'}
           </button>

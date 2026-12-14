@@ -62,7 +62,7 @@ export async function getPushState(): Promise<PushState> {
 }
 
 /** Prosi o zgodę, zapisuje subskrypcję i wysyła tematy. Musi być wywołane po kliknięciu. */
-export async function enablePush(topics: string[]): Promise<PushState> {
+export async function enablePush(topics: string[], weekly = false): Promise<PushState> {
   const unsupported = supported();
   if (unsupported) return unsupported;
   const permission = await Notification.requestPermission();
@@ -76,14 +76,14 @@ export async function enablePush(topics: string[]): Promise<PushState> {
     const { key } = await call('/push/key');
     sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyToBytes(key) });
   }
-  await post('/push/subscribe', { endpoint: sub.endpoint, topics });
+  await post('/push/subscribe', { endpoint: sub.endpoint, topics, weekly });
   return 'on';
 }
 
-/** Aktualizuje tematy na serwerze (gdy powiadomienia są włączone). */
-export async function syncPushTopics(topics: string[]): Promise<void> {
+/** Aktualizuje tematy i podsumowanie tygodnia na serwerze (gdy powiadomienia są włączone). */
+export async function syncPushTopics(topics: string[], weekly = false): Promise<void> {
   const sub = await currentSubscription();
-  if (sub) await post('/push/subscribe', { endpoint: sub.endpoint, topics });
+  if (sub) await post('/push/subscribe', { endpoint: sub.endpoint, topics, weekly });
 }
 
 export async function disablePush(): Promise<PushState> {

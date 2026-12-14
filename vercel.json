@@ -2,13 +2,88 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "headers": [
     {
-      "source": "/(.*)",
+      "source": "/((?!widzet|api/widzet).*)",
       "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "X-Frame-Options", "value": "DENY" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()" }
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+        }
       ]
+    },
+    {
+      "source": "/(widzet|api/widzet)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/akt/:year(\\d{4})/:pos(\\d{1,5})/kalendarz.ics",
+      "destination": "/api/ics?year=:year&pos=:pos"
+    },
+    {
+      "source": "/akt/:year(\\d{4})/:pos(\\d{1,5})",
+      "destination": "/api/akt?year=:year&pos=:pos"
+    },
+    {
+      "source": "/akty",
+      "destination": "/api/akty"
+    },
+    {
+      "source": "/akty/temat/:temat",
+      "destination": "/api/akty?temat=:temat"
+    },
+    {
+      "source": "/akty/:year(\\d{4})/:month(\\d{2})",
+      "destination": "/api/akty?year=:year&month=:month"
+    },
+    {
+      "source": "/sitemap-akty.xml",
+      "destination": "/api/sitemap"
+    },
+    {
+      "source": "/rss",
+      "destination": "/api/rss"
+    },
+    {
+      "source": "/widzet",
+      "destination": "/api/widzet"
+    },
+    {
+      "source": "/dla-stron",
+      "destination": "/api/dla-stron"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/akt/:year(\\d{4})/:pos(\\d{1,5})/",
+      "destination": "/akt/:year/:pos",
+      "permanent": true
+    },
+    {
+      "source": "/akty/",
+      "destination": "/akty",
+      "permanent": true
     }
   ]
 }

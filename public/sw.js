@@ -20,6 +20,17 @@ function plural(n) {
   return `${n} ${d >= 2 && d <= 4 && (dd < 12 || dd > 14) ? 'nowe akty' : 'nowych aktów'}`;
 }
 
+// Podsumowanie tygodnia (poniedziałek rano, tylko gdy ktoś je włączył)
+function weeklyNotification(d) {
+  const total = d.total || 0;
+  const ustawy = d.ustawy || 0;
+  const u = ustawy === 1 ? '1 ustawa' : `${ustawy} ${ustawy % 10 >= 2 && ustawy % 10 <= 4 && (ustawy % 100 < 12 || ustawy % 100 > 14) ? 'ustawy' : 'ustaw'}`;
+  const mine = d.mine || 0;
+  const body = `${plural(total)} w Dzienniku Ustaw${ustawy ? `, w tym ${u}` : ''}.`
+    + (mine ? ` W Twoich tematach: ${mine} (${(d.topics || []).join(', ')}).` : ' W Twoich tematach nic nowego.');
+  return { title: 'Podsumowanie tygodnia', body, url: mine ? '/#/obserwowane' : '/', tag: 'zp-tydzien' };
+}
+
 async function buildNotification() {
   const fallback = {
     title: 'Nowe akty w obserwowanych tematach',
@@ -32,6 +43,7 @@ async function buildNotification() {
     const res = await fetch(`${WORKER}/push/new?id=${await pushId(sub.endpoint)}`);
     if (!res.ok) return fallback;
     const data = await res.json();
+    if (data.weekly) return weeklyNotification(data);
     const acts = data.acts || [];
     const total = Math.max(data.total || 0, acts.length);
     if (total === 1) {
@@ -52,7 +64,7 @@ self.addEventListener('push', event => {
     self.registration.showNotification(n.title, {
       body: n.body.length > 180 ? `${n.body.slice(0, 177)}…` : n.body,
       icon: '/icon-192.png',
-      tag: 'zp-nowe-akty',
+      tag: n.tag || 'zp-nowe-akty',
       renotify: true,
       lang: 'pl',
       data: { url: n.url },

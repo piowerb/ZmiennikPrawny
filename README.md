@@ -32,6 +32,8 @@
   <img src="docs/screenshot-mobile-projects.png" width="23%" alt="ZmiennikPrawny na telefonie – projekty ustaw" />
 </div>
 
+<p align="center"><a href="README.en.md">🇬🇧 English version</a></p>
+
 ---
 
 **ZmiennikPrawny** – polska aplikacja internetowa z kategorii LegalTech, służąca do śledzenia nowych aktów prawnych ogłaszanych w Dzienniku Ustaw Rzeczypospolitej Polskiej. Pokazuje ustawy, rozporządzenia i obwieszczenia w formie przejrzystej listy, razem z datą wejścia w życie, organem wydającym i tematami. Każdy akt można też wyjaśnić prostym językiem dzięki AI, a osobna zakładka pokazuje projekty ustaw, które dopiero przechodzą przez Sejm, Senat i trafiają do Prezydenta. Działa w przeglądarce i jako aplikacja progresywna (PWA) na telefonie. Korzysta z publicznego API Sejmu RP. Projekt jest rozwijany od 2025 roku przez Piotra Werbowego ([@piowerb](https://github.com/piowerb)).
@@ -43,7 +45,7 @@
 | **Kontakt** | [adres e-mail na stronie zmiennikprawny.pl](https://zmiennikprawny.pl/#kontakt) |
 | **Początek prac** | wrzesień 2025 |
 | **Pierwsze publiczne wydanie** | listopad 2025 (Beta) |
-| **Aktualna wersja** | v1.4 (grudzień 2026) |
+| **Aktualna wersja** | v1.5 (grudzień 2026) |
 | **Język interfejsu** | polski |
 | **Platformy** | przeglądarka, Android, iOS (jako PWA) |
 | **Technologie** | React, TypeScript, Tailwind CSS, Vite, Cloudflare Workers AI |
@@ -66,6 +68,7 @@
 - [Projekty ustaw](#projekty-ustaw)
 - [Akty „Wkrótce” z długim vacatio legis](#akty-wkrótce-z-długim-vacatio-legis)
 - [Powiadomienia](#powiadomienia)
+- [Strony aktów, RSS i widżet](#strony-aktów-rss-i-widżet)
 - [Nauka](#nauka)
 - [iPhone i PWA](#iphone-i-pwa)
 - [Licencja i prawa autorskie](#licencja-i-prawa-autorskie)
@@ -110,6 +113,7 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 | październik 2026 | v1.2 | Aktualizacja: zakładki „Wkrótce” i „Obserwowane”, grupowanie po dniach, linki do aktów, klikalne tematy i organy, ikonki tematów, tryb ciemny, data wejścia w życie i organ wydający z ISAP, naprawa wyszukiwarki, pełne PWA, ok. 4× mniej pobieranych danych |
 | listopad 2026 | v1.3 | Wyjaśnienia AI (beta) z odnośnikami do przepisów i przyciskami „Zapytaj ChatGPT / Google AI”, zakładka „Projekty” z projektami ustaw w Sejmie, Senacie i u Prezydenta, własny backend na Cloudflare Workers, domena app.zmiennikprawny.pl, anonimowe statystyki i poprawki dostępności |
 | grudzień 2026 | v1.4 | Powiadomienia push o nowych aktach w obserwowanych tematach, najczęstsze pytania do aktu pod wyjaśnieniem AI, pełna zakładka „Wkrótce” (także akty z długim vacatio legis), skróty kodeksów w wyszukiwarce (KSH, KPC, KC…), dokładniejsze wyjaśnienia AI i wygodniejsza obsługa na telefonie |
+| grudzień 2026 | v1.5 | Publiczne strony aktów dla wyszukiwarek (`/akt/2026/1586`), archiwum według miesięcy i tematów, mapa witryny, kanały RSS, darmowy widżet „Nowe przepisy” dla innych stron, „Dodaj do kalendarza”, gotowe zestawy tematów (np. Przedsiębiorca, Kierowca) i podsumowanie tygodnia w powiadomieniach |
 
 ## Funkcje
 
@@ -117,8 +121,11 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 - **Wyszukiwarka** – szuka w tytule, sygnaturze, organie i tematach; trafione frazy są podświetlone. Rozumie popularne skróty: „ksh” znajdzie „Kodeks spółek handlowych”, podobnie KC, KPC, KK, KPK, KP, KPA, KRO, PIT, CIT, VAT, RODO i inne
 - **Filtry** – Wszystkie / Ustawy / Rozporządzenia / Obwieszczenia, z ikonami w kolorach etykiet z listy; na telefonie w układzie 2×2
 - **Wkrótce w życie** – akty, które zaczną obowiązywać w ciągu 14 dni, z odliczaniem dni – także opublikowane dawno, np. nowelizacja ogłoszona w lutym, a obowiązująca od lutego następnego roku
-- **Obserwowane tematy** – własna lista słów (zapisana w przeglądarce, bez konta) z oznaczeniem nowych aktów od ostatniej wizyty
-- **Powiadomienia** – po włączeniu telefon albo komputer daje znać, gdy w Dzienniku Ustaw pojawi się akt z obserwowanego tematu; kliknięcie otwiera ten akt
+- **Obserwowane tematy** – własna lista słów (zapisana w przeglądarce, bez konta) z oznaczeniem nowych aktów od ostatniej wizyty; gotowe zestawy jednym kliknięciem: Przedsiębiorca, Pracownik, Najemca i właściciel, Kierowca, Rodzic, Pacjent
+- **Powiadomienia** – po włączeniu telefon albo komputer daje znać, gdy w Dzienniku Ustaw pojawi się akt z obserwowanego tematu; kliknięcie otwiera ten akt. Dla chętnych także podsumowanie tygodnia w poniedziałek rano
+- **Dodaj do kalendarza** – plik `.ics` z datą wejścia aktu w życie i przypomnieniem dzień wcześniej (Kalendarz Google, Apple, Outlook)
+- **Strony aktów dla wyszukiwarek** – każdy akt ma publiczną stronę z datami, organem, tematami, aktami zmienionymi i gotowym wyjaśnieniem AI; do tego archiwum miesięcy i strony tematów
+- **RSS i widżet** – kanały RSS według tematu i rodzaju aktu oraz widżet „Nowe przepisy” do wklejenia na stronę kancelarii, biura rachunkowego czy koła naukowego
 - **Klikalne tematy i organy** – jedno kliknięcie pokazuje wszystkie akty z danym tematem albo od danego organu; każdy temat ma swoją ikonkę
 - **Wyjaśnienia AI** – w szczegółach aktu jedno kliknięcie daje streszczenie prostym językiem: czego dotyczy, kogo dotyczy, najważniejsze zmiany i odpowiedzi na najczęstsze pytania, każda z przepisem; daty zawsze z ISAP, nie z AI
 - **Projekty ustaw** – co dopiero nadchodzi: projekty pogrupowane według etapu (podpisane, u Prezydenta, w Senacie, w Sejmie, weto, Trybunał Konstytucyjny), z oznaczeniem wnioskodawcy, trybu pilnego i wdrażania prawa UE
@@ -143,7 +150,8 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 | Backend | Cloudflare Worker: wyjaśnienia AI, projekty ustaw, akty „Wkrótce” i powiadomienia, harmonogram (Cron Trigger) co 15 minut |
 | Powiadomienia | Web Push (VAPID, podpis przez Web Crypto) i service worker, bez zewnętrznych usług |
 | Statystyki | Cloudflare Web Analytics (bez ciasteczek) |
-| Hosting | Vercel (aplikacja), Cloudflare Workers (backend) |
+| Strony aktów | Funkcje serwerowe Vercel (Node.js): HTML generowany na serwerze, dane strukturalne schema.org `Legislation`, mapa witryny, RSS, pliki `.ics`, widżet; pamięć podręczna CDN |
+| Hosting | Vercel (aplikacja i strony aktów), Cloudflare Workers (backend) |
 
 ## Uruchomienie lokalne
 
@@ -197,6 +205,15 @@ src/
 └── styles/                     # Tailwind i motyw
 public/                         # manifest PWA, ikony i sw.js (service worker powiadomień)
 └── nauka/                      # baza pytań egzaminacyjnych (JSON)
+api/                            # funkcje serwerowe Vercel – publiczne strony dla ludzi i wyszukiwarek
+├── _lib.js                     # wspólne: pobieranie z API Sejmu, opis aktu, daty, szablon strony
+├── akt.js                      # /akt/2026/1586 – strona aktu
+├── akty.js                     # /akty, /akty/2026/12, /akty/temat/podatki – listy aktów
+├── sitemap.js                  # /sitemap-akty.xml
+├── rss.js                      # /rss?temat=…&rodzaj=…
+├── ics.js                      # /akt/2026/1586/kalendarz.ics
+├── widzet.js                   # /widzet – widżet do osadzenia (iframe)
+└── dla-stron.js                # /dla-stron – kod widżetu i lista kanałów RSS
 worker/
 └── zp-ai-worker.js             # backend: wyjaśnienia AI, projekty ustaw, akty „Wkrótce” i powiadomienia (Cloudflare Worker)
 docs/                           # zrzuty ekranu do README
@@ -208,7 +225,7 @@ Aplikacja korzysta z publicznego API Sejmu RP w standardzie ELI (European Legisl
 
 - Zapytanie używane w aplikacji: `https://api.sejm.gov.pl/eli/acts/search?publisher=DU&pubDateFrom={data}` – akty z ostatnich 30 dni, razem z datą wejścia w życie, organem wydającym i słowami kluczowymi
 - Akty opublikowane wcześniej, które dopiero wejdą w życie, przygotowuje Worker (`https://ai.zmiennikprawny.pl/upcoming`, opis niżej)
-- Nowe akty trafiają do API Sejmu zwykle następnego dnia roboczego ok. 10–11 (akty z piątku – w poniedziałek), więc aplikacja jest ok. 1 dzień roboczy za [dziennikustaw.gov.pl](https://dziennikustaw.gov.pl/)
+- Strony aktów (`/akt/…`), archiwum i mapa witryny korzystają dodatkowo z listy rocznika: `https://api.sejm.gov.pl/eli/acts/DU/{rok}` i szczegółów aktu: `https://api.sejm.gov.pl/eli/acts/DU/{rok}/{pozycja}` (akty zmienione, podstawa prawna, druki sejmowe)
 - Projekty ustaw: `https://api.sejm.gov.pl/sejm/term{kadencja}/processes` (lista i przebieg prac), a bieżąca kadencja z `https://api.sejm.gov.pl/sejm/term`
 - PDF aktu pochodzi z ISAP, np. `https://isap.sejm.gov.pl/isap.nsf/download.xsp/WDU20260001539/O/D20261539.pdf`
 - Dokumentacja: [api.sejm.gov.pl/eli_pl.html](https://api.sejm.gov.pl/eli_pl.html) i [api.sejm.gov.pl/sejm.html](https://api.sejm.gov.pl/sejm.html)
@@ -293,6 +310,25 @@ Service worker w telefonie ◄────────────────�
 - **Bezpieczeństwo** – Worker wysyła sygnały tylko do prawdziwych usług push przeglądarek (Google, Mozilla, Apple, Microsoft), nie pod dowolny adres.
 - **Darmowy plan** – maks. 45 powiadomień na jeden przebieg harmonogramu; przy większej liczbie odbiorców reszta idzie w kolejnych przebiegach (co 15 minut).
 - **iPhone** – powiadomienia działają od iOS 16.4, po dodaniu aplikacji do ekranu początkowego (patrz niżej).
+- **Podsumowanie tygodnia** – osobny przełącznik (tylko dla chętnych). W poniedziałek po 8:00 Worker liczy akty z poprzedniego tygodnia i wysyła jedno powiadomienie: „34 nowe akty w Dzienniku Ustaw, w tym 5 ustaw. W Twoich tematach: 3”. Koszt: 1 zapytanie do API Sejmu i 2 zapisy w KV na tydzień.
+
+## Strony aktów, RSS i widżet
+
+Aplikacja jest narzędziem (`noindex`), ale każdy akt ma też publiczną stronę, którą Google może zaindeksować. Strony generują funkcje serwerowe w katalogu `api/`, a Vercel trzyma je w pamięci podręcznej (świeże akty 1 godz., starsze 24 godz.).
+
+| Adres | Co pokazuje |
+|---|---|
+| `/akt/2026/1586` | strona aktu: daty, organ, tematy, akty zmienione, prace w Sejmie, linki do PDF i ISAP, gotowe wyjaśnienie AI |
+| `/akt/2026/1586/kalendarz.ics` | wydarzenie w dniu wejścia w życie, z przypomnieniem |
+| `/akty` | nowe akty z ostatnich 30 dni i najczęstsze tematy |
+| `/akty/2026/12` | wszystkie akty ogłoszone w danym miesiącu |
+| `/akty/temat/podatki` | nowe akty na dany temat (90 dni) |
+| `/rss`, `/rss?temat=podatek`, `/rss?rodzaj=ustawa` | kanały RSS |
+| `/widzet?temat=…&liczba=5&motyw=auto` | widżet do osadzenia w `<iframe>` |
+| `/dla-stron` | generator kodu widżetu i lista kanałów RSS |
+| `/sitemap-akty.xml` | mapa witryny (akty z bieżącego i poprzedniego roku, miesiące, tematy) |
+
+Wyjaśnienie AI pojawia się na stronie aktu tylko wtedy, gdy już jest w pamięci Workera (`/summary?…&cached=1`). Wizyty Google nigdy nie zlecają nowych wyjaśnień, więc nie zużywają dziennego limitu ani nie generują kosztów.
 
 ## Nauka
 
