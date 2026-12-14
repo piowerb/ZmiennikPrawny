@@ -6,6 +6,7 @@
   <p>
     <img alt="React 18" src="https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black" />
     <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" />
+    <img alt="JavaScript (Node.js)" src="https://img.shields.io/badge/JavaScript-Node.js-F7DF1E?style=flat-square&logo=javascript&logoColor=black" />
     <img alt="Tailwind CSS v4" src="https://img.shields.io/badge/Tailwind_CSS-v4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white" />
     <img alt="Vite" src="https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite&logoColor=white" />
     <img alt="PWA" src="https://img.shields.io/badge/PWA-gotowe-005130?style=flat-square&logo=pwa&logoColor=white" />
@@ -48,7 +49,7 @@
 | **Aktualna wersja** | v1.5 (grudzień 2026) |
 | **Język interfejsu** | polski |
 | **Platformy** | przeglądarka, Android, iOS (jako PWA) |
-| **Technologie** | React, TypeScript, Tailwind CSS, Vite, Cloudflare Workers AI |
+| **Technologie** | React, TypeScript, Tailwind CSS, Vite, JavaScript (Node.js na Vercel), Cloudflare Workers i Workers AI |
 | **Źródło danych** | API Sejmu RP (ELI i proces legislacyjny) |
 | **Licencja** | wszelkie prawa zastrzeżone |
 | **Dokumenty** | [Regulamin](https://zmiennikprawny.pl/regulamin) · [Polityka prywatności](https://zmiennikprawny.pl/prywatnosc) |
