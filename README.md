@@ -4,11 +4,16 @@
   <p>Nowe ustawy, rozporządzenia i obwieszczenia z Dziennika Ustaw RP w jednym miejscu.</p>
 
   <p>
-    <img alt="React" src="https://img.shields.io/badge/React-24292f?style=flat-square&logo=react&logoColor=61DAFB" />
-    <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-24292f?style=flat-square&logo=typescript&logoColor=3178C6" />
-    <img alt="Node.js" src="https://img.shields.io/badge/Node.js-24292f?style=flat-square&logo=nodedotjs&logoColor=5FA04E" />
-    <img alt="Cloudflare Workers" src="https://img.shields.io/badge/Cloudflare_Workers-24292f?style=flat-square&logo=cloudflare&logoColor=F38020" />
-    <img alt="Vercel" src="https://img.shields.io/badge/Vercel-24292f?style=flat-square&logo=vercel&logoColor=white" />
+    <img alt="React 18" src="https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black" />
+    <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" />
+    <img alt="JavaScript (Node.js)" src="https://img.shields.io/badge/JavaScript-Node.js-F7DF1E?style=flat-square&logo=javascript&logoColor=black" />
+    <img alt="Tailwind CSS v4" src="https://img.shields.io/badge/Tailwind_CSS-v4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white" />
+    <img alt="Vite" src="https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite&logoColor=white" />
+    <img alt="Vercel" src="https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white" />
+    <img alt="Cloudflare Workers AI" src="https://img.shields.io/badge/Cloudflare_Workers_AI-F38020?style=flat-square&logo=cloudflare&logoColor=white" />
+    <br />
+    <img alt="Dane: API Sejmu RP" src="https://img.shields.io/badge/dane-API_Sejmu_RP-005130?style=flat-square" />
+    <img alt="Ostatnia zmiana" src="https://img.shields.io/github/last-commit/piowerb/ZmiennikPrawny?style=flat-square&label=ostatnia%20zmiana" />
   </p>
 
   <p>
