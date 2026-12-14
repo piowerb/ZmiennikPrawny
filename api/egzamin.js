@@ -46,11 +46,11 @@ main .wrap>*+*{margin-top:24px}
 @media (prefers-color-scheme:dark){.seg a[aria-current]{background:#26302b}}
 .dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 @media (min-width:640px){.dgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.dch{display:flex;align-items:center;gap:8px;overflow-wrap:anywhere;hyphens:auto;min-height:52px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);text-decoration:none;color:var(--ink2);font-size:14px;font-weight:500;line-height:1.25}
+.dch{display:flex;align-items:center;gap:8px;min-height:52px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);text-decoration:none;color:var(--ink2);font-size:14px;font-weight:500;line-height:1.25}
 .dch:hover{border-color:var(--green);background:var(--ai-bg)}
 .dch[aria-current]{border-color:var(--green);background:var(--mint);color:var(--green)}
 .dch svg{flex:none;color:var(--green)}
-@media (max-width:359px){.dch svg{display:none}.dch{padding:10px}}
+@media (max-width:359px){.dch svg{display:none}.dch{padding:10px;overflow-wrap:anywhere}}
 .dch small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
 .modes{display:grid;gap:10px}
 @media (min-width:640px){.modes{grid-template-columns:1fr 1fr}}
@@ -142,8 +142,10 @@ function segYears(current) {
   return `<nav class="seg" aria-label="Egzamin"><a href="/egzamin"${current === 'all' ? ' aria-current="page"' : ''}>Wszystkie</a>${years().map(y => `<a href="/egzamin/${y}"${current === y ? ' aria-current="page"' : ''}>${y}</a>`).join('')}</nav>`;
 }
 
-function domainGrid(current, countOf) {
-  return `<div class="dgrid">${Object.entries(DOMAINS).map(([d, m]) => {
+// Pierwszy kafelek „Wszystkie” jak w Nauce – siatka 2×4 jest wtedy pełna
+function domainGrid(current, countOf, all) {
+  const allTile = `<a class="dch" href="${all.href}"${current === 'all' ? ' aria-current="page"' : ''}>${svg('layers', 18)}<span>${esc(all.label)}<small>${all.n} ${plural(all.n, 'pytanie', 'pytania', 'pytań')}</small></span></a>`;
+  return `<div class="dgrid">${allTile}${Object.entries(DOMAINS).map(([d, m]) => {
     const n = countOf(d);
     return n ? `<a class="dch" href="/egzamin/dziedzina/${m.slug}"${current === d ? ' aria-current="page"' : ''}>${svg(DOMAIN_ICON[d], 18)}<span>${esc(m.label)}<small>${n} ${plural(n, 'pytanie', 'pytania', 'pytań')}</small></span></a>` : '';
   }).join('')}</div>`;
@@ -166,7 +168,7 @@ function hubPage(res) {
 <a class="go" href="/egzamin/${ys[0]}/1"><span class="ic">${svg('zap')}</span><span class="tx"><b>Zacznij od pierwszego pytania</b><small>Egzamin ${ys[0]} · pytanie 1 z ${byYear(ys[0]).length}</small></span>${svg('chevron-right')}</a>
 </section>
 <section><p class="sec">Egzamin</p>${segYears('all')}</section>
-<section><p class="sec">Dziedziny prawa</p>${domainGrid(null, d => all.filter(q => q.d === d).length)}</section>
+<section><p class="sec">Dziedziny prawa</p>${domainGrid('all', d => all.filter(q => q.d === d).length, { href: '/egzamin', label: 'Wszystkie', n: all.length })}</section>
 ${modes()}
 ${source('')}`;
   return send(res, 200, page({
@@ -191,7 +193,7 @@ function yearPage(res, y) {
 <a class="go" href="/egzamin/${y}/1"><span class="ic">${svg('zap')}</span><span class="tx"><b>Rozwiązuj po kolei</b><small>Od pytania 1 do ${list.length}</small></span>${svg('chevron-right')}</a>
 </section>
 <section><p class="sec">Egzamin</p>${segYears(y)}</section>
-<section><p class="sec">Dziedziny w tym egzaminie</p>${domainGrid(null, d => list.filter(q => q.d === d).length)}</section>
+<section><p class="sec">Dziedziny w tym egzaminie</p>${domainGrid('all', d => list.filter(q => q.d === d).length, { href: `/egzamin/${y}`, label: 'Wszystkie', n: list.length })}</section>
 <section><p class="sec">Pytania 1–${list.length}</p><ul class="qlist">${list.map(q => qRow(q)).join('')}</ul></section>
 ${modes()}
 ${source(y)}`;
@@ -220,7 +222,7 @@ function domainPage(res, slug) {
 <p class="sub">${n} ${plural(n, 'pytanie', 'pytania', 'pytań')} z ${esc(m.gen)} z egzaminów ${years().slice().reverse().join(', ')}, każde z poprawną odpowiedzią i podstawą prawną.</p>
 <a class="go" href="${questionPath(list[0])}"><span class="ic">${svg('zap')}</span><span class="tx"><b>Zacznij od najnowszego pytania</b><small>Egzamin ${list[0].e} · pytanie ${list[0].n}</small></span>${svg('chevron-right')}</a>
 </section>
-<section><p class="sec">Dziedziny prawa</p>${domainGrid(d, x => all.filter(q => q.d === x).length)}</section>
+<section><p class="sec">Dziedziny prawa</p>${domainGrid(d, x => all.filter(q => q.d === x).length, { href: '/egzamin', label: 'Wszystkie', n: all.length })}</section>
 ${years().map(y => { const l = list.filter(q => q.e === y); return l.length ? `<section><p class="sec">Egzamin ${y} · ${l.length}</p><ul class="qlist">${l.map(q => qRow(q)).join('')}</ul></section>` : ''; }).join('')}
 ${modes()}
 ${source('')}`;
