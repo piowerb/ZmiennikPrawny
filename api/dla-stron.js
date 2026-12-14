@@ -44,9 +44,11 @@ ${topics.slice(0, 8).map(t => `<li><a href="/rss?temat=${encodeURIComponent(t)}"
 </ul>
 <p style="margin-top:12px;font-size:14px;color:var(--muted)">Dowolny temat: dopisz <code>?temat=…</code>, kilka tematów oddziel przecinkiem. Strony tematów: ${topics.slice(0, 4).map(t => `<a href="/akty/temat/${slugify(t)}">${esc(t)}</a>`).join(', ')}.</p>
 
-<div class="box">Widżet i RSS są darmowe. Dane pochodzą z oficjalnego API Sejmu RP, a ZmiennikPrawny nie jest serwisem Sejmu. Pytania: <a href="mailto:kontakt@zmiennikprawny.pl">kontakt@zmiennikprawny.pl</a>.</div>
+<div class="box">Widżet i RSS są darmowe. Dane pochodzą z oficjalnego API Sejmu RP, a ZmiennikPrawny nie jest serwisem Sejmu. Pytania: <span id="mail">kontakt [at] zmiennikprawny.pl</span>.</div>
 
 <script>
+// Adres e-mail składany dopiero w przeglądarce – boty czytające sam kod HTML go nie zobaczą.
+(function(){var m=document.getElementById('mail');if(!m)return;var e=['kontakt',['zmiennikprawny','pl'].join('.')].join('\x40');var a=document.createElement('a');a.href='mai'+'lto:'+e;a.textContent=e;m.replaceWith(a);})();
 (function(){
   var site=${JSON.stringify(SITE)};
   var $=function(id){return document.getElementById(id)};
