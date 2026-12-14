@@ -1,6 +1,6 @@
 // /dla-stron – widżet „Nowe przepisy” i kanały RSS dla kancelarii, biur rachunkowych, kół naukowych i blogów.
 
-import { SITE, esc, fetchRecent, page, send, slugify, topicsOf } from './_lib.js';
+import { CHEV, SITE, esc, fetchRecent, page, send, slugify, topicsOf } from './_lib.js';
 
 export default async function handler(req, res) {
   let topics = [];
@@ -37,10 +37,10 @@ export default async function handler(req, res) {
 <h2>Kanały RSS</h2>
 <p>Do czytnika RSS, Slacka, Teams albo automatyzacji (Zapier, Make, n8n):</p>
 <ul class="list">
-<li><a href="/rss"><span class="t">Wszystkie nowe akty</span><span class="m">${SITE}/rss</span></a></li>
-<li><a href="/rss?rodzaj=ustawa"><span class="t">Tylko ustawy</span><span class="m">${SITE}/rss?rodzaj=ustawa</span></a></li>
-<li><a href="/rss?rodzaj=rozporzadzenie"><span class="t">Tylko rozporządzenia</span><span class="m">${SITE}/rss?rodzaj=rozporzadzenie</span></a></li>
-${topics.slice(0, 8).map(t => `<li><a href="/rss?temat=${encodeURIComponent(t)}"><span class="t">Temat: ${esc(t)}</span><span class="m">${SITE}/rss?temat=${esc(t)}</span></a></li>`).join('')}
+<li><a href="/rss"><span class="c"><span class="t">Wszystkie nowe akty</span><span class="m url">${SITE}/rss</span></span>${CHEV}</a></li>
+<li><a href="/rss?rodzaj=ustawa"><span class="c"><span class="t">Tylko ustawy</span><span class="m url">${SITE}/rss?rodzaj=ustawa</span></span>${CHEV}</a></li>
+<li><a href="/rss?rodzaj=rozporzadzenie"><span class="c"><span class="t">Tylko rozporządzenia</span><span class="m url">${SITE}/rss?rodzaj=rozporzadzenie</span></span>${CHEV}</a></li>
+${topics.slice(0, 8).map(t => `<li><a href="/rss?temat=${encodeURIComponent(t)}"><span class="c"><span class="t">Temat: ${esc(t)}</span><span class="m url">${SITE}/rss?temat=${esc(t)}</span></span>${CHEV}</a></li>`).join('')}
 </ul>
 <p style="margin-top:12px;font-size:14px;color:var(--muted)">Dowolny temat: dopisz <code>?temat=…</code>, kilka tematów oddziel przecinkiem. Strony tematów: ${topics.slice(0, 4).map(t => `<a href="/akty/temat/${slugify(t)}">${esc(t)}</a>`).join(', ')}.</p>
 

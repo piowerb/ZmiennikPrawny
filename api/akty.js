@@ -67,11 +67,11 @@ async function latestPage(res) {
   const body = `
 <h1>Nowe akty prawne z Dziennika Ustaw</h1>
 <p class="lead">W ciągu ostatnich 30 dni w Dzienniku Ustaw ogłoszono ${acts.length} ${plural(acts.length, 'akt', 'akty', 'aktów')}, w tym ${ustawy} ${plural(ustawy, 'ustawę', 'ustawy', 'ustaw')}. ${upcoming} z nich dopiero ${plural(upcoming, 'wejdzie', 'wejdą', 'wejdzie')} w życie. Lista aktualizuje się sama, na podstawie API Sejmu RP.</p>
-${topics.length ? `<h2>Najczęstsze tematy</h2><div class="tags">${topics.map(([t, n]) => `<a class="tag" href="/akty/temat/${slugify(t)}">${esc(t)} (${n})</a>`).join('')}</div>` : ''}
-<h2>Archiwum według miesięcy</h2>
-${monthLinks(Number(today.slice(0, 4)), null, today)}
+${topics.length ? `<h2>Najczęstsze tematy</h2><div class="tags">${topics.slice(0, 8).map(([t, n]) => `<a class="tag" href="/akty/temat/${slugify(t)}">${esc(t)} (${n})</a>`).join('')}</div>` : ''}
 ${groupByDay(acts, today)}
-<div class="box">Wolisz dostawać to na telefon? W <a href="${SITE}/">aplikacji</a> dodasz tematy i włączysz powiadomienia. Możesz też dodać <a href="/rss">kanał RSS</a> albo <a href="/dla-stron">widżet na swoją stronę</a>. Co dopiero nadchodzi: <a href="/projekty">projekty ustaw</a>.</div>`;
+<div class="box">Wolisz dostawać to na telefon? W <a href="${SITE}/">aplikacji</a> dodasz tematy i włączysz powiadomienia. Możesz też dodać <a href="/rss">kanał RSS</a> albo <a href="/dla-stron">widżet na swoją stronę</a>. Co dopiero nadchodzi: <a href="/projekty">projekty ustaw</a>.</div>
+<h2>Archiwum według miesięcy</h2>
+${monthLinks(Number(today.slice(0, 4)), null, today)}`;
 
   return send(res, 200, page({
     title: 'Nowe akty prawne z Dziennika Ustaw – ostatnie 30 dni | ZmiennikPrawny',
@@ -100,10 +100,11 @@ async function monthPage(res, year, month) {
   const body = `
 <h1>Dziennik Ustaw – ${esc(label)}</h1>
 <p class="lead">${acts.length
-    ? `W ${MONTHS_GEN[month - 1].replace(/a$/, 'u').replace(/^lutego$/, 'lutym')} ${year} r. ogłoszono ${acts.length} ${plural(acts.length, 'akt', 'akty', 'aktów')}: ${ustawy} ${plural(ustawy, 'ustawę', 'ustawy', 'ustaw')}, ${rozp} ${plural(rozp, 'rozporządzenie', 'rozporządzenia', 'rozporządzeń')} i ${acts.length - ustawy - rozp} innych.`
+    ? `W ${MONTHS_GEN[month - 1].replace(/a$/, 'u').replace(/^lutego$/, 'lutym')} ${year} r. ogłoszono ${acts.length} ${plural(acts.length, 'akt', 'akty', 'aktów')}: ${ustawy} ${plural(ustawy, 'ustawę', 'ustawy', 'ustaw')}, ${rozp} ${plural(rozp, 'rozporządzenie', 'rozporządzenia', 'rozporządzeń')}${acts.length - ustawy - rozp ? ` i ${acts.length - ustawy - rozp} ${plural(acts.length - ustawy - rozp, 'inny', 'inne', 'innych')}` : ''}.`
     : 'W tym miesiącu nie ogłoszono jeszcze żadnego aktu.'} Kliknij akt, żeby zobaczyć daty, tematy i tekst.</p>
-${monthLinks(year, month, today)}
-${groupByDay(acts, today)}`;
+${groupByDay(acts, today)}
+<h2>Inne miesiące</h2>
+${monthLinks(year, month, today)}`;
 
   return send(res, 200, page({
     title: `Dziennik Ustaw ${label} – wszystkie akty | ZmiennikPrawny`,

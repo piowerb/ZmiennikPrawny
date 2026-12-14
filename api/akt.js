@@ -119,7 +119,7 @@ export function render(a, { today = todayPl(), ageDays = 9999, upcoming = false,
     },
   ];
 
-  const relNew = published ? (ageDays === 0 ? 'dziś' : ageDays === 1 ? 'wczoraj' : `${ageDays} dni temu`) : '';
+  const relNew = published && ageDays <= 60 ? (ageDays === 0 ? 'dziś' : ageDays === 1 ? 'wczoraj' : `${ageDays} dni temu`) : '';
   const effRel = a.entryIntoForce ? (a.entryIntoForce >= today ? eff.replace(/^wchodzi w życie /, '') : 'obowiązuje') : '';
   const sub = items => items.length ? `<ul class="list">${items.join('')}</ul>` : '';
   const refRow = (r, label) => {

@@ -127,7 +127,7 @@ ${eliM ? `<a class="btn" href="${sejmUrl(p)}" rel="noopener">${icon('ext')} Prze
 </div>
 </div>
 
-<p class="note-s">Projekt ustawy nie jest jeszcze prawem – obowiązuje dopiero ustawa ogłoszona w Dzienniku Ustaw. <a href="/projekty">Wszystkie projekty ustaw</a> · <a href="/akty">Nowe akty</a></p>`;
+<p class="note-s">${eliM ? 'Ustawa jest już ogłoszona – wiążący jest jej tekst w Dzienniku Ustaw, a nie treść projektu.' : 'Projekt ustawy nie jest jeszcze prawem – obowiązuje dopiero ustawa ogłoszona w Dzienniku Ustaw.'} <a href="/projekty">Wszystkie projekty ustaw</a> · <a href="/akty">Nowe akty</a></p>`;
 
   const description = clip(`Etap: ${stage.label.toLowerCase()}${p.lastDate ? ` (${dateOnly(p.lastDate)} r.)` : ''}. ${p.title}, ${sig}. ${firstSentence(p.description, 120)}`.replace(/\s+/g, ' ').trim(), 158);
   return page({

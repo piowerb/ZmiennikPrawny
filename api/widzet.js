@@ -40,7 +40,7 @@ a.i:hover .t{color:var(--green);text-decoration:underline}
 .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600}
 .m{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
 .f{display:flex;justify-content:space-between;gap:8px;padding:9px 14px;font-size:12px;color:var(--muted)}
-.f a{color:var(--green);font-weight:600;text-decoration:none}
+.f{align-items:center}.f a{color:var(--green);font-weight:600;text-decoration:none;padding:8px 0;margin:-8px 0}
 .e{padding:16px 14px;color:var(--muted)}
 </style></head><body>
 <div class="w">
