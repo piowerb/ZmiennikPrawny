@@ -4,7 +4,7 @@
 // Strona projektu działa zawsze – także gdy ustawa została już ogłoszona (wtedy prowadzi do aktu)
 // albo prace się zakończyły – żeby raz zaindeksowany adres nie kończył się błędem.
 
-import { LANDING, SITE, clip, esc, fmtDate, icon, notFound, page, plural, send, serverError } from './_lib.js';
+import { CHEV, LANDING, SITE, clip, daysBetween, esc, fmtDate, fmtNum, icon, notFound, page, plural, send, serverError, todayPl } from './_lib.js';
 import {
   PHASES, PHASE_ORDER, appProjectUrl, fetchProcess, fetchProjectList, firstSentence, projectPath, sejmUrl,
 } from './_projekty.js';
@@ -18,19 +18,20 @@ export default async function handler(req, res) {
   }
 }
 
-const crumbs = items => `<nav class="crumbs" aria-label="Okruszki">${items.map(([name, href]) =>
-  href ? `<a href="${href}">${esc(name)}</a>` : `<span>${esc(name)}</span>`).join(' <span aria-hidden="true">›</span> ')}</nav>`;
 const breadcrumbLd = items => ({
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
   itemListElement: items.map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })),
 });
 const dateOnly = d => (d ? fmtDate(String(d).slice(0, 10)) : '');
+const num = d => (d ? fmtNum(d) : '');
+
+const PILL = { signed: 'n', president: 'u', senate: 'o', sejm: 'r', veto: 'x', tribunal: 'x' };
+const badges = p => `<span class="pills"><span class="pill ${PILL[p.phase] || ''}">${esc(PHASES[p.phase]?.chip || '')}</span>${p.urgent ? '<span class="pill x">Pilny</span>' : ''}${p.eu ? '<span class="pill b">Prawo UE</span>' : ''}${p.author ? `<span class="pill plain">${esc(p.author)}</span>` : ''}</span>`;
 
 function projectItem(p) {
-  const meta = [`Druk nr ${p.number}`, p.author, p.lastStage ? `${p.lastStage}${p.lastDate ? `, ${dateOnly(p.lastDate)} r.` : ''}` : null].filter(Boolean).join(' · ');
   const about = firstSentence(p.description);
-  return `<li><a href="${projectPath(p)}"><span class="t">${esc(p.title)}</span>${about ? `<span class="m" style="color:var(--ink)">${esc(about)}</span>` : ''}<span class="m">${esc(meta)}</span></a></li>`;
+  return `<li><a href="${projectPath(p)}"><span class="c">${badges(p)}<span class="t">${esc(p.title)}</span>${about ? `<span class="d">${esc(about.charAt(0).toUpperCase() + about.slice(1))}</span>` : ''}<span class="m"><b>Druk nr ${esc(p.number)}</b>${p.lastStage ? `<i></i>${esc(p.lastStage)}${p.lastDate ? `, ${num(p.lastDate)}` : ''}` : ''}</span></span>${CHEV}</a></li>`;
 }
 
 async function listPage(res) {
@@ -39,23 +40,43 @@ async function listPage(res) {
   const count = ph => projects.filter(p => p.phase === ph).length;
 
   const body = `
-${crumbs([['ZmiennikPrawny', `${LANDING}/`], ['Nowe akty', '/akty'], ['Projekty ustaw', null]])}
 <h1>Projekty ustaw – na jakim są etapie</h1>
-<p class="lead">Projekty ustaw, nad którymi w ostatnich 120 dniach trwały prace w Sejmie, Senacie albo u Prezydenta: ${projects.length} ${plural(projects.length, 'projekt', 'projekty', 'projektów')}, w tym ${count('president')} u Prezydenta i ${count('senate')} w Senacie. Dane: API Sejmu RP${updated ? `, aktualizacja ${esc(dateOnly(updated))} r.` : '.'}</p>
-<div class="tags" style="margin-top:16px">${groups.map(([ph, l]) => `<a class="tag" href="#${ph}">${esc(PHASES[ph].label)} (${l.length})</a>`).join('')}</div>
-${groups.map(([ph, list]) => `
-<h2 id="${ph}" style="scroll-margin-top:16px">${esc(PHASES[ph].label)} · ${list.length}</h2>
-<p style="font-size:14px;color:var(--muted);margin-bottom:6px">${esc(PHASES[ph].hint)}</p>
-<ul class="list">${list.map(projectItem).join('')}</ul>`).join('')}
-<div class="box">Projekty z powiadomieniami i wyszukiwarką znajdziesz w <a href="${SITE}/#/projekty">aplikacji ZmiennikPrawny</a>, w zakładce „Projekty”. Gdy ustawa zostanie ogłoszona, pojawi się na liście <a href="/akty">nowych aktów</a>.</div>`;
+<p class="lead">Projekty ustaw, nad którymi trwają prace (ruch w ostatnich 120 dniach): ${projects.length} ${plural(projects.length, 'projekt', 'projekty', 'projektów')}, w tym ${count('president')} u Prezydenta i ${count('senate')} w Senacie. Dane: API Sejmu RP${updated ? `, aktualizacja ${esc(dateOnly(updated))} r.` : '.'}</p>
+<div class="months">${groups.map(([ph, l]) => `<a href="#${ph}">${esc(PHASES[ph].chip)} · ${l.length}</a>`).join('')}</div>
+${groups.map(([ph, list]) => `<p class="day" id="${ph}">${esc(PHASES[ph].label)}<span>· ${list.length}</span><small>${esc(PHASES[ph].hint)}</small></p><ul class="list">${list.map(projectItem).join('')}</ul>`).join('')}
+<div class="box">Projekty z wyszukiwarką i filtrami znajdziesz w <a href="${SITE}/#/projekty">aplikacji ZmiennikPrawny</a>, w zakładce „Projekty”. Gdy ustawa zostanie ogłoszona, pojawi się na liście <a href="/akty">nowych aktów</a>.</div>`;
 
   return send(res, 200, page({
     title: 'Projekty ustaw – na jakim są etapie (Sejm, Senat, Prezydent) | ZmiennikPrawny',
     description: `${projects.length} projektów ustaw w toku: które czekają na podpis Prezydenta, które są w Senacie, a które w Sejmie. Opis, etap i przebieg prac. Dane z API Sejmu RP.`,
     path: '/projekty',
     body,
+    back: { href: '/akty', label: 'Nowe akty' },
     jsonLd: [breadcrumbLd([['ZmiennikPrawny', `${LANDING}/`], ['Projekty ustaw', `${SITE}/projekty`]])],
   }), 'text/html', 3600);
+}
+
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'];
+const addDays = (iso, n) => new Date(Date.parse(`${String(iso).slice(0, 10)}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+
+/** Orientacyjny termin na kolejny krok (z dat w przebiegu prac). */
+function deadlineNote(p, today) {
+  if (p.eli || p.closed) return '';
+  const last = test => [...p.stages].reverse().find(test);
+  if (p.phase === 'president') {
+    const s = last(x => x.type === 'ToPresident' && x.date);
+    if (!s) return '';
+    const d = addDays(s.date, 21);
+    const left = daysBetween(today, d);
+    return left >= 0 ? `Termin na decyzję: ${num(d)} (zostało ${left} ${left === 1 ? 'dzień' : 'dni'})` : `Termin 21 dni minął ${num(d)}`;
+  }
+  if (p.phase === 'senate') {
+    const s = last(x => /uchwalono/i.test(x.decision || '') && x.date);
+    if (!s) return '';
+    const d = addDays(s.date, 30);
+    return daysBetween(today, d) >= 0 ? `Stanowisko Senatu orientacyjnie do ${num(d)}` : '';
+  }
+  return '';
 }
 
 async function projectPage(res, termRaw, numberRaw) {
@@ -65,60 +86,57 @@ async function projectPage(res, termRaw, numberRaw) {
 
   const p = await fetchProcess(term, number);
   if (!p) return notFound(res, `Nie ma projektu ustawy – druk nr ${number}, ${term}. kadencja`);
+  return send(res, 200, renderProject(p), 'text/html', !p.eli && !p.closed ? 3600 : 86400);
+}
 
+export function renderProject(p, today = todayPl()) {
   const ph = PHASES[p.phase];
   const eliM = p.eli && p.eli.match(/^DU\/(\d{4})\/(\d+)$/);
-  const status = eliM ? { label: 'Ustawa ogłoszona', cls: 'n', hint: `Ustawa została ogłoszona w Dzienniku Ustaw jako Dz.U. ${eliM[1]} poz. ${eliM[2]}.` }
-    : p.closed ? { label: 'Prace zakończone', cls: 'i', hint: `Prace nad projektem zakończyły się${p.closureDate ? ` ${dateOnly(p.closureDate)} r.` : ''} bez uchwalenia ustawy (np. odrzucenie, wycofanie albo koniec kadencji).` }
-      : { label: ph.label, cls: ph.cls, hint: ph.hint };
-
+  const stage = eliM ? { chip: 'Ogłoszona', label: 'Ustawa ogłoszona', hint: `Dz.U. ${eliM[1]} poz. ${eliM[2]}`, cls: 'n' }
+    : p.closed ? { chip: 'Zakończony', label: 'Prace zakończone', hint: `Bez uchwalenia ustawy${p.closureDate ? `, ${dateOnly(p.closureDate)}` : ''}`, cls: '' }
+      : { chip: ph.chip, label: ph.label, hint: ph.hint, cls: PILL[p.phase] || '' };
+  const note = deadlineNote(p, today);
   const sig = `druk nr ${p.number}`;
-  const lead = [
-    `${p.author ? `${p.author} projekt ustawy` : 'Projekt ustawy'}, ${sig} (${p.term}. kadencja Sejmu).`,
-    p.lastStage ? `Ostatni etap: ${p.lastStage.charAt(0).toLowerCase()}${p.lastStage.slice(1)}${p.lastDate ? ` (${dateOnly(p.lastDate)} r.)` : ''}.` : '',
-  ].filter(Boolean).join(' ');
-
-  const stages = p.stages.length ? `<h2>Przebieg prac</h2><ol class="list" style="list-style:none">${p.stages.map(s =>
-    `<li><span style="display:block;padding:11px 2px"><span class="t">${esc(s.name)}</span><span class="m">${[s.date ? `${dateOnly(s.date)} r.` : null, s.decision].filter(Boolean).map(esc).join(' · ')}</span></span></li>`).join('')}</ol>` : '';
-
-  const description = clip(`Etap: ${status.label.toLowerCase()}${p.lastDate ? ` (${dateOnly(p.lastDate)} r.)` : ''}. ${p.title}, ${sig}. ${firstSentence(p.description, 120)}`.replace(/\s+/g, ' ').trim(), 158);
-  const title = `${clip(p.title, 82)} – ${sig}, etap prac`;
+  const desc = p.description ? p.description.charAt(0).toUpperCase() + p.description.slice(1) : null;
+  const stages = [...p.stages].reverse(); // jak w aplikacji: najnowszy etap na górze
+  const fact = (label, value, small = '') => `<div class="fact"><dt>${label}</dt><dd>${value}${small ? `<small>${small}</small>` : ''}</dd></div>`;
 
   const body = `
-${crumbs([['ZmiennikPrawny', `${LANDING}/`], ['Projekty ustaw', '/projekty'], [`Druk nr ${p.number}`, null]])}
-<div class="pills"><span class="pill ${status.cls}">${esc(status.label)}</span>${p.author ? `<span class="pill">${esc(p.author)}</span>` : ''}${p.urgent ? '<span class="pill u">Projekt pilny</span>' : ''}${p.eu ? '<span class="pill r">Wdraża prawo UE</span>' : ''}</div>
+<div class="pills"><span class="pill ${stage.cls}">${esc(stage.chip)}</span>${p.urgent ? '<span class="pill x">Pilny</span>' : ''}${p.eu ? '<span class="pill b">Prawo UE</span>' : ''}${p.author ? `<span class="pill plain">${esc(p.author)}</span>` : ''}</div>
 <h1>${esc(p.title)}</h1>
-<p class="lead">${esc(lead)}</p>
-
-<div class="box" style="margin-top:20px"><b>${esc(status.label)}.</b> ${esc(status.hint)}${eliM ? ` <a href="/akt/${eliM[1]}/${eliM[2]}">Zobacz stronę aktu, datę wejścia w życie i tekst</a>.` : ''}</div>
 
 <dl class="facts">
-<div class="fact"><dt>Numer druku</dt><dd>${esc(p.number)}</dd></div>
-<div class="fact"><dt>Kadencja Sejmu</dt><dd>${p.term}.</dd></div>
-${p.started ? `<div class="fact"><dt>Początek prac</dt><dd>${dateOnly(p.started)} r.</dd></div>` : ''}
-${p.lastDate ? `<div class="fact"><dt>Ostatnia zmiana</dt><dd>${dateOnly(p.lastDate)} r.</dd></div>` : ''}
+${fact('Etap', esc(stage.label), esc([stage.hint, note].filter(Boolean).join(' · ')))}
+${fact('Ostatnia zmiana', esc(p.lastStage || '—'), p.lastDate ? num(p.lastDate) : '')}
+${fact('Druk sejmowy', `nr ${esc(p.number)}`, `${ROMAN[p.term] || p.term} kadencja Sejmu`)}
+${fact('Wpłynął do Sejmu', p.started ? num(p.started) : '—', p.author ? `Projekt ${esc(p.author.toLowerCase())}` : '')}
 </dl>
 
-${p.description ? `<h2>Czego dotyczy projekt</h2><div class="ai"><p>${esc(p.description).replace(/\n+/g, '</p><p>')}</p><p class="note">Opis przygotowany przez Kancelarię Sejmu.</p></div>` : ''}
+${eliM ? `<div class="box"><b>Ustawa została ogłoszona</b> w Dzienniku Ustaw jako Dz.U. ${eliM[1]} poz. ${eliM[2]}. <a href="/akt/${eliM[1]}/${eliM[2]}">Zobacz datę wejścia w życie i tekst</a>.</div>` : ''}
 
-${stages}
+${desc ? `<div><h2>O czym jest projekt</h2><p class="lead">${esc(desc)}</p><p class="note-s" style="margin-top:6px">Opis: Kancelaria Sejmu. Treść projektu może się jeszcze zmienić w trakcie prac.</p></div>` : ''}
+
+${stages.length ? `<div><h2>Przebieg prac</h2><ol class="tl">${stages.map((s, i) => `<li${i === 0 ? ' class="first"' : ''}><span class="w">${esc(s.name)}</span><span class="when">${s.date ? num(s.date) : 'bez daty'}${s.decision ? ` · ${esc(s.decision)}` : ''}</span></li>`).join('')}</ol></div>` : ''}
 
 <div class="btns">
 ${eliM ? `<a class="btn primary" href="/akt/${eliM[1]}/${eliM[2]}">${icon('pdf')} Ogłoszona ustawa</a>` : `<a class="btn primary" href="${sejmUrl(p)}" rel="noopener">${icon('ext')} Przebieg prac na sejm.gov.pl</a>`}
-<a class="btn" href="${appProjectUrl(p)}">${icon('app')} Otwórz w aplikacji</a>
+<div class="row">
+${p.rcl ? `<a class="btn" href="${esc(p.rcl)}" rel="noopener">${icon('ext')} Projekt w RCL (prace rządu)</a>` : ''}
 ${eliM ? `<a class="btn" href="${sejmUrl(p)}" rel="noopener">${icon('ext')} Przebieg prac na sejm.gov.pl</a>` : ''}
-${p.rcl ? `<a class="btn" href="${esc(p.rcl)}" rel="noopener">${icon('ext')} Prace rządu (RCL)</a>` : ''}
+<a class="btn" href="${appProjectUrl(p)}">${icon('app')} Otwórz w aplikacji</a>
+</div>
 </div>
 
-<div class="box">Projekt ustawy nie jest jeszcze prawem – zaczyna obowiązywać dopiero ustawa ogłoszona w Dzienniku Ustaw. Wszystkie projekty w toku: <a href="/projekty">projekty ustaw</a>. Nowe akty: <a href="/akty">nowe akty z Dziennika Ustaw</a>.</div>`;
+<p class="note-s">Projekt ustawy nie jest jeszcze prawem – obowiązuje dopiero ustawa ogłoszona w Dzienniku Ustaw. <a href="/projekty">Wszystkie projekty ustaw</a> · <a href="/akty">Nowe akty</a></p>`;
 
-  const fresh = !eliM && !p.closed;
-  return send(res, 200, page({
-    title,
+  const description = clip(`Etap: ${stage.label.toLowerCase()}${p.lastDate ? ` (${dateOnly(p.lastDate)} r.)` : ''}. ${p.title}, ${sig}. ${firstSentence(p.description, 120)}`.replace(/\s+/g, ' ').trim(), 158);
+  return page({
+    title: `${clip(p.title, 82)} – ${sig}, etap prac`,
     description,
     path: projectPath(p),
     body,
     ogType: 'article',
+    back: { href: '/projekty', label: 'Projekty' },
     jsonLd: [breadcrumbLd([['ZmiennikPrawny', `${LANDING}/`], ['Projekty ustaw', `${SITE}/projekty`], [`Druk nr ${p.number}`, `${SITE}${projectPath(p)}`]])],
-  }), 'text/html', fresh ? 3600 : 86400);
+  });
 }

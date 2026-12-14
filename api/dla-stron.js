@@ -16,7 +16,6 @@ export default async function handler(req, res) {
 <p><a href="${SITE}/akty">Nowe akty prawne – ZmiennikPrawny</a></p>`;
 
   const body = `
-<nav class="crumbs" aria-label="Okruszki"><a href="/akty">Nowe akty</a> <span aria-hidden="true">›</span> <span>Widżet i RSS</span></nav>
 <h1>Nowe przepisy na Twojej stronie</h1>
 <p class="lead">Darmowy widżet z najnowszymi aktami z Dziennika Ustaw – dla kancelarii, biur rachunkowych, kół naukowych i blogów. Wklejasz kod raz, a lista aktualizuje się sama. Bez ciasteczek i śledzenia odwiedzających.</p>
 
@@ -73,6 +72,7 @@ ${topics.slice(0, 8).map(t => `<li><a href="/rss?temat=${encodeURIComponent(t)}"
     title: 'Widżet „Nowe przepisy” i kanały RSS z Dziennika Ustaw | ZmiennikPrawny',
     description: 'Darmowy widżet z najnowszymi aktami prawnymi na stronę kancelarii, biura rachunkowego lub bloga oraz kanały RSS według tematów. Dane z API Sejmu RP, bez ciasteczek.',
     path: '/dla-stron',
+    back: { href: '/akty', label: 'Nowe akty' },
     body,
   }), 'text/html', 21600);
 }

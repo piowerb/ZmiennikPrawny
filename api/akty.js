@@ -30,7 +30,7 @@ function groupByDay(acts, today) {
     days.get(d).push(a);
   }
   return [...days].map(([d, list]) =>
-    `<p class="day">${d ? esc(dayLabel(d)) : 'Bez daty'} · ${list.length} ${plural(list.length, 'akt', 'akty', 'aktów')}</p><ul class="list">${list.map(a => actItem(a, today)).join('')}</ul>`).join('');
+    `<p class="day">${d ? esc(dayLabel(d)) : 'Bez daty'}<span>· ${list.length}</span></p><ul class="list">${list.map(a => actItem(a, today)).join('')}</ul>`).join('');
 }
 
 function monthLinks(year, current, today) {
@@ -65,13 +65,11 @@ async function latestPage(res) {
   const upcoming = acts.filter(a => a.entryIntoForce && a.entryIntoForce >= today).length;
 
   const body = `
-<nav class="crumbs" aria-label="Okruszki"><a href="${LANDING}/">ZmiennikPrawny</a> <span aria-hidden="true">›</span> <span>Nowe akty</span></nav>
 <h1>Nowe akty prawne z Dziennika Ustaw</h1>
 <p class="lead">W ciągu ostatnich 30 dni w Dzienniku Ustaw ogłoszono ${acts.length} ${plural(acts.length, 'akt', 'akty', 'aktów')}, w tym ${ustawy} ${plural(ustawy, 'ustawę', 'ustawy', 'ustaw')}. ${upcoming} z nich dopiero ${plural(upcoming, 'wejdzie', 'wejdą', 'wejdzie')} w życie. Lista aktualizuje się sama, na podstawie API Sejmu RP.</p>
 ${topics.length ? `<h2>Najczęstsze tematy</h2><div class="tags">${topics.map(([t, n]) => `<a class="tag" href="/akty/temat/${slugify(t)}">${esc(t)} (${n})</a>`).join('')}</div>` : ''}
 <h2>Archiwum według miesięcy</h2>
 ${monthLinks(Number(today.slice(0, 4)), null, today)}
-<h2>Ostatnie 30 dni</h2>
 ${groupByDay(acts, today)}
 <div class="box">Wolisz dostawać to na telefon? W <a href="${SITE}/">aplikacji</a> dodasz tematy i włączysz powiadomienia. Możesz też dodać <a href="/rss">kanał RSS</a> albo <a href="/dla-stron">widżet na swoją stronę</a>. Co dopiero nadchodzi: <a href="/projekty">projekty ustaw</a>.</div>`;
 
@@ -100,7 +98,6 @@ async function monthPage(res, year, month) {
   const rozp = acts.filter(a => (a.type || '').toLowerCase() === 'rozporządzenie').length;
 
   const body = `
-<nav class="crumbs" aria-label="Okruszki"><a href="${LANDING}/">ZmiennikPrawny</a> <span aria-hidden="true">›</span> <a href="/akty">Nowe akty</a> <span aria-hidden="true">›</span> <span>${esc(capital(label))}</span></nav>
 <h1>Dziennik Ustaw – ${esc(label)}</h1>
 <p class="lead">${acts.length
     ? `W ${MONTHS_GEN[month - 1].replace(/a$/, 'u').replace(/^lutego$/, 'lutym')} ${year} r. ogłoszono ${acts.length} ${plural(acts.length, 'akt', 'akty', 'aktów')}: ${ustawy} ${plural(ustawy, 'ustawę', 'ustawy', 'ustaw')}, ${rozp} ${plural(rozp, 'rozporządzenie', 'rozporządzenia', 'rozporządzeń')} i ${acts.length - ustawy - rozp} innych.`
@@ -112,6 +109,7 @@ ${groupByDay(acts, today)}`;
     title: `Dziennik Ustaw ${label} – wszystkie akty | ZmiennikPrawny`,
     description: `Wszystkie akty ogłoszone w Dzienniku Ustaw w okresie: ${label} (${acts.length}). Ustawy, rozporządzenia i obwieszczenia z datami ogłoszenia i linkami do tekstu.`,
     path: `/akty/${year}/${mm}`,
+    back: { href: '/akty', label: 'Nowe akty' },
     body,
     robots: acts.length ? 'index, follow' : 'noindex, follow',
     jsonLd: [breadcrumbs([['ZmiennikPrawny', `${LANDING}/`], ['Nowe akty', `${SITE}/akty`], [capital(label), `${SITE}/akty/${year}/${mm}`]])],
@@ -129,13 +127,12 @@ async function topicPage(res, slug) {
   const related = popularTopics(acts, 10).filter(([t]) => slugify(t) !== slug);
 
   const body = `
-<nav class="crumbs" aria-label="Okruszki"><a href="${LANDING}/">ZmiennikPrawny</a> <span aria-hidden="true">›</span> <a href="/akty">Nowe akty</a> <span aria-hidden="true">›</span> <span>${esc(name)}</span></nav>
 <h1>Nowe przepisy: ${esc(name)}</h1>
 <p class="lead">${acts.length
     ? `W ostatnich 90 dniach w Dzienniku Ustaw ${plural(acts.length, 'ukazał się', 'ukazały się', 'ukazało się')} ${acts.length} ${plural(acts.length, 'akt', 'akty', 'aktów')} na temat „${esc(name)}”${upcoming.length ? `, z czego ${upcoming.length} dopiero ${plural(upcoming.length, 'wejdzie', 'wejdą', 'wejdzie')} w życie` : ''}.`
     : `W ostatnich 90 dniach nie było nowych aktów na temat „${esc(name)}”.`} Temat pochodzi ze słów kluczowych nadanych aktom w ISAP.</p>
-${upcoming.length ? `<h2>Wkrótce wchodzi w życie</h2><ul class="list">${upcoming.sort((x, y) => x.entryIntoForce.localeCompare(y.entryIntoForce)).map(a => actItem(a, today)).join('')}</ul>` : ''}
-${acts.length ? `<h2>Wszystkie z ostatnich 90 dni</h2><ul class="list">${acts.map(a => actItem(a, today)).join('')}</ul>` : ''}
+${upcoming.length ? `<p class="day">Wkrótce wchodzi w życie<span>· ${upcoming.length}</span></p><ul class="list">${upcoming.sort((x, y) => x.entryIntoForce.localeCompare(y.entryIntoForce)).map(a => actItem(a, today)).join('')}</ul>` : ''}
+${acts.length ? `<p class="day">Ostatnie 90 dni<span>· ${acts.length}</span></p><ul class="list">${acts.map(a => actItem(a, today)).join('')}</ul>` : ''}
 ${related.length ? `<h2>Powiązane tematy</h2><div class="tags">${related.map(([t]) => `<a class="tag" href="/akty/temat/${slugify(t)}">${esc(t)}</a>`).join('')}</div>` : ''}
 <div class="box">Nowe akty na ten temat możesz dostawać w powiadomieniach: w <a href="${SITE}/">aplikacji</a> dodaj temat w zakładce „Obserwowane”. Jest też <a href="/rss?temat=${encodeURIComponent(name)}">kanał RSS dla tego tematu</a>.</div>`;
 
@@ -143,6 +140,7 @@ ${related.length ? `<h2>Powiązane tematy</h2><div class="tags">${related.map(([
     title: `Nowe przepisy: ${name} – Dziennik Ustaw | ZmiennikPrawny`,
     description: `Nowe ustawy i rozporządzenia na temat „${name}” z ostatnich 90 dni (${acts.length}). Daty wejścia w życie, organy i tekst aktów z Dziennika Ustaw.`,
     path: `/akty/temat/${slug}`,
+    back: { href: '/akty', label: 'Nowe akty' },
     body,
     robots: acts.length ? 'index, follow' : 'noindex, follow',
     jsonLd: [breadcrumbs([['ZmiennikPrawny', `${LANDING}/`], ['Nowe akty', `${SITE}/akty`], [name, `${SITE}/akty/temat/${slug}`]])],

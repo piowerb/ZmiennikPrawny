@@ -3,8 +3,8 @@
 // akty zmienione i przyciski do PDF, ISAP, aplikacji i kalendarza.
 
 import {
-  SITE, LANDING, MONTHS, actPath, actUrl, appUrl, category, clip, daysBetween, effectiveText, esc, fetchAct,
-  fetchCachedSummary, fmtDate, icon, isapUrl, issuingBody, notFound, page, pdfUrl, send, serverError, shortTitle,
+  CHEV, SITE, LANDING, MONTHS, actPath, actUrl, appUrl, category, clip, daysBetween, effectiveText, esc, fetchAct,
+  fetchCachedSummary, fmtDate, fmtNum, icon, isapUrl, issuingBody, notFound, page, pdfUrl, send, serverError, shortTitle,
   genderEnding, signature, slugify, todayPl, topicsOf,
 } from './_lib.js';
 
@@ -77,8 +77,8 @@ export function render(a, { today = todayPl(), ageDays = 9999, upcoming = false,
     `<div class="fact"><dt>${label}</dt><dd>${value}${small ? `<small>${small}</small>` : ''}</dd></div>`;
 
   const ai = summary ? aiSection(summary) : aiPossible ? `
-<h2>Wyjaśnienie prostym językiem</h2>
-<div class="box">${icon('spark')} Wyjaśnienie AI (czego dotyczy akt, kogo, co się zmienia) wygenerujesz jednym kliknięciem w aplikacji. <a href="${appUrl(a)}">Otwórz ${esc(sig)} w aplikacji</a>.</div>` : '';
+<section class="ai" aria-label="Wyjaśnienie AI"><p class="ttl">${icon('spark')} Wyjaśnienie AI</p>
+<p style="margin-top:6px">Czego dotyczy akt, kogo, co się zmienia i najczęstsze pytania – prostym językiem. <a href="${appUrl(a)}">Wygeneruj w aplikacji</a>.</p></section>` : '';
 
   const crumbs = [
     `<a href="${LANDING}/">ZmiennikPrawny</a>`,
@@ -119,43 +119,51 @@ export function render(a, { today = todayPl(), ageDays = 9999, upcoming = false,
     },
   ];
 
+  const relNew = published ? (ageDays === 0 ? 'dziś' : ageDays === 1 ? 'wczoraj' : `${ageDays} dni temu`) : '';
+  const effRel = a.entryIntoForce ? (a.entryIntoForce >= today ? eff.replace(/^wchodzi w życie /, '') : 'obowiązuje') : '';
+  const sub = items => items.length ? `<ul class="list">${items.join('')}</ul>` : '';
+  const refRow = (r, label) => {
+    const [, y, p] = r.id.match(ELI_ID);
+    return `<li><a href="/akt/${y}/${p}"><span class="c"><span class="t">Dz.U. ${y} poz. ${p}</span><span class="m">${esc(label)}${r.art ? ` · ${esc(r.art)}` : ''}</span></span>${CHEV}</a></li>`;
+  };
+
   const html = `
-<nav class="crumbs" aria-label="Okruszki">${crumbs}</nav>
-<div class="pills"><span class="pill ${cat.cls}">${esc(cat.label)}</span>${isNew ? '<span class="pill n">Nowy</span>' : ''}${upcoming ? '<span class="pill n">Wkrótce wchodzi w życie</span>' : ''}</div>
+<div class="pills"><span class="pill ${cat.cls}">${esc(cat.label)}</span>${isNew ? '<span class="pill n">Nowy</span>' : ''}${upcoming ? '<span class="pill n">Wkrótce w życie</span>' : ''}</div>
 <h1>${esc(a.title)}</h1>
-<p class="lead">${esc(lead)}</p>
 
 <dl class="facts">
 ${fact('Sygnatura', esc(sig))}
-${fact('Data ogłoszenia', published ? `${fmtDate(published)} r.` : 'brak danych')}
-${fact('Wejście w życie', a.entryIntoForce ? `${fmtDate(a.entryIntoForce)} r.` : 'brak danych w ISAP', a.entryIntoForce ? (a.entryIntoForce >= today ? esc(eff) : 'już obowiązuje') : '')}
+${fact('Publikacja', published ? fmtNum(published) : 'brak danych', relNew)}
+${fact('Wejście w życie', a.entryIntoForce ? fmtNum(a.entryIntoForce) : 'brak danych w ISAP', esc(effRel))}
 ${fact('Organ wydający', body ? esc(body) : 'brak danych')}
-${a.announcementDate ? fact('Data aktu', `${fmtDate(a.announcementDate)} r.`) : ''}
-${a.status ? fact('Status w ISAP', esc(a.status.charAt(0).toUpperCase() + a.status.slice(1))) : ''}
 </dl>
 
-${topics.length ? `<h2>Tematy</h2><div class="tags">${topics.map(t => `<a class="tag" href="/akty/temat/${slugify(t)}">${esc(t)}</a>`).join('')}</div>` : ''}
+<div><h2>Rodzaj i status</h2><p class="lead">${esc(lead)}${a.status ? ` Status w ISAP: ${esc(a.status)}.` : ''}</p></div>
+
+${topics.length ? `<div><h2>Tematy</h2><div class="tags">${topics.map(t => `<a class="tag" href="/akty/temat/${slugify(t)}">${esc(t)}</a>`).join('')}</div></div>` : ''}
 
 ${ai}
 
 <div class="btns">
-<a class="btn primary" href="${pdfUrl(a)}" rel="noopener">${icon('pdf')} Tekst aktu (PDF)</a>
-<a class="btn" href="${appUrl(a)}">${icon('app')} Otwórz w aplikacji</a>
+<a class="btn primary" href="${pdfUrl(a)}" rel="noopener">${icon('pdf')} Pobierz PDF</a>
+${upcoming ? `<a class="btn" href="${actPath(a)}/kalendarz.ics" rel="nofollow">${icon('cal')} Dodaj do kalendarza (${fmtNum(a.entryIntoForce)})</a>` : ''}
+<div class="row">
 <a class="btn" href="${isapUrl(a)}" rel="noopener">${icon('ext')} Strona w ISAP</a>
-${upcoming ? `<a class="btn" href="${actPath(a)}/kalendarz.ics" rel="nofollow">${icon('cal')} Dodaj do kalendarza</a>` : `<a class="btn" href="${appUrl(a)}">${icon('bell')} Obserwuj tematy</a>`}
+<a class="btn" href="${appUrl(a)}">${icon('app')} Otwórz w aplikacji</a>
+</div>
 </div>
 
-${changed.length ? `<h2>Zmienia akty</h2><ul class="list">${changed.map(refLink).join('')}</ul>` : ''}
-${repealed.length ? `<h2>Uchyla akty</h2><ul class="list">${repealed.map(refLink).join('')}</ul>` : ''}
-${basis.length ? `<h2>Podstawa prawna</h2><ul class="list">${basis.map(refLink).join('')}</ul>` : ''}
-${prints.length ? `<h2>Prace w Sejmie</h2><ul class="list">${prints.map(p => /^\d{1,5}$/.test(String(p.number)) && Number(p.term) > 0
-    ? `<li><a href="/projekt/${Number(p.term)}/${esc(p.number)}"><span class="t">Projekt ustawy, druk nr ${esc(p.number)} – przebieg prac</span><span class="m">${esc(p.term)}. kadencja Sejmu</span></a></li>`
-    : `<li><a href="${esc(p.link)}" rel="noopener"><span class="t">Przebieg procesu legislacyjnego, druk nr ${esc(p.number)}</span><span class="m">sejm.gov.pl</span></a></li>`).join('')}</ul>` : ''}
+${changed.length ? `<div><h2>Zmienia akty</h2>${sub(changed.map(r => refRow(r, 'akt zmieniany')))}</div>` : ''}
+${repealed.length ? `<div><h2>Uchyla akty</h2>${sub(repealed.map(r => refRow(r, 'akt uchylany')))}</div>` : ''}
+${basis.length ? `<div><h2>Podstawa prawna</h2>${sub(basis.map(r => refRow(r, 'podstawa prawna')))}</div>` : ''}
+${prints.length ? `<div><h2>Prace w Sejmie</h2>${sub(prints.map(p => /^\d{1,5}$/.test(String(p.number)) && Number(p.term) > 0
+    ? `<li><a href="/projekt/${Number(p.term)}/${esc(p.number)}"><span class="c"><span class="t">Projekt ustawy – druk nr ${esc(p.number)}</span><span class="m">Przebieg prac · ${esc(p.term)}. kadencja Sejmu</span></span>${CHEV}</a></li>`
+    : `<li><a href="${esc(p.link)}" rel="noopener"><span class="c"><span class="t">Druk nr ${esc(p.number)}</span><span class="m">Przebieg prac na sejm.gov.pl</span></span>${CHEV}</a></li>`))}</div>` : ''}
 
-<div class="box">Chcesz wiedzieć o kolejnych aktach na ten temat? W <a href="${SITE}/">aplikacji ZmiennikPrawny</a> dodasz temat do obserwowanych i włączysz powiadomienia – za darmo, bez konta.</div>
+<p class="note-s">${pubMonth ? `Wszystkie akty z tego miesiąca: <a href="/akty/${pubYear}/${String(pubMonth).padStart(2, '0')}">${MONTHS[pubMonth - 1]} ${pubYear}</a> · ` : ''}<a href="/akty">Nowe akty z Dziennika Ustaw</a></p>
 `;
 
-  return page({ title, description, path: actPath(a), body: html, jsonLd, ogType: 'article' });
+  return page({ title, description, path: actPath(a), body: html, jsonLd, ogType: 'article', back: { href: '/akty', label: 'Nowe akty' } });
 }
 
 function aiSection(s) {
@@ -163,8 +171,8 @@ function aiSection(s) {
   const zmiany = list(s.zmiany);
   const pytania = (Array.isArray(s.pytania) ? s.pytania : []).filter(p => p?.q && p?.a);
   return `
-<h2>Wyjaśnienie prostym językiem</h2>
 <section class="ai" aria-label="Wyjaśnienie AI">
+<p class="ttl">${icon('spark')} Wyjaśnienie AI</p>
 <h3>Czego dotyczy</h3><p>${esc(s.czego)}</p>
 ${s.kogo ? `<h3>Kogo dotyczy</h3><p>${esc(s.kogo)}</p>` : ''}
 ${zmiany.length ? `<h3>Najważniejsze zmiany</h3><ul>${zmiany.map(z => `<li>${esc(z)}</li>`).join('')}</ul>` : ''}

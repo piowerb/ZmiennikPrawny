@@ -36,7 +36,7 @@ export function readProcess(d, term) {
   // Tylko etapy główne (jak w aplikacji) – podetapy są zbyt szczegółowe
   const flat = (d.stages || [])
     .filter(s => s.stageType !== 'End' && s.stageName)
-    .map(s => ({ name: String(s.stageName).trim(), date: s.date || null, decision: s.decision ? String(s.decision).trim() : null }));
+    .map(s => ({ name: String(s.stageName).trim(), type: s.stageType || null, date: s.date || null, decision: s.decision ? String(s.decision).trim() : null }));
   const title = String(d.title || '').replace(/\s+/g, ' ').trim();
   const am = title.match(AUTHOR);
   const pm = !am && title.match(AUTHOR_PRESIDENT);
