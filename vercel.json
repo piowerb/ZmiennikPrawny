@@ -58,6 +58,14 @@
       "destination": "/api/akty?year=:year&month=:month"
     },
     {
+      "source": "/projekty",
+      "destination": "/api/projekt"
+    },
+    {
+      "source": "/projekt/:term(\\d{1,2})/:number",
+      "destination": "/api/projekt?term=:term&number=:number"
+    },
+    {
       "source": "/sitemap-akty.xml",
       "destination": "/api/sitemap"
     },

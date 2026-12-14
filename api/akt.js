@@ -148,7 +148,9 @@ ${upcoming ? `<a class="btn" href="${actPath(a)}/kalendarz.ics" rel="nofollow">$
 ${changed.length ? `<h2>Zmienia akty</h2><ul class="list">${changed.map(refLink).join('')}</ul>` : ''}
 ${repealed.length ? `<h2>Uchyla akty</h2><ul class="list">${repealed.map(refLink).join('')}</ul>` : ''}
 ${basis.length ? `<h2>Podstawa prawna</h2><ul class="list">${basis.map(refLink).join('')}</ul>` : ''}
-${prints.length ? `<h2>Prace w Sejmie</h2><ul class="list">${prints.map(p => `<li><a href="${esc(p.link)}" rel="noopener"><span class="t">Przebieg procesu legislacyjnego, druk nr ${esc(p.number)}</span><span class="m">sejm.gov.pl${p.term ? ` · ${esc(p.term)}. kadencja` : ''}</span></a></li>`).join('')}</ul>` : ''}
+${prints.length ? `<h2>Prace w Sejmie</h2><ul class="list">${prints.map(p => /^\d{1,5}$/.test(String(p.number)) && Number(p.term) > 0
+    ? `<li><a href="/projekt/${Number(p.term)}/${esc(p.number)}"><span class="t">Projekt ustawy, druk nr ${esc(p.number)} – przebieg prac</span><span class="m">${esc(p.term)}. kadencja Sejmu</span></a></li>`
+    : `<li><a href="${esc(p.link)}" rel="noopener"><span class="t">Przebieg procesu legislacyjnego, druk nr ${esc(p.number)}</span><span class="m">sejm.gov.pl</span></a></li>`).join('')}</ul>` : ''}
 
 <div class="box">Chcesz wiedzieć o kolejnych aktach na ten temat? W <a href="${SITE}/">aplikacji ZmiennikPrawny</a> dodasz temat do obserwowanych i włączysz powiadomienia – za darmo, bez konta.</div>
 `;

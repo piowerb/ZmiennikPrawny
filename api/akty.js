@@ -73,7 +73,7 @@ ${topics.length ? `<h2>Najczęstsze tematy</h2><div class="tags">${topics.map(([
 ${monthLinks(Number(today.slice(0, 4)), null, today)}
 <h2>Ostatnie 30 dni</h2>
 ${groupByDay(acts, today)}
-<div class="box">Wolisz dostawać to na telefon? W <a href="${SITE}/">aplikacji</a> dodasz tematy i włączysz powiadomienia. Możesz też dodać <a href="/rss">kanał RSS</a> albo <a href="/dla-stron">widżet na swoją stronę</a>.</div>`;
+<div class="box">Wolisz dostawać to na telefon? W <a href="${SITE}/">aplikacji</a> dodasz tematy i włączysz powiadomienia. Możesz też dodać <a href="/rss">kanał RSS</a> albo <a href="/dla-stron">widżet na swoją stronę</a>. Co dopiero nadchodzi: <a href="/projekty">projekty ustaw</a>.</div>`;
 
   return send(res, 200, page({
     title: 'Nowe akty prawne z Dziennika Ustaw – ostatnie 30 dni | ZmiennikPrawny',

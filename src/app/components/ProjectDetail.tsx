@@ -15,7 +15,7 @@ export function ProjectDetail({ project: p, search }: { project: Project; search
 
   const copyLink = async () => {
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      await navigator.clipboard.writeText(`https://app.zmiennikprawny.pl/projekt/${term}/${p.number}`);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {

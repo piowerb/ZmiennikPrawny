@@ -113,7 +113,7 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 | październik 2026 | v1.2 | Aktualizacja: zakładki „Wkrótce” i „Obserwowane”, grupowanie po dniach, linki do aktów, klikalne tematy i organy, ikonki tematów, tryb ciemny, data wejścia w życie i organ wydający z ISAP, naprawa wyszukiwarki, pełne PWA, ok. 4× mniej pobieranych danych |
 | listopad 2026 | v1.3 | Wyjaśnienia AI (beta) z odnośnikami do przepisów i przyciskami „Zapytaj ChatGPT / Google AI”, zakładka „Projekty” z projektami ustaw w Sejmie, Senacie i u Prezydenta, własny backend na Cloudflare Workers, domena app.zmiennikprawny.pl, anonimowe statystyki i poprawki dostępności |
 | grudzień 2026 | v1.4 | Powiadomienia push o nowych aktach w obserwowanych tematach, najczęstsze pytania do aktu pod wyjaśnieniem AI, pełna zakładka „Wkrótce” (także akty z długim vacatio legis), skróty kodeksów w wyszukiwarce (KSH, KPC, KC…), dokładniejsze wyjaśnienia AI i wygodniejsza obsługa na telefonie |
-| grudzień 2026 | v1.5 | Publiczne strony aktów dla wyszukiwarek (`/akt/2026/1586`), archiwum według miesięcy i tematów, mapa witryny, kanały RSS, darmowy widżet „Nowe przepisy” dla innych stron, „Dodaj do kalendarza”, gotowe zestawy tematów (np. Przedsiębiorca, Kierowca) i podsumowanie tygodnia w powiadomieniach |
+| grudzień 2026 | v1.5 | Publiczne strony aktów i projektów ustaw dla wyszukiwarek (`/akt/2026/1586`, `/projekt/10/3157`), archiwum według miesięcy i tematów, mapa witryny, kanały RSS, darmowy widżet „Nowe przepisy” dla innych stron, „Dodaj do kalendarza”, gotowe zestawy tematów (np. Przedsiębiorca, Kierowca) i podsumowanie tygodnia w powiadomieniach |
 
 ## Funkcje
 
@@ -213,7 +213,9 @@ api/                            # funkcje serwerowe Vercel – publiczne strony 
 ├── rss.js                      # /rss?temat=…&rodzaj=…
 ├── ics.js                      # /akt/2026/1586/kalendarz.ics
 ├── widzet.js                   # /widzet – widżet do osadzenia (iframe)
-└── dla-stron.js                # /dla-stron – kod widżetu i lista kanałów RSS
+├── dla-stron.js                # /dla-stron – kod widżetu i lista kanałów RSS
+├── projekt.js                  # /projekty i /projekt/10/3157 – projekty ustaw
+└── _projekty.js                # wspólne: etapy projektów, pobieranie z API Sejmu i Workera
 worker/
 └── zp-ai-worker.js             # backend: wyjaśnienia AI, projekty ustaw, akty „Wkrótce” i powiadomienia (Cloudflare Worker)
 docs/                           # zrzuty ekranu do README
@@ -326,7 +328,9 @@ Aplikacja jest narzędziem (`noindex`), ale każdy akt ma też publiczną stron�
 | `/rss`, `/rss?temat=podatek`, `/rss?rodzaj=ustawa` | kanały RSS |
 | `/widzet?temat=…&liczba=5&motyw=auto` | widżet do osadzenia w `<iframe>` |
 | `/dla-stron` | generator kodu widżetu i lista kanałów RSS |
-| `/sitemap-akty.xml` | mapa witryny (akty z bieżącego i poprzedniego roku, miesiące, tematy) |
+| `/projekty` | projekty ustaw w toku, pogrupowane według etapu |
+| `/projekt/10/3157` | strona projektu: etap, opis Kancelarii Sejmu, przebieg prac; po ogłoszeniu ustawy prowadzi do strony aktu |
+| `/sitemap-akty.xml` | mapa witryny (akty z bieżącego i poprzedniego roku, miesiące, tematy, projekty ustaw) |
 
 Wyjaśnienie AI pojawia się na stronie aktu tylko wtedy, gdy już jest w pamięci Workera (`/summary?…&cached=1`). Wizyty Google nigdy nie zlecają nowych wyjaśnień, więc nie zużywają dziennego limitu ani nie generują kosztów.
 
