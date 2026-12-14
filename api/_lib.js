@@ -302,7 +302,8 @@ footer a{text-decoration:none;display:inline-flex;align-items:center;min-height:
 `;
 
 /** Cała strona: nagłówek jak na zmiennikprawny.pl, treść, stopka z zastrzeżeniem. */
-export function page({ title, description, path, body, jsonLd = [], robots = 'index, follow', ogType = 'website', back = null }) {
+export function page({ title, description, path, body, jsonLd = [], robots = 'index, follow', ogType = 'website', back = null, image = null }) {
+  const img = image || `${SITE}/og-image.png`;
   const url = `${SITE}${path}`;
   const ld = jsonLd.map(o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`).join('\n');
   return `<!DOCTYPE html>
@@ -320,8 +321,12 @@ export function page({ title, description, path, body, jsonLd = [], robots = 'in
 <meta property="og:url" content="${esc(url)}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
-<meta property="og:image" content="${SITE}/og-image.png">
+<meta property="og:image" content="${esc(img)}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${esc(title)}">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="${esc(img)}">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="alternate" type="application/rss+xml" title="ZmiennikPrawny – nowe akty z Dziennika Ustaw" href="${SITE}/rss">

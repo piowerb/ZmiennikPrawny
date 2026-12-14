@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { CalendarPlusIcon, CheckIcon, CopyIcon, ExternalLinkIcon, FileTextIcon, LinkIcon } from 'lucide-react';
+import { CalendarPlusIcon, CheckIcon, CopyIcon, ExternalLinkIcon, FileTextIcon, LinkIcon, Share2Icon } from 'lucide-react';
+import { canShare, shareOrCopy } from '../lib/share';
 import { LegalAct } from '../types/LegalAct';
 import { TopicIcon } from '../lib/topicIcon';
 import { AiSummary } from './AiSummary';
@@ -30,6 +31,16 @@ export function ActDetail({ act: a, search, onTag, onBody }: Props) {
       setTimeout(() => setCopied(null), 1800);
     } catch {
       /* schowek niedostępny – nic nie robimy */
+    }
+  };
+
+  // Na telefonie systemowe menu udostępniania, na komputerze kopiowanie linku
+  const sharing = canShare();
+  const share = async () => {
+    const r = await shareOrCopy({ title: `${a.journalNumber} – ${a.title}`, url: actPage(a) });
+    if (r === 'copied') {
+      setCopied('link');
+      setTimeout(() => setCopied(null), 1800);
     }
   };
 
@@ -106,9 +117,9 @@ export function ActDetail({ act: a, search, onTag, onBody }: Props) {
             {copied === 'sig' ? <CheckIcon className="w-4 h-4" /> : <CopyIcon className="w-4 h-4" />}
             {copied === 'sig' ? 'Skopiowano' : 'Kopiuj sygnaturę'}
           </button>
-          <button onClick={() => copy(actPage(a), 'link')} className={secondaryBtn}>
-            {copied === 'link' ? <CheckIcon className="w-4 h-4" /> : <LinkIcon className="w-4 h-4" />}
-            {copied === 'link' ? 'Skopiowano' : 'Kopiuj link'}
+          <button onClick={share} className={secondaryBtn}>
+            {copied === 'link' ? <CheckIcon className="w-4 h-4" /> : sharing ? <Share2Icon className="w-4 h-4" /> : <LinkIcon className="w-4 h-4" />}
+            {copied === 'link' ? 'Skopiowano' : sharing ? 'Udostępnij' : 'Kopiuj link'}
           </button>
         </div>
       </div>

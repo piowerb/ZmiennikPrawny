@@ -215,7 +215,9 @@ api/                            # funkcje serwerowe Vercel – publiczne strony 
 ├── widzet.js                   # /widzet – widżet do osadzenia (iframe)
 ├── dla-stron.js                # /dla-stron – kod widżetu i lista kanałów RSS
 ├── projekt.js                  # /projekty i /projekt/10/3157 – projekty ustaw
-└── _projekty.js                # wspólne: etapy projektów, pobieranie z API Sejmu i Workera
+├── _projekty.js                # wspólne: etapy projektów, pobieranie z API Sejmu i Workera
+├── og.js                       # /og/… – obrazki podglądu linku (@vercel/og)
+└── _og/                        # czcionka Inter (SIL OFL) i logo do obrazków podglądu
 worker/
 └── zp-ai-worker.js             # backend: wyjaśnienia AI, projekty ustaw, akty „Wkrótce” i powiadomienia (Cloudflare Worker)
 docs/                           # zrzuty ekranu do README
@@ -330,9 +332,12 @@ Aplikacja jest narzędziem (`noindex`), ale każdy akt ma też publiczną stron�
 | `/dla-stron` | generator kodu widżetu i lista kanałów RSS |
 | `/projekty` | projekty ustaw w toku, pogrupowane według etapu |
 | `/projekt/10/3157` | strona projektu: etap, opis Kancelarii Sejmu, przebieg prac; po ogłoszeniu ustawy prowadzi do strony aktu |
+| `/og/akt/2026/1586`, `/og/projekt/10/2644` | obrazek podglądu linku (1200×630, PNG) z tytułem na zielonej karcie – do LinkedIna, Facebooka, Messengera |
 | `/sitemap-akty.xml` | mapa witryny (akty z bieżącego i poprzedniego roku, miesiące, tematy, projekty ustaw) |
 
 Wyjaśnienie AI pojawia się na stronie aktu tylko wtedy, gdy już jest w pamięci Workera (`/summary?…&cached=1`). Wizyty Google nigdy nie zlecają nowych wyjaśnień, więc nie zużywają dziennego limitu ani nie generują kosztów.
+
+Żeby strony najważniejszych aktów miały wyjaśnienie od razu, Worker raz na godzinę przygotowuje z góry wyjaśnienie jednej nowej **ustawy** (z ostatnich 30 dni), najwyżej 8 dziennie i tylko wtedy, gdy z dziennego limitu zostało ponad 100 wyjaśnień dla użytkowników.
 
 ## Nauka
 

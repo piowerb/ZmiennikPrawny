@@ -137,6 +137,7 @@ ${eliM ? `<a class="btn" href="${sejmUrl(p)}" rel="noopener">${icon('ext')} Prze
     body,
     ogType: 'article',
     back: { href: '/projekty', label: 'Projekty' },
+    image: `${SITE}/og/projekt/${p.term}/${p.number}`,
     jsonLd: [breadcrumbLd([['ZmiennikPrawny', `${LANDING}/`], ['Projekty ustaw', `${SITE}/projekty`], [`Druk nr ${p.number}`, `${SITE}${projectPath(p)}`]])],
   });
 }

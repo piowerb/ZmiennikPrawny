@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { CheckIcon, ExternalLinkIcon, LandmarkIcon, LinkIcon } from 'lucide-react';
+import { CheckIcon, ExternalLinkIcon, LandmarkIcon, LinkIcon, Share2Icon } from 'lucide-react';
+import { canShare, shareOrCopy } from '../lib/share';
 import { Project } from '../types/Project';
 import { Highlight, fmt } from '../lib/text';
 import { PHASE_META, capitalizeFirst } from '../lib/phases';
@@ -13,13 +14,13 @@ export function ProjectDetail({ project: p, search }: { project: Project; search
   const processUrl = sejmProcessUrl(p.number, term);
   const stages = [...p.stages].reverse(); // najnowszy etap na górze
 
+  // Na telefonie systemowe menu udostępniania, na komputerze kopiowanie linku do publicznej strony projektu
+  const sharing = canShare();
   const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(`https://app.zmiennikprawny.pl/projekt/${term}/${p.number}`);
+    const r = await shareOrCopy({ title: `${p.title} (druk nr ${p.number})`, url: `https://app.zmiennikprawny.pl/projekt/${term}/${p.number}` });
+    if (r === 'copied') {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
-    } catch {
-      /* schowek niedostępny */
     }
   };
 
@@ -91,8 +92,8 @@ export function ProjectDetail({ project: p, search }: { project: Project; search
             </a>
           )}
           <button onClick={copyLink} className={secondaryBtn}>
-            {copied ? <CheckIcon className="w-4 h-4" /> : <LinkIcon className="w-4 h-4" />}
-            {copied ? 'Skopiowano' : 'Kopiuj link'}
+            {copied ? <CheckIcon className="w-4 h-4" /> : sharing ? <Share2Icon className="w-4 h-4" /> : <LinkIcon className="w-4 h-4" />}
+            {copied ? 'Skopiowano' : sharing ? 'Udostępnij' : 'Kopiuj link'}
           </button>
         </div>
       </div>

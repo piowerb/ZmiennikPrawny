@@ -47,7 +47,7 @@ const DAILY_LIMIT = 150;
 const CACHE_TTL = 60 * 60 * 24 * 180; // 180 dni
 const SEJM = 'https://api.sejm.gov.pl/eli/acts';
 // Co umie ten Worker – strony aktów (app.zmiennikprawny.pl/akt/…) sprawdzają to przed pytaniem o wyjaśnienie
-const FEATURES = ['cached-only', 'weekly'];
+const FEATURES = ['cached-only', 'weekly', 'pregen'];
 
 const ALLOWED_ORIGINS = [
   'https://app.zmiennikprawny.pl',
@@ -100,75 +100,9 @@ export default {
     // Strony aktów pytają tylko o gotowe wyjaśnienia – nigdy nie zlecają nowych
     if (url.searchParams.get('cached') === '1') return json({ error: 'not_cached' }, 404, cors);
 
-    // 1. Metadane aktu – tylko świeże akty albo te, które dopiero wejdą w życie
-    const metaRes = await fetch(`${SEJM}/${eli}`, { cf: { cacheTtl: 3600 } });
-    if (!metaRes.ok) return json({ error: 'not_found' }, 404, cors);
-    const meta = await metaRes.json();
-    log('meta', eli);
-    const published = new Date(meta.promulgation || meta.announcementDate || 0);
-    const ageDays = (Date.now() - published.getTime()) / 864e5;
-    const upcoming = typeof meta.entryIntoForce === 'string' && meta.entryIntoForce >= warsawToday();
-    if (!PINNED.has(eli) && !(ageDays <= MAX_DAYS) && !upcoming) return json({ error: 'too_old', maxDays: MAX_DAYS }, 403, cors);
-
-    // 2. Dzienny limit nowych podsumowań
-    const dayKey = `gen:${new Date().toISOString().slice(0, 10)}`;
-    const used = parseInt((await env.CACHE.get(dayKey)) || '0', 10);
-    if (used >= DAILY_LIMIT) return json({ error: 'limit' }, 429, cors);
-
-    // 3. Tekst aktu z PDF
-    const pdfRes = await fetch(`${SEJM}/${eli}/text.pdf`);
-    if (!pdfRes.ok) return json({ error: 'no_text' }, 404, cors);
-    let text;
-    try {
-      const blob = new Blob([await pdfRes.arrayBuffer()], { type: 'application/pdf' });
-      const conv = await env.AI.toMarkdown({ name: 'akt.pdf', blob });
-      const doc = Array.isArray(conv) ? conv[0] : conv;
-      if (!doc || doc.format === 'error' || !doc.data) throw new Error(doc?.error || 'conversion');
-      text = cleanText(doc.data);
-      log('pdf->text', `${text.length} znaków`);
-    } catch (e) {
-      log('pdf->text BŁĄD', String(e && e.message || e));
-      return json({ error: 'no_text' }, 502, cors);
-    }
-    if (text.length < 80) return json({ error: 'no_text' }, 404, cors);
-    const truncated = text.length > MAX_CHARS;
-    if (truncated) text = text.slice(0, MAX_CHARS);
-
-    // 4. Model AI (główny, a gdy zawiedzie – zapasowy)
-    const messages = [
-      { role: 'system', content: SYSTEM_PROMPT },
-      { role: 'user', content: `Tytuł: ${meta.title}\n\nTEKST AKTU${truncated ? ' (początek – akt jest długi)' : ''}:\n${text}${codeHints(meta.title)}` },
-    ];
-    let parsed = null;
-    let usedModel = null;
-    let aiError = false;
-    for (const model of MODELS) {
-      try {
-        const out = await env.AI.run(model.id, { messages, max_tokens: model.maxTokens, temperature: 0.2, chat_template_kwargs: { enable_thinking: false } });
-        let raw = out?.response ?? out?.choices?.[0]?.message?.content ?? '';
-        if (typeof raw !== 'string') raw = JSON.stringify(raw);
-        parsed = parseSummary(raw);
-        log(`model ${model.label}`, parsed ? 'OK' : `zła odpowiedź: ${raw.slice(0, 200)}`);
-        if (parsed) { usedModel = model; break; }
-      } catch (e) {
-        log(`model ${model.label} BŁĄD`, String(e && e.message || e));
-        aiError = true;
-      }
-    }
-    if (!parsed) return json({ error: aiError ? 'ai_unavailable' : 'bad_output' }, aiError ? 503 : 502, cors);
-
-    const result = {
-      eli,
-      ...parsed,
-      model: `${usedModel.label} (Cloudflare Workers AI)`,
-      generated: new Date().toISOString(),
-      truncated,
-    };
-    ctx.waitUntil(Promise.all([
-      env.CACHE.put(key, JSON.stringify(result), PINNED.has(eli) ? {} : { expirationTtl: CACHE_TTL }),
-      env.CACHE.put(dayKey, String(used + 1), { expirationTtl: 60 * 60 * 48 }),
-    ]));
-    return json({ ...result, cached: false }, 200, cors, 3600);
+    const out = await generateSummary(env, eli, log, p => ctx.waitUntil(p));
+    if (out.error) return json({ error: out.error, ...(out.extra || {}) }, out.status, cors);
+    return json({ ...out.result, cached: false }, 200, cors, 3600);
   },
 
   // Harmonogram (Cron Trigger) – odświeża projekty ustaw i akty „Wkrótce” także wtedy, gdy nikt
@@ -183,11 +117,94 @@ export default {
       // Akty „Wkrótce”: najwyżej 1 zapytanie, więc powiadomienia (1 + 45) mieszczą się w limicie 50.
       try { console.log('[zp-upc] cron:', await refreshUpcomingIfDue(env)); }
       catch (e) { console.log('[zp-upc] cron BŁĄD', String(e)); }
-      try { console.log('[zp-push] cron:', await runPushCycle(env)); }
-      catch (e) { console.log('[zp-push] cron BŁĄD', String(e)); }
+      let push = '';
+      try { push = await runPushCycle(env); console.log('[zp-push] cron:', push); }
+      catch (e) { console.log('[zp-push] cron BŁĄD', String(e)); push = 'błąd'; }
+      // Wyjaśnienia z góry: tylko gdy powiadomienia nic nie wysyłały (limit zapytań na wywołanie)
+      if (/wysłano|błąd/.test(push)) return;
+      try { console.log('[zp-pregen] cron:', await pregenerateIfDue(env)); }
+      catch (e) { console.log('[zp-pregen] cron BŁĄD', String(e)); }
     })());
   },
 };
+
+/**
+ * Tworzy wyjaśnienie aktu (metadane → limit dzienny → tekst z PDF → model AI) i zapisuje je w KV.
+ * Używane przez /summary (gdy ktoś kliknie „Wyjaśnij”) i przez harmonogram (wyjaśnienia z góry dla nowych ustaw).
+ * Zwraca { result } albo { error, status }.
+ */
+async function generateSummary(env, eli, log, defer) {
+  const key = `sum:${PROMPT_VERSION}:${eli}`;
+  // 1. Metadane aktu – tylko świeże akty albo te, które dopiero wejdą w życie
+  const metaRes = await fetch(`${SEJM}/${eli}`, { cf: { cacheTtl: 3600 } });
+  if (!metaRes.ok) return { error: 'not_found', status: 404 };
+  const meta = await metaRes.json();
+  log('meta', eli);
+  const published = new Date(meta.promulgation || meta.announcementDate || 0);
+  const ageDays = (Date.now() - published.getTime()) / 864e5;
+  const upcoming = typeof meta.entryIntoForce === 'string' && meta.entryIntoForce >= warsawToday();
+  if (!PINNED.has(eli) && !(ageDays <= MAX_DAYS) && !upcoming) return { error: 'too_old', status: 403, extra: { maxDays: MAX_DAYS } };
+
+  // 2. Dzienny limit nowych podsumowań
+  const dayKey = `gen:${new Date().toISOString().slice(0, 10)}`;
+  const used = parseInt((await env.CACHE.get(dayKey)) || '0', 10);
+  if (used >= DAILY_LIMIT) return { error: 'limit', status: 429 };
+
+  // 3. Tekst aktu z PDF
+  const pdfRes = await fetch(`${SEJM}/${eli}/text.pdf`);
+  if (!pdfRes.ok) return { error: 'no_text', status: 404 };
+  let text;
+  try {
+    const blob = new Blob([await pdfRes.arrayBuffer()], { type: 'application/pdf' });
+    const conv = await env.AI.toMarkdown({ name: 'akt.pdf', blob });
+    const doc = Array.isArray(conv) ? conv[0] : conv;
+    if (!doc || doc.format === 'error' || !doc.data) throw new Error(doc?.error || 'conversion');
+    text = cleanText(doc.data);
+    log('pdf->text', `${text.length} znaków`);
+  } catch (e) {
+    log('pdf->text BŁĄD', String(e && e.message || e));
+    return { error: 'no_text', status: 502 };
+  }
+  if (text.length < 80) return { error: 'no_text', status: 404 };
+  const truncated = text.length > MAX_CHARS;
+  if (truncated) text = text.slice(0, MAX_CHARS);
+
+  // 4. Model AI (główny, a gdy zawiedzie – zapasowy)
+  const messages = [
+    { role: 'system', content: SYSTEM_PROMPT },
+    { role: 'user', content: `Tytuł: ${meta.title}\n\nTEKST AKTU${truncated ? ' (początek – akt jest długi)' : ''}:\n${text}${codeHints(meta.title)}` },
+  ];
+  let parsed = null;
+  let usedModel = null;
+  let aiError = false;
+  for (const model of MODELS) {
+    try {
+      const out = await env.AI.run(model.id, { messages, max_tokens: model.maxTokens, temperature: 0.2, chat_template_kwargs: { enable_thinking: false } });
+      let raw = out?.response ?? out?.choices?.[0]?.message?.content ?? '';
+      if (typeof raw !== 'string') raw = JSON.stringify(raw);
+      parsed = parseSummary(raw);
+      log(`model ${model.label}`, parsed ? 'OK' : `zła odpowiedź: ${raw.slice(0, 200)}`);
+      if (parsed) { usedModel = model; break; }
+    } catch (e) {
+      log(`model ${model.label} BŁĄD`, String(e && e.message || e));
+      aiError = true;
+    }
+  }
+  if (!parsed) return { error: aiError ? 'ai_unavailable' : 'bad_output', status: aiError ? 503 : 502 };
+
+  const result = {
+    eli,
+    ...parsed,
+    model: `${usedModel.label} (Cloudflare Workers AI)`,
+    generated: new Date().toISOString(),
+    truncated,
+  };
+  defer(Promise.all([
+    env.CACHE.put(key, JSON.stringify(result), PINNED.has(eli) ? {} : { expirationTtl: CACHE_TTL }),
+    env.CACHE.put(dayKey, String(used + 1), { expirationTtl: 60 * 60 * 48 }),
+  ]));
+  return { result };
+}
 
 // Wskazówki do kodeksów, w których z samego numeru artykułu nie widać, czego dotyczy przepis
 // (nowelizacja mówi tylko „w art. 300⁹⁵ § 2…”). Bez nich model potrafi zgadywać rodzaj spółki.
@@ -920,4 +937,45 @@ export function weeklyView(weekly, topics = []) {
     topics: [...new Set(mine.map(a => a.topic))].slice(0, 3),
     acts: mine.slice(0, 3),
   };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Wyjaśnienia z góry dla nowych ustaw – żeby publiczne strony najważniejszych aktów
+// (app.zmiennikprawny.pl/akt/…) miały wyjaśnienie, zanim ktokolwiek kliknie „Wyjaśnij”.
+// Raz na godzinę (pierwszy przebieg harmonogramu w danej godzinie) najwyżej jedna ustawa,
+// najwyżej PREGEN_DAILY dziennie i tylko wtedy, gdy dzienny limit ma duży zapas dla ludzi.
+// Koszt: 1 zapytanie o listę aktów, odczyty KV i – gdy jest co zrobić – jedno wyjaśnienie.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const PREGEN_DAILY = 8;          // najwyżej tyle wyjaśnień z góry na dobę
+const PREGEN_RESERVE = 100;      // tyle z DAILY_LIMIT zostaje zawsze dla użytkowników aplikacji
+const PREGEN_DAYS = 30;          // ustawy ogłoszone w ostatnich 30 dniach
+
+export async function pregenerateIfDue(env, now = Date.now(), fetchFn = fetch) {
+  if (new Date(now).getUTCMinutes() >= 15) return 'nie teraz (raz na godzinę)';
+  const day = new Date(now).toISOString().slice(0, 10);
+  const [usedRaw, doneRaw] = await Promise.all([env.CACHE.get(`gen:${day}`), env.CACHE.get(`pregen:${day}`)]);
+  const used = parseInt(usedRaw || '0', 10);
+  const done = parseInt(doneRaw || '0', 10);
+  if (done >= PREGEN_DAILY) return `dzienny limit wyjaśnień z góry (${done})`;
+  if (used >= DAILY_LIMIT - PREGEN_RESERVE) return `zostawiam limit dla użytkowników (${used}/${DAILY_LIMIT})`;
+
+  const from = new Date(now - PREGEN_DAYS * 864e5).toISOString().slice(0, 10);
+  const res = await fetchFn(`${SEJM}/search?publisher=DU&pubDateFrom=${from}&limit=500`, { cf: { cacheTtl: 900 } });
+  if (!res.ok) return `API Sejmu ${res.status}`;
+  const ustawy = ((await res.json()).items || [])
+    .filter(a => a?.ELI && /^DU\/20\d{2}\/\d{1,5}$/.test(a.ELI) && (a.type || '').toLowerCase() === 'ustawa')
+    .sort((a, b) => (b.promulgation || '').localeCompare(a.promulgation || ''));
+  let next = null;
+  for (const a of ustawy) {
+    if (!(await env.CACHE.get(`sum:${PROMPT_VERSION}:${a.ELI}`))) { next = a.ELI; break; }
+  }
+  if (!next) return `wszystkie ustawy z ${PREGEN_DAYS} dni mają wyjaśnienie (${ustawy.length})`;
+
+  const pending = [];
+  const out = await generateSummary(env, next, (step, extra = '') => console.log(`[zp-pregen] ${next} ${step} ${extra}`), p => pending.push(p));
+  await Promise.all(pending);
+  if (out.error) return `${next}: ${out.error}`;
+  await env.CACHE.put(`pregen:${day}`, String(done + 1), { expirationTtl: 60 * 60 * 48 });
+  return `${next}: wyjaśnienie gotowe (${done + 1}/${PREGEN_DAILY} dziś)`;
 }

@@ -66,6 +66,14 @@
       "destination": "/api/projekt?term=:term&number=:number"
     },
     {
+      "source": "/og/akt/:a(\\d{4})/:b(\\d{1,5})",
+      "destination": "/api/og?type=akt&a=:a&b=:b"
+    },
+    {
+      "source": "/og/projekt/:a(\\d{1,2})/:b(\\d{1,5})",
+      "destination": "/api/og?type=projekt&a=:a&b=:b"
+    },
+    {
       "source": "/sitemap-akty.xml",
       "destination": "/api/sitemap"
     },
@@ -93,5 +101,11 @@
       "destination": "/akty",
       "permanent": true
     }
-  ]
+  ],
+  "functions": {
+    "api/og.js": {
+      "includeFiles": "api/_og/**",
+      "maxDuration": 15
+    }
+  }
 }

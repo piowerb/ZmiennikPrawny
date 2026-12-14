@@ -68,10 +68,8 @@ export function render(a, { today = todayPl(), ageDays = 9999, upcoming = false,
   const description = clip(`${sig}. ${effSentence} ${about}`.replace(/\s+/g, ' ').replace(/\s\./g, '.').trim(), 158);
   const title = `${clip(shortTitle(a.title), 78)} – ${sig}`;
 
-  const lead = [
-    `${cat.label} ${published ? `ogłoszon${genderEnding(cat.label)} w Dzienniku Ustaw ${fmtDate(published)} r.` : 'z Dziennika Ustaw'} jako ${sig}.`,
-    eff ? `${eff.charAt(0).toUpperCase()}${eff.slice(1)}${eff.endsWith('.') ? '' : '.'}` : '',
-  ].filter(Boolean).join(' ');
+  const lead = `${cat.label} ${published ? `ogłoszon${genderEnding(cat.label)} w Dzienniku Ustaw ${fmtDate(published)} r.` : 'z Dziennika Ustaw'} jako ${sig}.${a.status ? ` Status w ISAP: ${a.status}.` : ''}`;
+  const when = whenAnswer(a, cat, published, today);
 
   const fact = (label, value, small = '') =>
     `<div class="fact"><dt>${label}</dt><dd>${value}${small ? `<small>${small}</small>` : ''}</dd></div>`;
@@ -138,7 +136,9 @@ ${fact('Wejście w życie', a.entryIntoForce ? fmtNum(a.entryIntoForce) : 'brak 
 ${fact('Organ wydający', body ? esc(body) : 'brak danych')}
 </dl>
 
-<div><h2>Rodzaj i status</h2><p class="lead">${esc(lead)}${a.status ? ` Status w ISAP: ${esc(a.status)}.` : ''}</p></div>
+<section><h2>Kiedy wchodzi w życie?</h2><p class="lead">${esc(when)}</p>${a.entryIntoForce ? '<p class="note-s" style="margin-top:6px">Część przepisów może wchodzić w życie w innych terminach – szczegóły są w przepisach końcowych aktu.</p>' : ''}</section>
+
+<div><h2>Rodzaj i status</h2><p class="lead">${esc(lead)}</p></div>
 
 ${topics.length ? `<div><h2>Tematy</h2><div class="tags">${topics.map(t => `<a class="tag" href="/akty/temat/${slugify(t)}">${esc(t)}</a>`).join('')}</div></div>` : ''}
 
@@ -163,7 +163,7 @@ ${prints.length ? `<div><h2>Prace w Sejmie</h2>${sub(prints.map(p => /^\d{1,5}$/
 <p class="note-s">${pubMonth ? `Wszystkie akty z tego miesiąca: <a href="/akty/${pubYear}/${String(pubMonth).padStart(2, '0')}">${MONTHS[pubMonth - 1]} ${pubYear}</a> · ` : ''}<a href="/akty">Nowe akty z Dziennika Ustaw</a></p>
 `;
 
-  return page({ title, description, path: actPath(a), body: html, jsonLd, ogType: 'article', back: { href: '/akty', label: 'Nowe akty' } });
+  return page({ title, description, path: actPath(a), body: html, jsonLd, ogType: 'article', back: { href: '/akty', label: 'Nowe akty' }, image: `${SITE}/og/akt/${a.year}/${a.pos}` });
 }
 
 function aiSection(s) {
@@ -179,4 +179,24 @@ ${zmiany.length ? `<h3>Najważniejsze zmiany</h3><ul>${zmiany.map(z => `<li>${es
 ${pytania.length ? `<h3>Najczęstsze pytania</h3>${pytania.map(p => `<details><summary>${esc(p.q)}</summary><p>${esc(p.a)}</p></details>`).join('')}` : ''}
 <p class="note">Wyjaśnienie wygenerowała sztuczna inteligencja na podstawie tekstu aktu${s.truncated ? ' (akt jest długi, więc AI przeczytała jego początek)' : ''}. Może zawierać błędy – wiążący jest wyłącznie tekst w Dzienniku Ustaw.</p>
 </section>`;
+}
+
+/** Jednozdaniowa odpowiedź „Kiedy wchodzi w życie?” – z datą i okresem od ogłoszenia (vacatio legis). */
+export function whenAnswer(a, cat, published, today = todayPl()) {
+  const e = a.entryIntoForce;
+  const who = cat.id === 'inne' ? 'Akt' : cat.label;
+  if (!e) return `ISAP nie podaje jeszcze daty wejścia w życie tego aktu. Termin znajdziesz w przepisach końcowych, w tekście aktu.`;
+  if (cat.id === 'obwieszczenie') return `Obwieszczenie samo nie wprowadza nowych przepisów – ogłasza np. tekst jednolity ustawy albo informację. ISAP podaje dla niego datę ${fmtDate(e)} r.`;
+  const vac = published ? daysBetween(published, e) : null;
+  const vacText = vac == null || vac < 0 ? ''
+    : vac === 0 ? 'w dniu ogłoszenia w Dzienniku Ustaw'
+      : vac === 1 ? 'dzień po ogłoszeniu w Dzienniku Ustaw'
+        : `${vac} dni po ogłoszeniu w Dzienniku Ustaw${vac === 14 ? ' (standardowe vacatio legis)' : ''}`;
+  const left = daysBetween(today, e);
+  const g = cat.id === 'inne' ? 'y' : genderEnding(cat.label);
+  const weszl = g === 'a' ? 'weszła' : g === 'e' ? 'weszło' : 'wszedł';
+  if (left > 1) return `${who} wchodzi w życie ${fmtDate(e)} r., czyli za ${left} dni${vacText ? ` – ${vacText}` : ''}.`;
+  if (left === 1) return `${who} wchodzi w życie jutro, ${fmtDate(e)} r.${vacText ? ` – ${vacText}` : ''}.`;
+  if (left === 0) return `${who} wchodzi w życie dziś, ${fmtDate(e)} r.${vacText ? ` – ${vacText}` : ''}.`;
+  return `${who} obowiązuje od ${fmtDate(e)} r.${vacText ? ` – ${weszl} w życie ${vacText}` : ''}.`;
 }
