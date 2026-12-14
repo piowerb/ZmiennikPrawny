@@ -336,7 +336,7 @@ ${ld}
 </head>
 <body>
 <header><div class="nav">
-<div class="navl">${back ? `<a class="back" href="${esc(back.href)}">${icon('back')}<span>${esc(back.label || 'Wstecz')}</span></a>` : ''}
+<div class="navl">${back ? `<a class="back" href="${esc(back.href)}" aria-label="Wstecz: ${esc(back.label || 'lista')}">${icon('back')}<span>${esc(back.label || 'Wstecz')}</span></a>` : ''}
 <a class="brand" href="${LANDING}/" title="Strona projektu zmiennikprawny.pl"><img src="/icon-192.png" alt="" width="40" height="40"><span>ZmiennikPrawny</span></a></div>
 <a class="nav-cta" href="${SITE}/"><span class="lg">Otwórz aplikację</span><span class="sm">Aplikacja</span></a>
 </div></header>

@@ -136,7 +136,7 @@ ${fact('Wejście w życie', a.entryIntoForce ? fmtNum(a.entryIntoForce) : 'brak 
 ${fact('Organ wydający', body ? esc(body) : 'brak danych')}
 </dl>
 
-<section><h2>Kiedy wchodzi w życie?</h2><p class="lead">${esc(when)}</p>${a.entryIntoForce ? '<p class="note-s" style="margin-top:6px">Część przepisów może wchodzić w życie w innych terminach – szczegóły są w przepisach końcowych aktu.</p>' : ''}</section>
+<section><h2>Kiedy wchodzi w życie?</h2><p class="lead">${esc(when)}</p>${a.entryIntoForce && cat.id !== 'obwieszczenie' ? '<p class="note-s" style="margin-top:6px">Część przepisów może wchodzić w życie w innych terminach – szczegóły są w przepisach końcowych aktu.</p>' : ''}</section>
 
 <div><h2>Rodzaj i status</h2><p class="lead">${esc(lead)}</p></div>
 
@@ -185,8 +185,12 @@ ${pytania.length ? `<h3>Najczęstsze pytania</h3>${pytania.map(p => `<details><s
 export function whenAnswer(a, cat, published, today = todayPl()) {
   const e = a.entryIntoForce;
   const who = cat.id === 'inne' ? 'Akt' : cat.label;
+  // Obwieszczenie (np. tekst jednolity) nie zmienia prawa, więc nie ma własnego „wejścia w życie”
+  if (cat.id === 'obwieszczenie') {
+    const tj = /jednolitego tekstu|tekstu jednolitego/i.test(a.title || '');
+    return `${tj ? 'To obwieszczenie ogłasza tekst jednolity, czyli aktualną wersję aktu ze wszystkimi dotychczasowymi zmianami.' : 'Obwieszczenie samo nie wprowadza nowych przepisów – ogłasza np. tekst jednolity albo informację.'} Nie ma więc własnej daty wejścia w życie${e ? ` (ISAP podaje dla niego datę ${fmtDate(e)} r.)` : ''}.`;
+  }
   if (!e) return `ISAP nie podaje jeszcze daty wejścia w życie tego aktu. Termin znajdziesz w przepisach końcowych, w tekście aktu.`;
-  if (cat.id === 'obwieszczenie') return `Obwieszczenie samo nie wprowadza nowych przepisów – ogłasza np. tekst jednolity ustawy albo informację. ISAP podaje dla niego datę ${fmtDate(e)} r.`;
   const vac = published ? daysBetween(published, e) : null;
   const vacText = vac == null || vac < 0 ? ''
     : vac === 0 ? 'w dniu ogłoszenia w Dzienniku Ustaw'
