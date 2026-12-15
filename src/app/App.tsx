@@ -510,10 +510,17 @@ export default function App() {
                   </>
                 )
               ) : tab === 'soon' ? (
+                <>
                 <ActList acts={soon} search={search} groupBy="effective" onOpen={openAct}
                   empty={query || refine || filter !== 'all'
                     ? { title: 'Nic pasującego nie wchodzi w życie w ciągu 14 dni', text: query ? `Starsze akty z frazą „${query}” znajdziesz w zakładce Najnowsze.` : 'Spróbuj zmienić filtry.', action: query ? { label: 'Szukaj w Najnowszych', onClick: () => setTab('latest') } : { label: 'Wyczyść filtry', onClick: () => { setRefine(null); setFilter('all'); } } }
                     : { title: 'Nic nie wchodzi w życie w ciągu 14 dni', text: 'Gdy pojawi się taki akt, zobaczysz go tutaj.' }} />
+                {soon.length > 0 && (
+                  <p className="px-4 py-4 text-sm text-gray-500 dark:text-[#9aa59f] border-t border-gray-200 dark:border-[#26302b]">
+                    Chcesz to mieć w swoim kalendarzu? <a href="/kalendarz" className="font-medium text-[#005130] dark:text-[#6fd3a2] underline-offset-2 hover:underline">Dodaj kalendarz wejść w życie</a> do Google, Apple albo Outlooka.
+                  </p>
+                )}
+                </>
               ) : (
                 <ActList acts={topics.length ? watched : []} search={search} groupBy="published" onOpen={openAct}
                   empty={topics.length

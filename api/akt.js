@@ -5,7 +5,7 @@
 import {
   CHEV, SITE, LANDING, MONTHS, actPath, actUrl, appUrl, category, clip, daysBetween, effectiveText, esc, fetchAct,
   fetchCachedSummary, fmtDate, fmtNum, icon, isapUrl, issuingBody, notFound, page, pdfUrl, send, serverError, shortTitle,
-  genderEnding, signature, slugify, todayPl, topicsOf,
+  genderEnding, signature, slugify, todayPl, topicsOf, STANDARD_GAP,
 } from './_lib.js';
 
 const ELI_ID = /^DU\/(\d{4})\/(\d{1,5})$/;
@@ -136,7 +136,7 @@ ${fact('Wejście w życie', a.entryIntoForce ? fmtNum(a.entryIntoForce) : 'brak 
 ${fact('Organ wydający', body ? esc(body) : 'brak danych')}
 </dl>
 
-<section><h2>Kiedy wchodzi w życie?</h2><p class="lead">${esc(when)}</p>${a.entryIntoForce && cat.id !== 'obwieszczenie' ? '<p class="note-s" style="margin-top:6px">Część przepisów może wchodzić w życie w innych terminach – szczegóły są w przepisach końcowych aktu.</p>' : ''}</section>
+<section><h2>Kiedy wchodzi w życie?</h2><p class="lead">${esc(when)}</p>${a.entryIntoForce && cat.id !== 'obwieszczenie' ? '<p class="note-s" style="margin-top:6px">Część przepisów może wchodzić w życie w innych terminach – szczegóły są w przepisach końcowych aktu.</p>' : ''}${published && published >= '2000' && a.entryIntoForce && (cat.id === 'ustawa' || cat.id === 'rozporzadzenie') ? `<p class="note-s" style="margin-top:6px">Jak często akty wchodzą w życie szybciej niż po 14 dniach: <a href="/vacatio-legis/${published.slice(0, 4)}/${published.slice(5, 7)}">monitor vacatio legis</a>.</p>` : ''}</section>
 
 <div><h2>Rodzaj i status</h2><p class="lead">${esc(lead)}</p></div>
 
@@ -195,7 +195,8 @@ export function whenAnswer(a, cat, published, today = todayPl()) {
   const vacText = vac == null || vac < 0 ? ''
     : vac === 0 ? 'w dniu ogłoszenia w Dzienniku Ustaw'
       : vac === 1 ? 'dzień po ogłoszeniu w Dzienniku Ustaw'
-        : `${vac} dni po ogłoszeniu w Dzienniku Ustaw${vac === 14 ? ' (standardowe vacatio legis)' : ''}`;
+        : vac === STANDARD_GAP ? 'po upływie 14 dni od ogłoszenia w Dzienniku Ustaw (standardowe vacatio legis)'
+          : `${vac} dni po ogłoszeniu w Dzienniku Ustaw`;
   const left = daysBetween(today, e);
   const g = cat.id === 'inne' ? 'y' : genderEnding(cat.label);
   const weszl = g === 'a' ? 'weszła' : g === 'e' ? 'weszło' : 'wszedł';

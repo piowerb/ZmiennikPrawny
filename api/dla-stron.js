@@ -44,7 +44,10 @@ ${topics.slice(0, 8).map(t => `<li><a href="/rss?temat=${encodeURIComponent(t)}"
 </ul>
 <p style="margin-top:12px;font-size:14px;color:var(--muted)">Dowolny temat: dopisz <code>?temat=…</code>, kilka tematów oddziel przecinkiem. Strony tematów: ${topics.slice(0, 4).map(t => `<a href="/akty/temat/${slugify(t)}">${esc(t)}</a>`).join(', ')}.</p>
 
-<div class="box">Widżet i RSS są darmowe. Dane pochodzą z oficjalnego API Sejmu RP, a ZmiennikPrawny nie jest serwisem Sejmu. Pytania: <span id="mail">kontakt [at] zmiennikprawny.pl</span>.</div>
+<h2>Kalendarz wejść w życie</h2>
+<p>Ustawy i rozporządzenia w dniu wejścia w życie, w Kalendarzu Google, Apple albo Outlooku – także dla wybranego tematu: <a href="/kalendarz">dodaj kalendarz</a>.</p>
+
+<div class="box">Widżet, RSS i kalendarz są darmowe. Dane pochodzą z oficjalnego API Sejmu RP, a ZmiennikPrawny nie jest serwisem Sejmu. Pytania: <span id="mail">kontakt [at] zmiennikprawny.pl</span>.</div>
 
 <script>
 // Adres e-mail składany dopiero w przeglądarce – boty czytające sam kod HTML go nie zobaczą.

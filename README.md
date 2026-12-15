@@ -123,6 +123,8 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 - **Powiadomienia** – po włączeniu telefon albo komputer daje znać, gdy w Dzienniku Ustaw pojawi się akt z obserwowanego tematu; kliknięcie otwiera ten akt. Dla chętnych także podsumowanie tygodnia w poniedziałek rano
 - **Dodaj do kalendarza** – plik `.ics` z datą wejścia aktu w życie i przypomnieniem dzień wcześniej (Kalendarz Google, Apple, Outlook)
 - **Strony aktów dla wyszukiwarek** – każdy akt ma publiczną stronę z datami, organem, tematami, aktami zmienionymi i gotowym wyjaśnieniem AI; do tego archiwum miesięcy i strony tematów
+- **Kalendarz wejść w życie** – kalendarz do subskrypcji w Google, Apple albo Outlooku, sam się aktualizuje; filtr tematu i rodzaju aktu
+- **Monitor vacatio legis** – co miesiąc: ile ustaw i rozporządzeń weszło w życie szybciej niż po standardowych 14 dniach od ogłoszenia, lista takich aktów, organy i dane CSV
 - **RSS i widżet** – kanały RSS według tematu i rodzaju aktu oraz widżet „Nowe przepisy” do wklejenia na stronę kancelarii, biura rachunkowego czy koła naukowego
 - **Klikalne tematy i organy** – jedno kliknięcie pokazuje wszystkie akty z danym tematem albo od danego organu; każdy temat ma swoją ikonkę
 - **Wyjaśnienia AI** – w szczegółach aktu jedno kliknięcie daje streszczenie prostym językiem: czego dotyczy, kogo dotyczy, najważniejsze zmiany i odpowiedzi na najczęstsze pytania, każda z przepisem; daty zawsze z ISAP, nie z AI
@@ -209,7 +211,8 @@ api/                            # funkcje serwerowe Vercel – publiczne strony 
 ├── akty.js                     # /akty, /akty/2026/12, /akty/temat/podatki – listy aktów
 ├── sitemap.js                  # /sitemap-akty.xml
 ├── rss.js                      # /rss?temat=…&rodzaj=…
-├── ics.js                      # /akt/2026/1586/kalendarz.ics
+├── ics.js                      # /akt/2026/1586/kalendarz.ics, /kalendarz i /kalendarz.ics (subskrypcja)
+├── vacatio.js                  # /vacatio-legis… – monitor vacatio legis i dane CSV
 ├── widzet.js                   # /widzet – widżet do osadzenia (iframe)
 ├── dla-stron.js                # /dla-stron – kod widżetu i lista kanałów RSS
 ├── projekt.js                  # /projekty i /projekt/10/3157 – projekty ustaw
@@ -331,6 +334,9 @@ Aplikacja jest narzędziem (`noindex`), ale każdy akt ma też publiczną stron�
 | `/rss`, `/rss?temat=podatek`, `/rss?rodzaj=ustawa` | kanały RSS |
 | `/widzet?temat=…&liczba=5&motyw=auto` | widżet do osadzenia w `<iframe>` |
 | `/dla-stron` | generator kodu widżetu i lista kanałów RSS |
+| `/kalendarz`, `/kalendarz.ics?temat=…&rodzaj=ustawa` | kalendarz do subskrypcji (Google, Apple, Outlook): akty w dniu wejścia w życie – nadchodzące i z ostatnich 30 dni, z filtrem tematu i rodzaju |
+| `/vacatio-legis`, `/vacatio-legis/2026/11` | monitor vacatio legis: ile ustaw i rozporządzeń wchodzi w życie szybciej niż po 14 dniach od ogłoszenia, miesiąc po miesiącu, z podziałem na organy |
+| `/vacatio-legis/dane.csv`, `/vacatio-legis/2026/11/dane.csv` | te same dane w CSV (średniki, UTF-8 – otwiera się w Excelu) |
 | `/projekty` | projekty ustaw w toku, pogrupowane według etapu |
 | `/projekt/10/3157` | strona projektu: etap, opis Kancelarii Sejmu, przebieg prac; po ogłoszeniu ustawy prowadzi do strony aktu |
 | `/egzamin`, `/egzamin/2026`, `/egzamin/dziedzina/prawo-karne` | publiczna baza 450 pytań z egzaminów wstępnych na aplikację adwokacką i radcowską (2024–2026), według egzaminu i dziedziny |

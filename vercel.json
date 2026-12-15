@@ -56,6 +56,30 @@
   ],
   "rewrites": [
     {
+      "source": "/kalendarz.ics",
+      "destination": "/api/ics?feed=1"
+    },
+    {
+      "source": "/kalendarz",
+      "destination": "/api/ics?strona=1"
+    },
+    {
+      "source": "/vacatio-legis",
+      "destination": "/api/vacatio"
+    },
+    {
+      "source": "/vacatio-legis/dane.csv",
+      "destination": "/api/vacatio?csv=1"
+    },
+    {
+      "source": "/vacatio-legis/:year(\\d{4})/:month(\\d{2})",
+      "destination": "/api/vacatio?year=:year&month=:month"
+    },
+    {
+      "source": "/vacatio-legis/:year(\\d{4})/:month(\\d{2})/dane.csv",
+      "destination": "/api/vacatio?year=:year&month=:month&csv=1"
+    },
+    {
       "source": "/akt/:year(\\d{4})/:pos(\\d{1,5})/kalendarz.ics",
       "destination": "/api/ics?year=:year&pos=:pos"
     },
@@ -155,6 +179,12 @@
     },
     "api/sitemap.js": {
       "includeFiles": "public/nauka/**"
+    },
+    "api/vacatio.js": {
+      "maxDuration": 20
+    },
+    "api/ics.js": {
+      "maxDuration": 15
     }
   }
 }

@@ -31,6 +31,8 @@ More than 1,600 acts were published in the Journal of Laws in 2026 by early Dece
 - **Bills in progress** – draft laws in the Sejm, Senate and with the President, with the full legislative timeline
 - **Public act and bill pages for search engines** (`/akt/2026/1586`, `/projekt/10/3157`) with `schema.org/Legislation` structured data, monthly and topic archives, a sitemap, **RSS feeds** and an embeddable **"New laws" widget** for law firm or student society websites
 - **Add to calendar** – an `.ics` event on the entry-into-force date with a reminder the day before
+- **Entry-into-force calendar** (`/kalendarz`) – a subscribable calendar for Google, Apple or Outlook that updates itself, filterable by topic and act type
+- **Vacatio legis monitor** (`/vacatio-legis`) – month by month: how many statutes and regulations entered into force sooner than the standard 14 days after publication, by issuing body, with CSV data
 
 ## Legal design
 

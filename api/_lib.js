@@ -43,6 +43,25 @@ export async function fetchRecent(days = 30) {
   return sortActs(items.filter(a => a?.ELI && !seen.has(a.ELI) && seen.add(a.ELI)));
 }
 
+/** Akty ogłoszone między dwiema datami (włącznie) – pełne pola wyszukiwarki, strona po stronie. */
+export async function fetchPublished(from, to) {
+  const url = offset => `${SEJM}/search?publisher=DU&pubDateFrom=${from}&pubDateTo=${to}&limit=500${offset ? `&offset=${offset}` : ''}`;
+  const first = await getJson(url(0), 12000);
+  const items = Array.isArray(first?.items) ? [...first.items] : [];
+  const total = Math.min(Number(first?.totalCount) || items.length, 5000);
+  const rest = [];
+  for (let offset = 500; offset < total; offset += 500) rest.push(getJson(url(offset), 12000));
+  for (const page of await Promise.all(rest)) if (Array.isArray(page?.items)) items.push(...page.items);
+  const seen = new Set();
+  return sortActs(items.filter(a => a?.ELI && !seen.has(a.ELI) && seen.add(a.ELI)));
+}
+
+/** Akty, które dopiero wejdą w życie – lista składana przez Workera (także z długim vacatio legis). */
+export async function fetchUpcoming() {
+  const data = await getJson(`${WORKER}/upcoming`, 6000);
+  return Array.isArray(data?.acts) ? data.acts : [];
+}
+
 /** Wszystkie akty z rocznika (lekka lista: tytuł, rodzaj, data ogłoszenia). */
 export async function fetchYear(year) {
   const data = await getJson(`${SEJM}/DU/${year}`, 15000);
@@ -86,7 +105,7 @@ export function prettifyBody(raw) {
     .join(' ');
 }
 
-function bodyFromTitle(title) {
+export function bodyFromTitle(title) {
   const t = title.toLowerCase();
   if (t.startsWith('ustawa')) return 'Sejm RP';
   if (t.includes('prezesa rady ministrów')) return 'Prezes Rady Ministrów';
@@ -152,7 +171,20 @@ export const fmtDate = iso => (iso ? new Intl.DateTimeFormat('pl-PL', { day: 'nu
 export const fmtNum = iso => (iso ? String(iso).slice(0, 10).split('-').reverse().join('.') : '');
 export const fmtShort = iso => (iso ? new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(asDate(iso)) : '');
 export const daysBetween = (fromIso, toIso) => Math.round((asDate(toIso) - asDate(fromIso)) / 864e5);
-const dni = n => (n === 1 ? '1 dzień' : `${n} dni`);
+export const dni = n => (n === 1 ? '1 dzień' : `${n} dni`);
+
+// ─── Vacatio legis ─────────────────────────────────────────────────────────
+// Art. 4 ust. 1 ustawy o ogłaszaniu aktów normatywnych: akt wchodzi w życie „po upływie 14 dni
+// od dnia ogłoszenia”. Dnia ogłoszenia się nie liczy, więc akt ogłoszony 1 marca wchodzi w życie
+// najwcześniej 16 marca – różnica dat wynosi wtedy 15 dni. To liczymy jako standardowy termin.
+export const STANDARD_GAP = 15;
+
+/** Dni kalendarzowe od ogłoszenia w Dzienniku Ustaw do wejścia w życie albo null, gdy brak dat. */
+export function vacatioDays(a) {
+  const pub = a?.promulgation;
+  const eff = a?.entryIntoForce;
+  return pub && eff ? daysBetween(pub, eff) : null;
+}
 
 /** „wchodzi w życie za 18 dni” / „obowiązuje od 1 stycznia 2027 r.” */
 export function effectiveText(iso, today = todayPl()) {
@@ -355,6 +387,8 @@ ${body}
 <a href="/akty">Nowe akty</a>
 <a href="/projekty">Projekty ustaw</a>
 <a href="/egzamin">Egzamin na aplikację</a>
+<a href="/kalendarz">Kalendarz</a>
+<a href="/vacatio-legis">Vacatio legis</a>
 <a href="/dla-stron">Widżet i RSS</a>
 <a href="${LANDING}/prywatnosc">Prywatność</a>
 <a href="${LANDING}/regulamin">Regulamin</a></nav>

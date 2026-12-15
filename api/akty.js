@@ -69,7 +69,7 @@ async function latestPage(res) {
 <p class="lead">W ciągu ostatnich 30 dni w Dzienniku Ustaw ogłoszono ${acts.length} ${plural(acts.length, 'akt', 'akty', 'aktów')}, w tym ${ustawy} ${plural(ustawy, 'ustawę', 'ustawy', 'ustaw')}. ${upcoming} z nich dopiero ${plural(upcoming, 'wejdzie', 'wejdą', 'wejdzie')} w życie. Lista aktualizuje się sama, na podstawie API Sejmu RP.</p>
 ${topics.length ? `<h2>Najczęstsze tematy</h2><div class="tags">${topics.slice(0, 8).map(([t, n]) => `<a class="tag" href="/akty/temat/${slugify(t)}">${esc(t)} (${n})</a>`).join('')}</div>` : ''}
 ${groupByDay(acts, today)}
-<div class="box">Wolisz dostawać to na telefon? W <a href="${SITE}/">aplikacji</a> dodasz tematy i włączysz powiadomienia. Możesz też dodać <a href="/rss">kanał RSS</a> albo <a href="/dla-stron">widżet na swoją stronę</a>. Co dopiero nadchodzi: <a href="/projekty">projekty ustaw</a>.</div>
+<div class="box">Wolisz dostawać to na telefon? W <a href="${SITE}/">aplikacji</a> dodasz tematy i włączysz powiadomienia. Możesz też dodać <a href="/rss">kanał RSS</a>, <a href="/kalendarz">kalendarz wejść w życie</a> albo <a href="/dla-stron">widżet na swoją stronę</a>. Co dopiero nadchodzi: <a href="/projekty">projekty ustaw</a>. Ile aktów wchodzi w życie szybciej niż po 14 dniach: <a href="/vacatio-legis">monitor vacatio legis</a>.</div>
 <h2>Archiwum według miesięcy</h2>
 ${monthLinks(Number(today.slice(0, 4)), null, today)}`;
 
@@ -135,7 +135,7 @@ async function topicPage(res, slug) {
 ${upcoming.length ? `<p class="day">Wkrótce wchodzi w życie<span>· ${upcoming.length}</span></p><ul class="list">${upcoming.sort((x, y) => x.entryIntoForce.localeCompare(y.entryIntoForce)).map(a => actItem(a, today)).join('')}</ul>` : ''}
 ${acts.length ? `<p class="day">Ostatnie 90 dni<span>· ${acts.length}</span></p><ul class="list">${acts.map(a => actItem(a, today)).join('')}</ul>` : ''}
 ${related.length ? `<h2>Powiązane tematy</h2><div class="tags">${related.map(([t]) => `<a class="tag" href="/akty/temat/${slugify(t)}">${esc(t)}</a>`).join('')}</div>` : ''}
-<div class="box">Nowe akty na ten temat możesz dostawać w powiadomieniach: w <a href="${SITE}/">aplikacji</a> dodaj temat w zakładce „Obserwowane”. Jest też <a href="/rss?temat=${encodeURIComponent(name)}">kanał RSS dla tego tematu</a>.</div>`;
+<div class="box">Nowe akty na ten temat możesz dostawać w powiadomieniach: w <a href="${SITE}/">aplikacji</a> dodaj temat w zakładce „Obserwowane”. Jest też <a href="/rss?temat=${encodeURIComponent(name)}">kanał RSS</a> i <a href="/kalendarz?temat=${encodeURIComponent(name)}">kalendarz wejść w życie</a> dla tego tematu.</div>`;
 
   return send(res, 200, page({
     title: `Nowe przepisy: ${name} – Dziennik Ustaw | ZmiennikPrawny`,

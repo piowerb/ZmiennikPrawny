@@ -19,6 +19,12 @@ export default async function handler(req, res) {
     add(`${SITE}/`, today, 'daily');
     add(`${SITE}/akty`, today, 'daily');
     add(`${SITE}/dla-stron`, null, 'monthly');
+    add(`${SITE}/kalendarz`, today, 'daily');
+    add(`${SITE}/vacatio-legis`, today, 'daily');
+    for (let i = 0; i < 12; i++) {
+      const d = new Date(Date.UTC(y, m - 1 - i, 1));
+      add(`${SITE}/vacatio-legis/${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`, i === 0 ? today : null, i === 0 ? 'daily' : 'monthly');
+    }
     add(`${SITE}/projekty`, today, 'daily');
     add(`${SITE}/egzamin`, null, 'monthly');
     for (const yy of years()) add(`${SITE}/egzamin/${yy}`, null, 'yearly');
