@@ -8,6 +8,7 @@ import { CHEV, LANDING, SITE, clip, daysBetween, esc, fmtDate, fmtNum, icon, not
 import {
   PHASES, PHASE_ORDER, appProjectUrl, fetchProcess, fetchProjectList, firstSentence, projectPath, sejmUrl,
 } from './_projekty.js';
+import { stageInfo } from '../src/shared/etapy.js';
 
 export default async function handler(req, res) {
   try {
@@ -116,7 +117,11 @@ ${eliM ? `<div class="box"><b>Ustawa została ogłoszona</b> w Dzienniku Ustaw j
 
 ${desc ? `<div><h2>O czym jest projekt</h2><p class="lead">${esc(desc)}</p><p class="note-s" style="margin-top:6px">Opis: Kancelaria Sejmu. Treść projektu może się jeszcze zmienić w trakcie prac.</p></div>` : ''}
 
-${stages.length ? `<div><h2>Przebieg prac</h2><ol class="tl">${stages.map((s, i) => `<li${i === 0 ? ' class="first"' : ''}><span class="w">${esc(s.name)}</span><span class="when">${s.date ? num(s.date) : 'bez daty'}${s.decision ? ` · ${esc(s.decision)}` : ''}</span></li>`).join('')}</ol></div>` : ''}
+${stages.length ? `<div><h2>Przebieg prac</h2><ol class="tl">${stages.map((s, i) => {
+    const info = stageInfo(s.name, s.decision);
+    const hint = [info?.hint, info?.decisionHint].filter(Boolean).join(' ');
+    return `<li${i === 0 ? ' class="first"' : ''}><span class="w">${esc(s.name)}</span><span class="when">${info?.where ? `<b class="where">${esc(info.where)}</b> · ` : ''}${s.date ? num(s.date) : 'bez daty'}${s.decision ? ` · ${esc(s.decision)}` : ''}</span>${hint ? `<span class="hint">${esc(hint)}</span>` : ''}</li>`;
+  }).join('')}</ol><p class="note-s" style="margin-top:10px">Objaśnienia etapów są uproszczone – na podstawie Konstytucji i Regulaminu Sejmu.</p></div>` : ''}
 
 <div class="btns">
 ${eliM ? `<a class="btn primary" href="/akt/${eliM[1]}/${eliM[2]}">${icon('pdf')} Ogłoszona ustawa</a>` : `<a class="btn primary" href="${sejmUrl(p)}" rel="noopener">${icon('ext')} Przebieg prac na sejm.gov.pl</a>`}

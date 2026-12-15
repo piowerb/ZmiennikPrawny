@@ -6,6 +6,7 @@ import { Highlight, fmt } from '../lib/text';
 import { PHASE_META, capitalizeFirst } from '../lib/phases';
 import { romanTerm, sejmProcessUrl, termOf } from '../services/projectsService';
 import { ProjectBadges } from './ProjectList';
+import { stageInfo } from '../../shared/etapy.js';
 
 export function ProjectDetail({ project: p, search }: { project: Project; search: string }) {
   const [copied, setCopied] = useState(false);
@@ -62,7 +63,10 @@ export function ProjectDetail({ project: p, search }: { project: Project; search
         <div>
           <h2 className="text-sm font-semibold text-gray-500 dark:text-[#9aa59f] mb-2">Przebieg prac</h2>
           <ol className="relative border-l-2 border-gray-200 dark:border-[#26302b] ml-1.5 space-y-3">
-            {stages.map((s, i) => (
+            {stages.map((s, i) => {
+              const info = stageInfo(s.name, s.decision);
+              const hint = [info?.hint, info?.decisionHint].filter(Boolean).join(' ');
+              return (
               <li key={i} className="pl-4 relative">
                 <span
                   aria-hidden
@@ -72,12 +76,16 @@ export function ProjectDetail({ project: p, search }: { project: Project; search
                 />
                 <p className={`text-sm ${i === 0 ? 'font-semibold text-gray-900 dark:text-[#e8ece9]' : 'text-gray-800 dark:text-[#c9d1cc]'}`}>{s.name}</p>
                 <p className="text-xs text-gray-500 dark:text-[#9aa59f]">
+                  {info?.where && <span className="font-semibold text-gray-700 dark:text-[#c9d1cc]">{info.where} · </span>}
                   {s.date ? fmt(s.date) : 'bez daty'}
                   {s.decision ? ` · ${s.decision}` : ''}
                 </p>
+                {hint && <p className="text-xs leading-relaxed mt-0.5 text-gray-500 dark:text-[#9aa59f]">{hint}</p>}
               </li>
-            ))}
+              );
+            })}
           </ol>
+          <p className="text-xs mt-2.5 text-gray-500 dark:text-[#7f8a84]">Objaśnienia etapów są uproszczone – na podstawie Konstytucji i Regulaminu Sejmu.</p>
         </div>
       )}
 

@@ -171,7 +171,7 @@
   ],
   "functions": {
     "api/og.js": {
-      "includeFiles": "{api/_og/**,public/nauka/**}",
+      "includeFiles": "{api/_og/**,public/nauka/**,node_modules/.pnpm/harfbuzzjs@*/node_modules/harfbuzzjs/hb.wasm}",
       "maxDuration": 15
     },
     "api/egzamin.js": {

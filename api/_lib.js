@@ -322,6 +322,8 @@ main .wrap>.day+.list,main .wrap>.list+.day{margin-top:0}
 .tl .w{display:block;font-size:14px;color:var(--ink2)}
 .tl li.first .w{font-weight:600;color:var(--ink)}
 .tl .when{display:block;font-size:12px;color:var(--muted)}
+.tl .when .where{font-weight:600;color:var(--ink2)}
+.tl .hint{display:block;font-size:13px;line-height:1.45;color:var(--muted);margin-top:3px}
 @media (prefers-color-scheme:dark){.tl li::before{border-color:#3a4640}}
 .box{background:var(--ai-bg);border:1px solid var(--ai-line);border-radius:16px;padding:14px 16px;font-size:14px;color:var(--ink2)}
 .box a{color:var(--green);font-weight:500}
