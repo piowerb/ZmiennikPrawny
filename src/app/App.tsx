@@ -14,6 +14,7 @@ import { ProjectList } from './components/ProjectList';
 import { ProjectDetail } from './components/ProjectDetail';
 import { Learn } from './components/Learn';
 import { LearnEgg } from './components/LearnEgg';
+import { InstallButton } from './components/InstallButton';
 import { PHASE_META, PHASE_ORDER, matchesProject } from './lib/phases';
 import { PushState, disablePush, enablePush, getPushState, syncPushTopics } from './services/pushService';
 
@@ -542,6 +543,7 @@ export default function App() {
                 <ShieldIcon className="w-3.5 h-3.5" aria-hidden />Bez konta i ciasteczek
               </span>
             </div>
+            <InstallButton />
             <p className="mt-4 mx-auto max-w-lg leading-relaxed text-balance">
               ZmiennikPrawny jest niezależną aplikacją, a nie serwisem Sejmu RP. Informacje w aplikacji nie są poradą prawną – moc prawną ma wyłącznie tekst w Dzienniku Ustaw.
             </p>
