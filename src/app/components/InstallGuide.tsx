@@ -26,7 +26,7 @@ const AppIcon = ({ size }: { size: number }) => (
   <img src={logo} alt="" className="block flex-none shadow-sm" style={{ width: size, height: size }} />
 );
 
-// Kursor myszy (strzałka) i „stuknięcie palcem” – wskazują, gdzie kliknąć
+// Kursor myszy (strzałka) i „dotknięcie palcem” – wskazują, gdzie kliknąć
 const Cursor = ({ className = '' }: { className?: string }) => (
   <svg viewBox="0 0 12 18" className={`absolute w-[9px] h-[14px] drop-shadow ${className}`} aria-hidden>
     <path d="M1 1v14l3.6-3.4 2.3 5.2 2.2-1-2.3-5.1H12z" fill="#000" stroke="#fff" strokeWidth="1.2" strokeLinejoin="round" />
@@ -199,7 +199,7 @@ const STEPS: Record<Guide, { pic: ReactNode; text: string }[]> = {
     { pic: <MacStep3 />, text: 'Gotowe – otwieraj z Docka' },
   ],
   ios: [
-    { pic: <IosStep1 />, text: 'Stuknij „Udostępnij” lub „⋯”' },
+    { pic: <IosStep1 />, text: 'Kliknij „Udostępnij” lub „⋯”' },
     { pic: <IosStep2 />, text: 'Wybierz „Do ekranu początkowego”' },
     { pic: <IosStep3 />, text: 'Gotowe – ikona jest na ekranie' },
   ],
