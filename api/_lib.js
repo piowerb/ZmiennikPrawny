@@ -303,6 +303,9 @@ footer a{text-decoration:none;display:inline-flex;align-items:center;min-height:
 :focus-visible{outline:3px solid #7fc7a4;outline-offset:2px;border-radius:8px}
 `;
 
+// Cloudflare Web Analytics: ten sam token co w aplikacji (index.html), bez ciasteczek.
+const BEACON = `<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "b5dc578e51b3411e81f23decb364fbd8"}'></script>`;
+
 /** Cała strona: nagłówek jak na zmiennikprawny.pl, treść, stopka z zastrzeżeniem. */
 export function page({ title, description, path, body, jsonLd = [], robots = 'index, follow', ogType = 'website', back = null, image = null, css = '' }) {
   const img = image || `${SITE}/og-image.png`;
@@ -356,6 +359,7 @@ ${body}
 <a href="${LANDING}/prywatnosc">Prywatność</a>
 <a href="${LANDING}/regulamin">Regulamin</a></nav>
 </div></footer>
+${BEACON}
 </body>
 </html>`;
 }
@@ -379,10 +383,10 @@ export function cspFor(html) {
     .map(m => `'sha256-${createHash('sha256').update(m[1], 'utf8').digest('base64')}'`);
   return [
     "default-src 'self'",
-    ["script-src 'self'", ...new Set(hashes)].join(' '),
+    ["script-src 'self' https://static.cloudflareinsights.com", ...new Set(hashes)].join(' '),
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
-    "connect-src 'self'",
+    "connect-src 'self' https://cloudflareinsights.com",
     "frame-src 'self'",
     "frame-ancestors 'none'",
     "base-uri 'self'",
