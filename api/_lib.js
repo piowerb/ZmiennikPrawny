@@ -344,9 +344,15 @@ ${ld}
 <main><div class="wrap">
 ${body}
 </div></main>
-<footer><div class="wrap">
+<footer><div class="wrap" data-nosnippet>
 <p>ZmiennikPrawny jest niezależną aplikacją, a nie serwisem Sejmu RP. Informacje na tej stronie nie są poradą prawną – moc prawną ma wyłącznie tekst w Dzienniku Ustaw. Dane: API Sejmu RP.</p>
-<nav><a href="${LANDING}/">zmiennikprawny.pl</a><a href="/akty">Nowe akty</a><a href="/projekty">Projekty ustaw</a><a href="/egzamin">Egzamin na aplikację</a><a href="/dla-stron">Widżet i RSS</a><a href="${LANDING}/prywatnosc">Prywatność</a><a href="${LANDING}/regulamin">Regulamin</a></nav>
+<nav><a href="${LANDING}/">zmiennikprawny.pl</a>
+<a href="/akty">Nowe akty</a>
+<a href="/projekty">Projekty ustaw</a>
+<a href="/egzamin">Egzamin na aplikację</a>
+<a href="/dla-stron">Widżet i RSS</a>
+<a href="${LANDING}/prywatnosc">Prywatność</a>
+<a href="${LANDING}/regulamin">Regulamin</a></nav>
 </div></footer>
 </body>
 </html>`;
