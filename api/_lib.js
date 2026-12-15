@@ -2,6 +2,8 @@
 // Pliki w /api zaczynające się od „_” Vercel traktuje jako zwykły kod, a nie jako adresy.
 // Dane: oficjalne API Sejmu RP (ELI). Bez ciasteczek, bez śledzenia.
 
+import { createHash } from 'node:crypto';
+
 export const SITE = 'https://app.zmiennikprawny.pl';
 export const LANDING = 'https://zmiennikprawny.pl';
 export const SEJM = 'https://api.sejm.gov.pl/eli/acts';
@@ -369,9 +371,32 @@ export function notFound(res, message = 'Nie ma takiej strony') {
   return send(res, 404, html, 'text/html', 300);
 }
 
+// Content-Security-Policy dla stron HTML: skrypty tylko z tej domeny i te wbudowane w stronę,
+// które sami napisaliśmy (rozpoznawane po skrócie SHA-256). Wstrzyknięty obcy skrypt się nie uruchomi.
+const INLINE_SCRIPT = /<script(?![^>]*\b(?:src=|type="application\/ld\+json"))[^>]*>([\s\S]*?)<\/script>/g;
+export function cspFor(html) {
+  const hashes = [...String(html).matchAll(INLINE_SCRIPT)]
+    .map(m => `'sha256-${createHash('sha256').update(m[1], 'utf8').digest('base64')}'`);
+  return [
+    "default-src 'self'",
+    ["script-src 'self'", ...new Set(hashes)].join(' '),
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data:",
+    "connect-src 'self'",
+    "frame-src 'self'",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "object-src 'none'",
+  ].join('; ');
+}
+
 export function send(res, status, body, type, maxAge = 3600, extra = {}) {
   res.statusCode = status;
   res.setHeader('Content-Type', `${type}; charset=utf-8`);
+  if (type === 'text/html' && !Object.keys(extra).some(k => k.toLowerCase() === 'content-security-policy')) {
+    res.setHeader('Content-Security-Policy', cspFor(body));
+  }
   // Pamięć Vercela: odpowiedź świeża przez maxAge, potem podawana dalej, gdy w tle pobiera się nowa.
   res.setHeader('Cache-Control', status < 400 || status === 404
     ? `public, max-age=300, s-maxage=${maxAge}, stale-while-revalidate=86400`

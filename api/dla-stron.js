@@ -20,7 +20,7 @@ export default async function handler(req, res) {
 <p class="lead">Darmowy widżet z najnowszymi aktami z Dziennika Ustaw – dla kancelarii, biur rachunkowych, kół naukowych i blogów. Wklejasz kod raz, a lista aktualizuje się sama. Bez ciasteczek i śledzenia odwiedzających.</p>
 
 <h2>1. Wybierz, co ma pokazywać</h2>
-<form id="f" class="facts" onsubmit="return false">
+<form id="f" class="facts">
 <label class="fact"><dt>Temat (opcjonalnie)</dt><dd><input id="temat" list="tematy" placeholder="np. podatek, prawo pracy" style="width:100%;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit"></dd></label>
 <label class="fact"><dt>Liczba aktów</dt><dd><select id="liczba" style="font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit"><option>3</option><option selected>5</option><option>8</option><option>10</option></select></dd></label>
 <label class="fact"><dt>Motyw</dt><dd><select id="motyw" style="font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit"><option value="auto">jak w systemie</option><option value="jasny">jasny</option><option value="ciemny">ciemny</option></select></dd></label>
@@ -48,6 +48,7 @@ ${topics.slice(0, 8).map(t => `<li><a href="/rss?temat=${encodeURIComponent(t)}"
 
 <script>
 // Adres e-mail składany dopiero w przeglądarce – boty czytające sam kod HTML go nie zobaczą.
+(function(){var f=document.getElementById('f');f&&f.addEventListener('submit',function(e){e.preventDefault();});})();
 (function(){var m=document.getElementById('mail');if(!m)return;var e=['kontakt',['zmiennikprawny','pl'].join('.')].join('\x40');var a=document.createElement('a');a.href='mai'+'lto:'+e;a.textContent=e;m.replaceWith(a);})();
 (function(){
   var site=${JSON.stringify(SITE)};
