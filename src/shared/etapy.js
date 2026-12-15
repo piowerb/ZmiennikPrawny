@@ -4,33 +4,33 @@
 // Podstawa: Konstytucja RP (art. 118–122) i Regulamin Sejmu (art. 37–54).
 
 const STAGES = [
-  [/^projekt wpłynął/i, 'Sejm', 'Projekt złożono u Marszałka Sejmu i nadano mu numer druku. Marszałek kieruje go teraz do pierwszego czytania.'],
+  [/^projekt wpłynął/i, 'Sejm', 'Projekt trafił do Marszałka Sejmu. Następnie zostaje wydrukowany jako druk sejmowy i skierowany do pierwszego czytania.'],
   [/skierowano do i czytania na posiedzeniu/i, 'Sejm', 'Pierwsze czytanie odbędzie się na sali posiedzeń. Tak jest obowiązkowo m.in. przy kodeksach, ustawach podatkowych, budżecie i zmianach Konstytucji.'],
   [/skierowano do i czytania/i, 'Sejm', 'Marszałek zdecydował, że pierwsze czytanie odbędzie się w komisji sejmowej, a nie na sali posiedzeń.'],
-  [/^i czytanie/i, 'Sejm', 'Wnioskodawca przedstawia projekt, posłowie zadają pytania i dyskutują o jego założeniach. Można tu wnioskować o odrzucenie całego projektu.'],
-  [/^ii czytanie/i, 'Sejm', 'Sejm słucha sprawozdania komisji i debatuje. To ostatni moment, w którym posłowie mogą zgłosić poprawki.'],
-  [/^iii czytanie/i, 'Sejm', 'Głosowanie: najpierw nad poprawkami, potem nad całą ustawą. Uchwalona ustawa trafia do Senatu.'],
+  [/^i czytanie/i, 'Sejm', 'Wnioskodawca przedstawia projekt, posłowie zadają pytania i dyskutują o jego założeniach. Można tu wnioskować o odrzucenie całego projektu (z wyjątkiem projektów obywatelskich).'],
+  [/^ii czytanie/i, 'Sejm', 'Sejm słucha sprawozdania komisji i debatuje. Poprawki można zgłaszać tylko do końca tego czytania.'],
+  [/^iii czytanie/i, 'Sejm', 'Głosowanie nad ewentualnym wnioskiem o odrzucenie, nad poprawkami i nad całą ustawą. Uchwalona ustawa trafia do Senatu.'],
   [/komisjach nad stanowiskiem senatu/i, 'Sejm', 'Komisja sejmowa opiniuje poprawki Senatu i rekomenduje, które przyjąć.'],
-  [/rozpatrywanie na forum sejmu stanowiska senatu/i, 'Sejm', 'Sejm głosuje nad poprawkami Senatu. Odrzucić je może tylko bezwzględną większością głosów.'],
+  [/rozpatrywanie na forum sejmu stanowiska senatu/i, 'Sejm', 'Sejm głosuje nad stanowiskiem Senatu – poprawkami albo wnioskiem o odrzucenie ustawy. Odrzucić je może tylko bezwzględną większością głosów, w obecności co najmniej połowy posłów.'],
   [/komisjach po ii czytaniu/i, 'Sejm', 'Komisja opiniuje poprawki zgłoszone w drugim czytaniu i rekomenduje, które przyjąć.'],
   [/komisjach po i czytaniu|rozpatrywanie w komisjach|podkomisj/i, 'Sejm', 'Komisja omawia projekt przepis po przepisie, może go zmieniać i przygotowuje sprawozdanie dla Sejmu.'],
-  [/stanowisko senatu|senat/i, 'Senat', 'Senat ma 30 dni, żeby przyjąć ustawę bez zmian, wprowadzić poprawki albo ją odrzucić. Jeśli nic nie zrobi, ustawa przechodzi w wersji z Sejmu.'],
-  [/przekazano prezydentowi/i, 'Prezydent', 'Prezydent ma 21 dni, żeby podpisać ustawę, zawetować ją albo skierować do Trybunału Konstytucyjnego.'],
+  [/stanowisko senatu|senat/i, 'Senat', 'Senat ma 30 dni (przy ustawie pilnej 14, przy budżetowej 20), żeby przyjąć ustawę bez zmian, wprowadzić poprawki albo ją odrzucić. Jeśli nic nie zrobi, ustawa przechodzi w wersji z Sejmu.'],
+  [/przekazano prezydentowi/i, 'Prezydent', 'Prezydent ma 21 dni, żeby podpisać ustawę, zawetować ją albo skierować do Trybunału Konstytucyjnego. Przy ustawie pilnej i budżetowej ma 7 dni, a budżetowej nie może zawetować.'],
   [/prezydent podpisał/i, 'Prezydent', 'Ustawa czeka na ogłoszenie w Dzienniku Ustaw. Dopiero od ogłoszenia liczy się termin do wejścia w życie.'],
-  [/weto/i, 'Prezydent', 'Prezydent odmówił podpisu i odesłał ustawę Sejmowi. Sejm może odrzucić weto większością 3/5 głosów, przy obecności co najmniej połowy posłów.'],
+  [/weto/i, 'Prezydent', 'Prezydent odmówił podpisu i odesłał ustawę Sejmowi. Sejm może odrzucić weto większością 3/5 głosów, w obecności co najmniej połowy posłów – wtedy Prezydent ma 7 dni na podpis.'],
   [/trybunał/i, 'Trybunał Konstytucyjny', 'Trybunał sprawdza, czy ustawa jest zgodna z Konstytucją. Do tego czasu Prezydent jej nie podpisuje.'],
-  [/stanowisko rządu/i, 'Rząd', 'Rząd przedstawił opinię o projekcie, który przygotował ktoś inny, np. posłowie albo Senat.'],
-  [/wysłuchanie publiczne/i, 'Sejm', 'Każdy zainteresowany mógł zabrać głos w sprawie projektu przed komisją.'],
+  [/stanowisko rządu/i, 'Rząd', 'Rząd przedstawił stanowisko wobec projektu, który przygotował ktoś inny, np. posłowie albo Senat.'],
+  [/wysłuchanie publiczne/i, 'Sejm', 'Osoby i organizacje, które się zgłosiły, mogły przedstawić komisji swoje zdanie o projekcie.'],
   [/opinia/i, null, 'Do Sejmu wpłynęła opinia o projekcie. Nie jest wiążąca, ale posłowie mogą ją uwzględnić.'],
 ];
 
 const DECISIONS = [
   [/niezwłocznie przystąpiono do iii czytania/i, 'Sejm od razu przeszedł do głosowania, bez odsyłania projektu do komisji.'],
-  [/niezwłocznie przystąpiono do ii czytania/i, 'Sejm od razu przeszedł do drugiego czytania, bez prac w komisji.'],
+  [/niezwłocznie przystąpiono do ii czytania/i, 'Sejm od razu przeszedł do drugiego czytania, bez kierowania projektu do komisji.'],
   [/skierowano ponownie do komisji/i, 'Zgłoszono poprawki, więc komisja musi je zaopiniować przed głosowaniem.'],
   [/niedokończone/i, 'Czytanie nie zostało dokończone i będzie kontynuowane.'],
   [/przyjęto poprawki/i, 'Poprawki Senatu weszły do tekstu ustawy.'],
-  [/odrzucon/i, 'Na tym prace nad projektem się kończą.'],
+  [/^(odrzucono|odrzucony)$/i, 'Na tym prace nad projektem się kończą.'],
 ];
 
 /** Gdzie jest projekt na danym etapie i co ten etap oznacza. Nieznany etap → null. */
