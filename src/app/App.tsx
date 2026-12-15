@@ -434,8 +434,8 @@ export default function App() {
               <a href="https://zmiennikprawny.pl/prywatnosc" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#e8ece9]">Prywatność</a>
               <a href="https://zmiennikprawny.pl/regulamin" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#e8ece9]">Regulamin</a>
               <a href="https://zmiennikprawny.pl" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#e8ece9]">zmiennikprawny.pl</a>
-              <a href="https://github.com/piowerb" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#e8ece9]">
-                <GithubIcon className="w-3.5 h-3.5" aria-hidden />Piotr Werbowy
+              <a href="https://github.com/piowerb/ZmiennikPrawny" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#e8ece9]">
+                <GithubIcon className="w-3.5 h-3.5" aria-hidden />Kod na GitHubie
               </a>
             </div>
           </footer>
