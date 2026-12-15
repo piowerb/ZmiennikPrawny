@@ -96,28 +96,9 @@ export function category(type = '', title = '') {
   return { id: 'inne', label: type || 'Inny akt', cls: 'i' };
 }
 
-const LOWER_WORDS = new Set(['i', 'w', 'z', 'do', 'na', 'oraz', 'od', 'ds.', 'dla']);
-export function prettifyBody(raw) {
-  if (raw.trim().toUpperCase() === 'SEJM') return 'Sejm RP';
-  return raw.replace(/^MIN\.\s*/i, 'MINISTER ').replace(/^PREZ\.\s*/i, 'PREZES ').replace(/\s+/g, ' ').trim()
-    .toLowerCase().split(' ')
-    .map((w, i) => (i > 0 && LOWER_WORDS.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)))
-    .join(' ');
-}
-
-export function bodyFromTitle(title) {
-  const t = title.toLowerCase();
-  if (t.startsWith('ustawa')) return 'Sejm RP';
-  if (t.includes('prezesa rady ministrów')) return 'Prezes Rady Ministrów';
-  if (t.includes('rady ministrów')) return 'Rada Ministrów';
-  if (t.includes('marszałka sejmu')) return 'Marszałek Sejmu';
-  if (t.includes('prezydenta')) return 'Prezydent RP';
-  const m = title.match(/Ministra (.+?) z dnia/);
-  return m ? `Minister ${m[1].trim()}` : null;
-}
-
-export const issuingBody = a =>
-  (a.releasedBy?.length ? a.releasedBy.map(prettifyBody).join(', ') : bodyFromTitle(a.title || '')) || null;
+// Organ wydający: najpierw z tytułu aktu, releasedBy z API tylko zapasowo (src/shared/organ.js)
+import { bodyFromTitle, issuingBody, prettifyBody } from '../src/shared/organ.js';
+export { bodyFromTitle, issuingBody, prettifyBody };
 
 const SWAP = {
   'energetyczna gospodarka': 'gospodarka energetyczna', 'finansowa gospodarka': 'gospodarka finansowa',

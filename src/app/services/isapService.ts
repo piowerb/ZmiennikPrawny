@@ -1,6 +1,7 @@
 import { LegalAct, LegalActCategory } from '../types/LegalAct';
 import { naturalKeyword } from '../lib/keywords';
 import { searchTerms } from '../lib/text';
+import { issuingBody as organOf } from '../../shared/organ.js';
 
 const API = 'https://api.sejm.gov.pl/eli/acts';
 const DAYS_BACK = 30;
@@ -31,35 +32,6 @@ const mapType = (type = '', title = ''): LegalActCategory => {
   return 'komunikat';
 };
 
-// "MIN. ROLNICTWA I ROZWOJU WSI" -> "Minister Rolnictwa i Rozwoju Wsi"
-const LOWER_WORDS = new Set(['i', 'w', 'z', 'do', 'na', 'oraz', 'od', 'ds.', 'dla']);
-const prettifyBody = (raw: string): string => {
-  if (raw.trim().toUpperCase() === 'SEJM') return 'Sejm RP';
-  const expanded = raw
-    .replace(/^MIN\.\s*/i, 'MINISTER ')
-    .replace(/^PREZ\.\s*/i, 'PREZES ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return expanded
-    .toLowerCase()
-    .split(' ')
-    .map((w, i) => (i > 0 && LOWER_WORDS.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)))
-    .join(' ');
-};
-
-// Zapasowo, gdy API nie poda organu: odczyt z tytułu ("Rozporządzenie Ministra Zdrowia z dnia…")
-const bodyFromTitle = (title: string): string => {
-  const t = title.toLowerCase();
-  if (t.startsWith('ustawa')) return 'Sejm RP';
-  if (t.includes('prezesa rady ministrów')) return 'Prezes Rady Ministrów';
-  if (t.includes('rady ministrów')) return 'Rada Ministrów';
-  if (t.includes('marszałka sejmu')) return 'Marszałek Sejmu';
-  if (t.includes('prezydenta')) return 'Prezydent RP';
-  const m = title.match(/Ministra (.+?) z dnia/);
-  if (m) return `Minister ${m[1].trim()}`;
-  return 'Organ państwowy';
-};
-
 const pad = (n: number, len: number) => String(n).padStart(len, '0');
 
 const convert = (a: ApiAct): LegalAct => {
@@ -67,9 +39,8 @@ const convert = (a: ApiAct): LegalAct => {
   const date = new Date(dateStr);
   const days = Math.max(0, Math.floor((Date.now() - date.getTime()) / 86400000));
 
-  const issuingBody = a.releasedBy && a.releasedBy.length
-    ? a.releasedBy.map(prettifyBody).join(', ')
-    : bodyFromTitle(a.title);
+  // Organ z tytułu aktu – releasedBy z API bywa błędne (src/shared/organ.js)
+  const issuingBody = organOf(a) || 'Organ państwowy';
 
   const tags = [...new Set((a.keywords || []).filter(Boolean).map(naturalKeyword))].slice(0, 5);
 

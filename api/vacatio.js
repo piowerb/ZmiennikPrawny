@@ -10,7 +10,7 @@
 // w uzasadnionych przypadkach (art. 4 ust. 2), więc zestawienie pokazuje tylko, jak często się to zdarza.
 
 import {
-  LANDING, MONTHS, SITE, STANDARD_GAP, actPath, bodyFromTitle, category, dni, esc, fetchPublished, fmtNum, issuingBody,
+  LANDING, MONTHS, SITE, STANDARD_GAP, actPath, category, dni, esc, fetchPublished, fmtNum, issuingBody,
   notFound, page, plural, send, serverError, signature, todayPl, vacatioDays,
 } from './_lib.js';
 
@@ -37,8 +37,8 @@ export function bucketOf(days) {
   return 'standard';
 }
 
-/** Organ do zestawień: przy rozporządzeniach pewniejszy jest tytuł („Rozporządzenie Ministra Zdrowia…”). */
-export const organOf = a => (category(a.type, a.title).id === 'ustawa' ? 'Sejm RP' : bodyFromTitle(a.title || '') || issuingBody(a) || 'brak danych');
+/** Organ do zestawień – z tytułu aktu (src/shared/organ.js). */
+export const organOf = a => issuingBody(a) || 'brak danych';
 
 /** Ustawy i rozporządzenia z obiema datami, z policzonym vacatio legis. */
 export function measured(acts) {
