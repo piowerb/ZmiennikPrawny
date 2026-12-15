@@ -328,6 +328,7 @@ export function page({ title, description, path, body, jsonLd = [], robots = 'in
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="${esc(img)}">
 <link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="alternate" type="application/rss+xml" title="ZmiennikPrawny – nowe akty z Dziennika Ustaw" href="${SITE}/rss">
 <meta name="theme-color" content="#005130">
