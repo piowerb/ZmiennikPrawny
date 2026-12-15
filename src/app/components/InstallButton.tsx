@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { MonitorDownIcon, SmartphoneIcon } from 'lucide-react';
+import { InstallGuide, type Guide } from './InstallGuide';
 
 // Instalacja aplikacji (PWA) – przycisk w stopce.
 // Chrome i Edge dają zdarzenie beforeinstallprompt: przycisk otwiera wtedy systemowe okienko instalacji.
@@ -33,10 +34,10 @@ const isSafari = /Safari\//.test(ua) && !/Chrome|Chromium|CriOS|Edg|FxiOS|Firefo
 const safariVersion = Number(ua.match(/Version\/(\d+)/)?.[1] || 0);
 
 // Instrukcja dla Safari: na Macu „Dodaj do Docka” jest od Safari 17, na iPhonie i iPadzie – ekran początkowy
-function safariHint(): string | null {
+function safariGuide(): Guide | null {
   if (!isSafari) return null;
-  if (isMobile) return 'W Safari stuknij „Udostępnij”, a potem „Do ekranu początkowego”.';
-  if (safariVersion >= 17) return 'W Safari wybierz z menu Plik → „Dodaj do Docka”.';
+  if (isMobile) return 'ios';
+  if (safariVersion >= 17) return 'mac';
   return null;
 }
 
@@ -52,7 +53,7 @@ export function InstallButton() {
   }, []);
 
   if (done || installed()) return null;
-  const manual = safariHint();
+  const manual = safariGuide();
   if (!deferred && !manual) return null;
 
   const label = isMobile ? 'Dodaj do ekranu głównego' : 'Zainstaluj ZmiennikPrawny na komputerze';
@@ -81,7 +82,7 @@ export function InstallButton() {
       >
         <Icon className="w-3.5 h-3.5" aria-hidden />{label}
       </button>
-      {hint && manual && <p className="leading-relaxed" role="status">{manual} {isMobile ? 'Ikona aplikacji pojawi się obok innych.' : 'Aplikacja otworzy się we własnym oknie.'}</p>}
+      {hint && manual && <InstallGuide guide={manual} />}
     </div>
   );
 }
