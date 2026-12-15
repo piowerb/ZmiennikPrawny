@@ -157,6 +157,23 @@ export default function App() {
   };
   useEffect(() => { if (tab === 'projects' && projState === 'idle') loadProjects(); }, [tab, projState]);
 
+  // Po załadowaniu aktów pobieramy projekty w tle, żeby zakładka od razu pokazywała liczbę.
+  // Jeśli to się nie uda, nic nie pokazujemy – zakładka spróbuje ponownie przy otwarciu.
+  const projPrefetched = useRef(false);
+  useEffect(() => {
+    if (loading || projPrefetched.current || projState !== 'idle') return;
+    const run = () => {
+      projPrefetched.current = true;
+      setProjState(s => (s === 'idle' ? 'loading' : s));
+      fetchProjects()
+        .then(data => { setProjects(data.projects); setProjUpdated(data.updated); setProjState('done'); })
+        .catch(() => setProjState(s => (s === 'loading' ? 'idle' : s)));
+    };
+    const ric = (window as any).requestIdleCallback as ((cb: () => void, o?: { timeout: number }) => number) | undefined;
+    const id = ric ? ric(run, { timeout: 3000 }) : window.setTimeout(run, 1500);
+    return () => { if (ric) (window as any).cancelIdleCallback?.(id); else clearTimeout(id); };
+  }, [loading, projState]);
+
   // Linki do aktów (#/DU/2026/1539) i przycisk „wstecz” w przeglądarce
   useEffect(() => {
     const sync = async () => {
