@@ -3,23 +3,17 @@ import { Project } from '../types/Project';
 import { Highlight, fmt } from '../lib/text';
 import { PHASE_META, PHASE_ORDER } from '../lib/phases';
 import { termOf } from '../services/projectsService';
+import { EmptyState } from './ActList';
 
 interface Props {
   projects: Project[];
   search: string;
   onOpen: (p: Project) => void;
-  empty: { title: string; text: string };
+  empty: { title: string; text: string; action?: { label: string; onClick: () => void } };
 }
 
 export function ProjectList({ projects, search, onOpen, empty }: Props) {
-  if (projects.length === 0) {
-    return (
-      <div className="px-6 py-16 text-center">
-        <p className="font-medium text-gray-800 dark:text-[#e8ece9]">{empty.title}</p>
-        <p className="text-sm mt-1 text-gray-500 dark:text-[#9aa59f]">{empty.text}</p>
-      </div>
-    );
-  }
+  if (projects.length === 0) return <EmptyState {...empty} />;
 
   const groups = PHASE_ORDER
     .map(phase => ({ phase, items: projects.filter(p => p.phase === phase) }))

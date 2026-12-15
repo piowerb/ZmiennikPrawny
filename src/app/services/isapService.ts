@@ -150,8 +150,12 @@ export async function searchAllActs(query: string, signal?: AbortSignal): Promis
     if (!res.ok) throw new Error(`API Sejmu: HTTP ${res.status}`);
     return { acts: [convert(await res.json())], total: 1 };
   }
-  const results = await Promise.all(searchTerms(query).map(async t => {
+  // Tylko litery, cyfry i zwykła interpunkcja – znaki typu < > API Sejmu odrzuca bez odpowiedzi
+  const terms = searchTerms(query).map(t => t.replace(/[^\p{L}\p{N}\s.,()§/-]/gu, ' ').replace(/\s+/g, ' ').trim()).filter(t => t.length >= 2);
+  if (!terms.length) return { acts: [], total: 0 };
+  const results = await Promise.all(terms.map(async t => {
     const res = await fetch(`${API}/search?publisher=DU&title=${encodeURIComponent(t)}&limit=20`, { signal });
+    if (res.status === 400 || res.status === 404) return { items: [] as ApiAct[], total: 0 };
     if (!res.ok) throw new Error(`API Sejmu: HTTP ${res.status}`);
     const data = await res.json();
     return { items: (Array.isArray(data.items) ? data.items : []) as ApiAct[], total: Number(data.totalCount) || 0 };

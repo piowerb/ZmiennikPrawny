@@ -1,4 +1,4 @@
-import { searchTerms } from './text';
+import { includesAny, searchTerms } from './text';
 import { Project, ProjectPhase } from '../types/Project';
 
 /** Kolejność: najbliżej wejścia w życie na górze, zatrzymane na końcu. */
@@ -58,9 +58,8 @@ export const matchesProject = (p: Project, query: string) => {
   const q = query.trim().toLowerCase();
   return (
     p.number === q.replace(/^(druk\s*(nr)?\s*)/, '') ||
-    terms.some(t =>
-      p.title.toLowerCase().includes(t) ||
-      (p.description || '').toLowerCase().includes(t) ||
-      (p.author || '').toLowerCase().includes(t))
+    includesAny(p.title, terms) ||
+    includesAny(p.description || '', terms) ||
+    includesAny(p.author || '', terms)
   );
 };

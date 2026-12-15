@@ -87,44 +87,65 @@ const ALIASES: Record<string, string[]> = {
 };
 
 /**
+ * Tekst bez polskich znaków i małymi literami: „Świadczenia” → „swiadczenia”.
+ * Każda litera zostaje jedną literą, więc pozycje w tekście się nie przesuwają (ważne dla podświetlania).
+ */
+const PL: Record<string, string> = { ą: 'a', ć: 'c', ę: 'e', ł: 'l', ń: 'n', ó: 'o', ś: 's', ź: 'z', ż: 'z' };
+export const fold = (s: string) => s.toLowerCase().replace(/[ąćęłńóśźż]/g, c => PL[c]);
+
+/**
  * Frazy do szukania: wpisana fraza albo – gdy to znany skrót – pełne nazwy.
  * Samego skrótu wtedy nie szukamy, bo „pit” czy „kk” pasowałyby do środka zwykłych słów („szpitali”).
  */
 export const searchTerms = (query: string): string[] => {
-  const q = query.trim().toLowerCase();
+  const q = query.trim().toLowerCase().replace(/\s+/g, ' ');
   if (!q) return [];
   return ALIASES[q.replace(/[.\s]/g, '')] ?? [q];
+};
+
+/** Czy tekst zawiera którąś z fraz – bez względu na wielkość liter i polskie znaki. */
+export const includesAny = (text: string, terms: string[]) => {
+  const t = fold(text);
+  return terms.some(q => t.includes(fold(q)));
 };
 
 /** Czy akt pasuje do frazy (tytuł, sygnatura, organ, tagi). */
 export const matches = (a: LegalAct, query: string) => {
   const terms = searchTerms(query);
   if (!terms.length) return true;
-  return terms.some(q =>
-    a.title.toLowerCase().includes(q) ||
-    a.journalNumber.toLowerCase().includes(q) ||
-    a.issuingBody.toLowerCase().includes(q) ||
-    a.tags.some(t => t.toLowerCase().includes(q)),
-  );
+  return includesAny(a.title, terms) ||
+    includesAny(a.journalNumber, terms) ||
+    includesAny(a.issuingBody, terms) ||
+    a.tags.some(t => includesAny(t, terms));
 };
 
 // Znaki specjalne (np. "(", "+", "?") trzeba zabezpieczyć, inaczej RegExp rzuca błąd
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export function Highlight({ text, query }: { text: string; query: string }) {
-  const terms = searchTerms(query);
-  if (!terms.length) return <>{text}</>;
-  const lower = new Set(terms);
-  const parts = text.split(new RegExp(`(${terms.map(escapeRegExp).join('|')})`, 'gi'));
+  const terms = searchTerms(query).map(fold).filter(Boolean);
+  if (!terms.length || fold(text).length !== text.length) return <>{text}</>;
+  // Szukamy w wersji bez polskich znaków, a tniemy oryginał – długości są te same
+  const re = new RegExp(terms.map(escapeRegExp).join('|'), 'g');
+  const parts: { t: string; hit: boolean }[] = [];
+  let last = 0;
+  for (const m of fold(text).matchAll(re)) {
+    if (!m[0]) continue;
+    const at = m.index ?? 0;
+    if (at > last) parts.push({ t: text.slice(last, at), hit: false });
+    parts.push({ t: text.slice(at, at + m[0].length), hit: true });
+    last = at + m[0].length;
+  }
+  if (last < text.length) parts.push({ t: text.slice(last), hit: false });
   return (
     <>
-      {parts.map((part, i) =>
-        lower.has(part.toLowerCase()) ? (
+      {parts.map((p, i) =>
+        p.hit ? (
           <mark key={i} className="bg-[#e6f4ed] text-[#005130] dark:bg-[#143323] dark:text-[#6fd3a2] rounded-sm px-0.5">
-            {part}
+            {p.t}
           </mark>
         ) : (
-          <span key={i}>{part}</span>
+          <span key={i}>{p.t}</span>
         ),
       )}
     </>

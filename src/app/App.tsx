@@ -272,9 +272,18 @@ export default function App() {
   }, [query, archiveEligible, archiveRetry]);
   const archiveShown = useMemo(() => {
     if (!archive || archive.q !== query) return [];
-    const recent = new Set(acts.map(a => a.id));
-    return archive.acts.filter(a => !recent.has(a.id) && (filter === 'all' || a.category === filter));
-  }, [archive, acts, query, filter]);
+    // Bez powtórzeń z listy powyżej; akt z ostatnich 30 dni znaleziony po sygnaturze („2026/1680”) też się pokaże
+    const shown = new Set(base.map(a => a.id));
+    return archive.acts.filter(a => !shown.has(a.id) && (filter === 'all' || a.category === filter));
+  }, [archive, base, query, filter]);
+  // API Sejmu szuka w tytułach dokładnie – „swiadczenia” bez ogonków nic nie znajdzie
+  const noPolishLetters = /[a-z]{3}/i.test(query) && !/[ąćęłńóśźż]/i.test(query) && searchTerms(query)[0] === query.toLowerCase().replace(/\s+/g, ' ');
+  // Czy na liście z 30 dni są trafienia tylko dzięki pominięciu ogonków (wpisano „sprawiedliwosci”)
+  const typedWithoutDiacritics = useMemo(() => {
+    if (!noPolishLetters) return false;
+    const q = query.toLowerCase().replace(/\s+/g, ' ');
+    return base.some(a => !`${a.title} ${a.issuingBody} ${a.tags.join(' ')}`.toLowerCase().includes(q));
+  }, [base, query, noPolishLetters]);
   const archivePending = archiveEligible && (!archive || archive.q !== query || archive.state === 'loading');
 
   // „Wkrótce”: akty z ostatnich 30 dni + starsze z Workera (bez powtórzeń)
@@ -349,6 +358,7 @@ export default function App() {
             <ProjectDetail project={selectedProject} search={search} />
           ) : (
             <>
+              <h1 className="sr-only">Nowe akty prawne z Dziennika Ustaw RP</h1>
               <div className="p-4 space-y-3">
                 <div className="relative">
                   <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
@@ -432,7 +442,7 @@ export default function App() {
                     </div>
                   ) : projState !== 'done' ? <ListSkeleton /> : (
                     <ProjectList projects={projShown} search={search} onOpen={openProject}
-                      empty={{ title: 'Brak pasujących projektów', text: 'Spróbuj zmienić etap lub wyszukiwaną frazę.' }} />
+                      empty={{ title: 'Brak pasujących projektów', text: 'Lista obejmuje projekty z ruchem w ostatnich 120 dniach. Spróbuj zmienić etap lub frazę.', action: query || phase !== 'all' ? { label: 'Wyczyść filtry', onClick: () => { setSearch(''); setPhase('all'); } } : undefined }} />
                   )}
                 </>
               ) : loading ? <ListSkeleton /> : error ? (
@@ -462,23 +472,31 @@ export default function App() {
                       </div>
                     ) : archiveShown.length > 0 ? (
                       <>
-                        <ActList acts={archiveShown} search={search} groupBy="none" heading="Starsze akty" onOpen={openAct} empty={{ title: '', text: '' }} />
+                        <ActList acts={archiveShown} search={search} groupBy="none" heading="W całym Dzienniku Ustaw" onOpen={openAct} empty={{ title: '', text: '' }} />
                         {archive && archive.total > archive.acts.length && (
                           <p className="px-4 py-4 text-sm text-gray-500 dark:text-[#9aa59f] border-t border-gray-200 dark:border-[#26302b]">
                             Pokazuję {archive.acts.length} najnowszych z {archive.total}. Dopisz więcej słów z tytułu albo wpisz sygnaturę, np. „2024 poz. 1061”.
                           </p>
                         )}
                       </>
-                    ) : base.length === 0 && (
+                    ) : base.length === 0 ? (
                       <EmptyState title="Brak wyników"
-                        text={parseSignature(query) ? 'Nie ma aktu o takiej sygnaturze w Dzienniku Ustaw.' : 'Żaden akt w Dzienniku Ustaw nie ma tej frazy w tytule. Spróbuj krótszej albo innej frazy.'}
+                        text={parseSignature(query) ? 'Nie ma aktu o takiej sygnaturze w Dzienniku Ustaw.'
+                          : noPolishLetters && archive?.acts.length === 0 ? 'Żaden akt nie ma tej frazy w tytule. Jeśli pisałeś bez polskich znaków, spróbuj z nimi (np. „świadczenia”).'
+                          : 'Żaden akt w Dzienniku Ustaw nie ma tej frazy w tytule. Spróbuj krótszej albo innej frazy.'}
                         action={{ label: 'Wyczyść wyszukiwanie', onClick: () => setSearch('') }} />
+                    ) : typedWithoutDiacritics && archive?.acts.length === 0 && (
+                      <p className="px-4 py-4 text-sm text-gray-500 dark:text-[#9aa59f] border-t border-gray-200 dark:border-[#26302b]">
+                        Starsze akty wyszukuję dokładnie tak, jak wpisujesz. Wpisz frazę z polskimi znakami, a znajdę też starsze.
+                      </p>
                     )}
                   </>
                 )
               ) : tab === 'soon' ? (
                 <ActList acts={soon} search={search} groupBy="effective" onOpen={openAct}
-                  empty={{ title: 'Nic nie wchodzi w życie w ciągu 14 dni', text: 'Wśród aktów opublikowanych w ostatnich 30 dniach.' }} />
+                  empty={query || refine || filter !== 'all'
+                    ? { title: 'Nic pasującego nie wchodzi w życie w ciągu 14 dni', text: query ? `Starsze akty z frazą „${query}” znajdziesz w zakładce Najnowsze.` : 'Spróbuj zmienić filtry.', action: query ? { label: 'Szukaj w Najnowszych', onClick: () => setTab('latest') } : { label: 'Wyczyść filtry', onClick: () => { setRefine(null); setFilter('all'); } } }
+                    : { title: 'Nic nie wchodzi w życie w ciągu 14 dni', text: 'Gdy pojawi się taki akt, zobaczysz go tutaj.' }} />
               ) : (
                 <ActList acts={topics.length ? watched : []} search={search} groupBy="published" onOpen={openAct}
                   empty={topics.length
