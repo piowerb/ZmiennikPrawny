@@ -16,6 +16,7 @@ export default async function handler(req, res) {
     const urls = [];
     const add = (loc, lastmod, changefreq) => urls.push({ loc, lastmod, changefreq });
 
+    add(`${SITE}/`, today, 'daily');
     add(`${SITE}/akty`, today, 'daily');
     add(`${SITE}/dla-stron`, null, 'monthly');
     add(`${SITE}/projekty`, today, 'daily');
