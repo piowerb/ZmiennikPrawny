@@ -74,7 +74,7 @@ export function render(a, { today = todayPl(), ageDays = 9999, upcoming = false,
   const fact = (label, value, small = '') =>
     `<div class="fact"><dt>${label}</dt><dd>${value}${small ? `<small>${small}</small>` : ''}</dd></div>`;
 
-  const ai = summary ? aiSection(summary) : aiPossible ? `
+  const ai = summary ? aiSection(summary, a) : aiPossible ? `
 <section class="ai" aria-label="Wyjaśnienie AI"><p class="ttl">${icon('spark')} Wyjaśnienie AI</p>
 <p style="margin-top:6px">Czego dotyczy akt, kogo, co się zmienia i najczęstsze pytania – prostym językiem. <a href="${appUrl(a)}">Wygeneruj w aplikacji</a>.</p></section>` : '';
 
@@ -166,7 +166,7 @@ ${prints.length ? `<div><h2>Prace w Sejmie</h2>${sub(prints.map(p => /^\d{1,5}$/
   return page({ title, description, path: actPath(a), body: html, jsonLd, ogType: 'article', back: { href: '/akty', label: 'Nowe akty' }, image: `${SITE}/og/akt/${a.year}/${a.pos}` });
 }
 
-function aiSection(s) {
+function aiSection(s, a) {
   const list = arr => (Array.isArray(arr) ? arr.filter(x => typeof x === 'string' && x.trim()) : []);
   const zmiany = list(s.zmiany);
   const pytania = (Array.isArray(s.pytania) ? s.pytania : []).filter(p => p?.q && p?.a);
@@ -177,9 +177,15 @@ function aiSection(s) {
 ${s.kogo ? `<h3>Kogo dotyczy</h3><p>${esc(s.kogo)}</p>` : ''}
 ${zmiany.length ? `<h3>Najważniejsze zmiany</h3><ul>${zmiany.map(z => `<li>${esc(z)}</li>`).join('')}</ul>` : ''}
 ${pytania.length ? `<h3>Najczęstsze pytania</h3>${pytania.map(p => `<details><summary>${esc(p.q)}</summary><p>${esc(p.a)}</p></details>`).join('')}` : ''}
-<p class="note">Wyjaśnienie wygenerowała sztuczna inteligencja na podstawie tekstu aktu${s.truncated ? ' (akt jest długi, więc AI przeczytała jego początek)' : ''}. Może zawierać błędy – wiążący jest wyłącznie tekst w Dzienniku Ustaw.</p>
+<p class="note">Wyjaśnienie wygenerowała sztuczna inteligencja na podstawie tekstu aktu${s.truncated ? ' (akt jest długi, więc AI przeczytała jego początek)' : ''}. Może zawierać błędy – wiążący jest wyłącznie tekst w Dzienniku Ustaw. <a href="${LANDING}/#kontakt" data-report="${esc(signature(a))}">Zgłoś błąd w wyjaśnieniu</a></p>
+<script>${REPORT_SCRIPT}</script>
 </section>`;
 }
+
+// Link „Zgłoś błąd”: adres e-mail składany dopiero w przeglądarce (boty czytające HTML go nie widzą).
+// Bez JavaScriptu link prowadzi do stopki strony głównej. Treść skryptu jest stała, więc jego
+// skrót w nagłówku CSP też jest zawsze ten sam.
+const REPORT_SCRIPT = `(function(){var a=document.querySelector('a[data-report]');if(!a)return;var e=['kontakt',['zmiennikprawny','pl'].join('.')].join('\\x40');a.href='mai'+'lto:'+e+'?subject='+encodeURIComponent('Błąd w wyjaśnieniu AI – '+a.getAttribute('data-report'))+'&body='+encodeURIComponent('Strona: '+location.href+'\\n\\nCo jest nie tak:\\n');})();`;
 
 /** Jednozdaniowa odpowiedź „Kiedy wchodzi w życie?” – z datą i okresem od ogłoszenia (vacatio legis). */
 export function whenAnswer(a, cat, published, today = todayPl()) {

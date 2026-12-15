@@ -3,6 +3,7 @@
 
 import { SITE, esc, fetchRecent, fetchYear, send, slugify, todayPl, topicsOf } from './_lib.js';
 import { fetchProjectList, projectPath } from './_projekty.js';
+import { MIN_TOPIC_ACTS } from './akty.js';
 import { DOMAINS, bank, questionPath, years } from './_egzamin.js';
 
 export default async function handler(req, res) {
@@ -34,9 +35,11 @@ export default async function handler(req, res) {
     for (let mm = m; mm >= 1; mm--) add(`${SITE}/akty/${y}/${String(mm).padStart(2, '0')}`, mm === m ? today : null, mm === m ? 'daily' : 'monthly');
     for (let mm = 12; mm >= 1; mm--) add(`${SITE}/akty/${y - 1}/${String(mm).padStart(2, '0')}`, null, 'yearly');
 
-    const topics = new Set();
-    for (const a of recent) for (const t of topicsOf(a)) topics.add(slugify(t));
-    for (const t of [...topics].filter(Boolean).slice(0, 300)) add(`${SITE}/akty/temat/${t}`, today, 'weekly');
+    // Tylko tematy z co najmniej MIN_TOPIC_ACTS aktami – mniejsze mają noindex (api/akty.js)
+    const topicCount = new Map();
+    for (const a of recent) for (const t of new Set(topicsOf(a).map(slugify))) if (t) topicCount.set(t, (topicCount.get(t) || 0) + 1);
+    const topics = [...topicCount].filter(([, n]) => n >= MIN_TOPIC_ACTS).sort((x, y) => y[1] - x[1]).map(([t]) => t);
+    for (const t of topics.slice(0, 300)) add(`${SITE}/akty/temat/${t}`, today, 'weekly');
 
     for (const a of [...cur, ...prev]) {
       if (!a?.year || !a?.pos) continue;

@@ -86,6 +86,15 @@ function AiLoading() {
   );
 }
 
+// „Zgłoś błąd”: e-mail z gotowym tematem; adres składany w kodzie, żeby nie leżał w pliku jako całość
+const reportHref = (act: LegalAct) => {
+  const to = ['kontakt', ['zmiennikprawny', 'pl'].join('.')].join(String.fromCharCode(64));
+  const sig = `Dz.U. ${act.year} poz. ${act.position}`;
+  const subject = `Błąd w wyjaśnieniu AI – ${sig}`;
+  const body = `Strona: https://app.zmiennikprawny.pl/akt/${act.year}/${act.position}\n\nCo jest nie tak:\n`;
+  return `mai${'lto'}:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+};
+
 export function AiSummary({ act }: { act: LegalAct }) {
   const [state, setState] = useState<State>({ kind: 'idle' });
   const eli = `DU/${act.year}/${act.position}`;
@@ -182,7 +191,8 @@ export function AiSummary({ act }: { act: LegalAct }) {
           )}
           <p className="text-xs leading-relaxed text-gray-500 dark:text-[#7f8a84]">
             {/* Nazwa modelu bez dopisku „(Cloudflare Workers AI)”, który przychodzi z backendu – mniej nawiasów */}
-            Wygenerowane przez AI{state.data.model ? ` (${state.data.model.replace(/\s*\(.*\)\s*$/, '')})` : ''} na podstawie {state.data.truncated ? 'początku aktu, bo cały tekst jest bardzo długi' : 'tekstu aktu'}. Może zawierać błędy i nie jest poradą prawną – wiąże tylko tekst w Dzienniku Ustaw, a daty pochodzą z ISAP.
+            Wygenerowane przez AI{state.data.model ? ` (${state.data.model.replace(/\s*\(.*\)\s*$/, '')})` : ''} na podstawie {state.data.truncated ? 'początku aktu, bo cały tekst jest bardzo długi' : 'tekstu aktu'}. Może zawierać błędy i nie jest poradą prawną – wiąże tylko tekst w Dzienniku Ustaw, a daty pochodzą z ISAP.{' '}
+            <a href={reportHref(act)} className="font-medium text-[#005130] dark:text-[#6fd3a2] underline-offset-2 hover:underline">Zgłoś błąd w wyjaśnieniu</a>
           </p>
         </div>
       )}
