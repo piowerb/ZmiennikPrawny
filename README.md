@@ -219,7 +219,7 @@ api/                            # funkcje serwerowe Vercel – publiczne strony 
 ├── _projekty.js                # wspólne: etapy projektów, pobieranie z API Sejmu i Workera
 ├── egzamin.js                  # /egzamin… – publiczna baza pytań egzaminacyjnych
 ├── _egzamin.js                 # wspólne: pytania (public/nauka/…json), dziedziny
-├── og.js                       # /og/… – obrazki podglądu linku (@vercel/og)
+├── og.js                       # /og/… – obrazki podglądu linku (satori + resvg)
 └── _og/                        # czcionka Inter (SIL OFL) i logo do obrazków podglądu
 worker/
 └── zp-ai-worker.js             # backend: wyjaśnienia AI, projekty ustaw, akty „Wkrótce” i powiadomienia (Cloudflare Worker)

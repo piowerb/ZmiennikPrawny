@@ -3,9 +3,12 @@
 //   /og/akt/2026/1586.png      → zielona karta z tytułem aktu, sygnaturą i datą wejścia w życie
 //   /og/projekt/10/2644.png    → zielona karta z tytułem projektu, numerem druku i etapem
 // Czcionka Inter (licencja SIL OFL, plik api/_og/LICENSE-Inter.txt) i logo leżą w api/_og.
+// Rysowanie: satori (układ → SVG) i resvg (SVG → PNG). Plik api/_og/resvg.wasm to kopia
+// node_modules/@resvg/resvg-wasm/index_bg.wasm – leży obok, żeby na pewno trafił na serwer.
 
 import { readFileSync } from 'node:fs';
-import { ImageResponse } from '@vercel/og';
+import satori from 'satori';
+import { Resvg, initWasm } from '@resvg/resvg-wasm';
 import { category, fetchAct, fmtDate, shortTitle, signature } from './_lib.js';
 import { PHASES, fetchProcess } from './_projekty.js';
 import { DOMAINS, find, plainQ } from './_egzamin.js';
@@ -58,9 +61,12 @@ export function card({ label, title, left, right }) {
     right ? h('div', { display: 'flex', fontSize: '28px', fontWeight: 700, padding: '12px 24px', borderRadius: '16px', background: '#e6f4ed', color: '#005130' }, right) : null));
 }
 
+let wasmReady = null;
 export async function renderPng(element) {
-  const img = new ImageResponse(element, { width: 1200, height: 630, fonts: assets().fonts });
-  return Buffer.from(await img.arrayBuffer());
+  wasmReady ||= initWasm(asset('resvg.wasm'));
+  await wasmReady;
+  const svg = await satori(element, { width: 1200, height: 630, fonts: assets().fonts });
+  return Buffer.from(new Resvg(svg, { fitTo: { mode: 'width', value: 1200 } }).render().asPng());
 }
 
 export async function actCard(year, pos) {
@@ -83,7 +89,7 @@ export async function projectCard(term, number) {
   const stage = p.eli ? 'Ustawa ogłoszona' : p.closed ? 'Prace zakończone' : PHASES[p.phase]?.label;
   return card({
     label: 'Projekt ustawy',
-    title: p.title.replace(/^Projekt ustawy /, 'Projekt ustawy '),
+    title: p.title,
     left: `Druk nr ${p.number} · ${p.term}. kadencja Sejmu`,
     right: stage,
   });
