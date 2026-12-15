@@ -120,7 +120,7 @@ ${desc ? `<div><h2>O czym jest projekt</h2><p class="lead">${esc(desc)}</p><p cl
 ${stages.length ? `<div><h2>Przebieg prac</h2><ol class="tl">${stages.map((s, i) => {
     const info = stageInfo(s.name, s.decision);
     const hint = [info?.hint, info?.decisionHint].filter(Boolean).join(' ');
-    return `<li${i === 0 ? ' class="first"' : ''}><span class="w">${esc(s.name)}</span><span class="when">${info?.where ? `<b class="where">${esc(info.where)}</b> · ` : ''}${s.date ? num(s.date) : 'bez daty'}${s.decision ? ` · ${esc(s.decision)}` : ''}</span>${hint ? `<span class="hint">${esc(hint)}</span>` : ''}</li>`;
+    return `<li${i === 0 ? ' class="first"' : ''}><span class="w">${esc(s.name)}</span><span class="when">${info?.where ? `<b class="where">${esc(info.where)}</b> · ` : ''}${s.date ? num(s.date) : 'bez daty'}${s.decision ? ` · ${esc(s.decision)}` : ''}</span>${hint ? (i === 0 ? `<span class="hint">${esc(hint)}</span>` : `<details class="why"><summary>Co to znaczy?</summary><span class="hint">${esc(hint)}</span></details>`) : ''}</li>`;
   }).join('')}</ol><p class="note-s" style="margin-top:10px">Objaśnienia etapów są uproszczone – na podstawie Konstytucji i Regulaminu Sejmu.</p></div>` : ''}
 
 <div class="btns">

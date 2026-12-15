@@ -80,7 +80,16 @@ export function ProjectDetail({ project: p, search }: { project: Project; search
                   {s.date ? fmt(s.date) : 'bez daty'}
                   {s.decision ? ` · ${s.decision}` : ''}
                 </p>
-                {hint && <p className="text-xs leading-relaxed mt-0.5 text-gray-500 dark:text-[#9aa59f]">{hint}</p>}
+                {hint && (i === 0
+                  ? <p className="text-xs leading-relaxed mt-0.5 text-gray-500 dark:text-[#9aa59f]">{hint}</p>
+                  : (
+                    <details className="group">
+                      <summary className="inline-flex items-center min-h-[32px] text-xs font-medium text-[#005130] dark:text-[#6fd3a2] cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                        Co to znaczy?<span aria-hidden className="ml-1 transition-transform group-open:rotate-90">›</span>
+                      </summary>
+                      <p className="text-xs leading-relaxed text-gray-500 dark:text-[#9aa59f]">{hint}</p>
+                    </details>
+                  ))}
               </li>
               );
             })}
