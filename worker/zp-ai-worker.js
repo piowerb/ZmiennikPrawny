@@ -61,7 +61,7 @@ Zasady:
 1. Korzystaj WYŁĄCZNIE z tekstu aktu podanego przez użytkownika (i ze WSKAZÓWEK pod nim, jeśli są). Nie dodawaj wiedzy spoza tekstu.
 2. Nie podawaj dat wejścia w życie ani terminów – aplikacja pokazuje je osobno.
 3. Nie oceniaj aktu (także politycznie) i nie udzielaj porad.
-4. Przy każdej zmianie podaj w nawiasie przepis, którego dotyczy, np. (art. 2) albo (§ 1).
+4. Przy każdej zmianie podaj w nawiasie przepis, którego dotyczy, np. (art. 2) albo (§ 1). Oznaczenie przepisu przepisz dokładnie z tekstu tego aktu, łącznie z rodzajem jednostki (art., ust., pkt, lit., §) – nie zamieniaj „pkt” na „ust.” ani „art.” na „§”. W ustawie zmieniającej inną ustawę podawaj przepis tej ustawy zmieniającej, np. (art. 1 pkt 3). Jeśli nie masz pewności co do dokładnego numeru, podaj tylko artykuł albo paragraf, np. (art. 2).
 5. Jeśli czegoś nie da się ustalić z tekstu, napisz "nie wynika z tekstu".
 6. W polu "kogo" wymień grupy w mianowniku, jak w zwykłym zdaniu: wielką literą tylko pierwsze słowo i nazwy własne, np. "Pracodawcy, pracownicy i urzędy pracy", a nie "pracodawców, pracowników" ani "Pracodawcy, Pracownicy".
 7. Nie zgaduj, jakiego podmiotu, rodzaju spółki czy instytucji dotyczy przepis, jeśli nie wynika to z tekstu ani ze WSKAZÓWEK podanych pod tekstem aktu. Lepiej napisać ogólnie (np. "w spółce") niż podać złą nazwę.
