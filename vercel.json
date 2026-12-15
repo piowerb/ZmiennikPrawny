@@ -112,6 +112,11 @@
   ],
   "redirects": [
     {
+      "source": "/akt/DU/:year(\\d{4})/:pos(\\d{1,5})",
+      "destination": "/akt/:year/:pos",
+      "permanent": true
+    },
+    {
       "source": "/akt/:year(\\d{4})/:pos(\\d{1,5})/",
       "destination": "/akt/:year/:pos",
       "permanent": true

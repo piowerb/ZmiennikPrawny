@@ -116,7 +116,7 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 ## Funkcje
 
 - **Najnowsze akty** – ustawy, rozporządzenia i obwieszczenia z ostatnich 30 dni, pogrupowane według dnia publikacji
-- **Wyszukiwarka** – szuka w tytule, sygnaturze, organie i tematach; trafione frazy są podświetlone. Rozumie popularne skróty: „ksh” znajdzie „Kodeks spółek handlowych”, podobnie KC, KPC, KK, KPK, KP, KPA, KRO, PIT, CIT, VAT, RODO i inne
+- **Wyszukiwarka** – szuka w tytule, sygnaturze, organie i tematach; trafione frazy są podświetlone. Gdy w ostatnich 30 dniach nic nie pasuje albo trzeba sięgnąć dalej, przeszukuje cały Dziennik Ustaw (po tytule albo sygnaturze, np. „2024 poz. 1061”) i pokazuje status aktu, np. „uchylony”. Rozumie popularne skróty: „ksh” znajdzie „Kodeks spółek handlowych”, podobnie KC, KPC, KK, KPK, KP, KPA, KRO, PIT, CIT, VAT, RODO i inne
 - **Filtry** – Wszystkie / Ustawy / Rozporządzenia / Obwieszczenia, z ikonami w kolorach etykiet z listy; na telefonie w układzie 2×2
 - **Wkrótce w życie** – akty, które zaczną obowiązywać w ciągu 14 dni, z odliczaniem dni – także opublikowane dawno, np. nowelizacja ogłoszona w lutym, a obowiązująca od lutego następnego roku
 - **Obserwowane tematy** – własna lista słów (zapisana w przeglądarce, bez konta) z oznaczeniem nowych aktów od ostatniej wizyty; gotowe zestawy jednym kliknięciem: Przedsiębiorca, Pracownik, Najemca i właściciel, Kierowca, Rodzic, Pacjent
@@ -228,6 +228,7 @@ docs/                           # zrzuty ekranu do README
 Aplikacja korzysta z publicznego API Sejmu RP w standardzie ELI (European Legislation Identifier).
 
 - Zapytanie używane w aplikacji: `https://api.sejm.gov.pl/eli/acts/search?publisher=DU&pubDateFrom={data}` – akty z ostatnich 30 dni, razem z datą wejścia w życie, organem wydającym i słowami kluczowymi
+- Wyszukiwanie w całym Dzienniku Ustaw: `https://api.sejm.gov.pl/eli/acts/search?publisher=DU&title={fraza}&limit=20` (od 3 znaków, po chwili od ostatniego naciśnięcia klawisza)
 - Akty opublikowane wcześniej, które dopiero wejdą w życie, przygotowuje Worker (`https://ai.zmiennikprawny.pl/upcoming`, opis niżej)
 - Strony aktów (`/akt/…`), archiwum i mapa witryny korzystają dodatkowo z listy rocznika: `https://api.sejm.gov.pl/eli/acts/DU/{rok}` i szczegółów aktu: `https://api.sejm.gov.pl/eli/acts/DU/{rok}/{pozycja}` (akty zmienione, podstawa prawna, druki sejmowe)
 - Projekty ustaw: `https://api.sejm.gov.pl/sejm/term{kadencja}/processes` (lista i przebieg prac), a bieżąca kadencja z `https://api.sejm.gov.pl/sejm/term`

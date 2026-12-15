@@ -14,4 +14,6 @@ export interface LegalAct {
   tags: string[];
   pdfUrl?: string;
   isNew: boolean;
+  /** Status z ISAP, np. „obowiązujący”, „uchylony” */
+  status?: string;
 }

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeftIcon, BanIcon, Building2Icon, CircleCheckIcon, FileTextIcon, GavelIcon, GithubIcon, GraduationCapIcon, LandmarkIcon, LayersIcon, MegaphoneIcon, MoonIcon, RefreshCwIcon, ScaleIcon, SearchIcon, ShieldIcon, FilePenLineIcon, SunIcon, XIcon } from 'lucide-react';
-import { fetchActByEli, fetchRecentLegalActs, fetchUpcomingActs } from './services/isapService';
+import { fetchActByEli, fetchRecentLegalActs, fetchUpcomingActs, parseSignature, searchAllActs } from './services/isapService';
 import { LegalAct, LegalActCategory } from './types/LegalAct';
-import { ActList, ListSkeleton } from './components/ActList';
+import { ActList, EmptyState, ListSkeleton } from './components/ActList';
 import { ActDetail } from './components/ActDetail';
 import { TopicsPanel } from './components/TopicsPanel';
-import { daysFromToday, matches } from './lib/text';
+import { daysFromToday, matches, searchTerms } from './lib/text';
 import { load, save } from './lib/storage';
 import { TopicIcon } from './lib/topicIcon';
 import { Project, ProjectPhase } from './types/Project';
@@ -64,6 +64,11 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('latest');
   const [refine, setRefine] = useState<Refine>(null);
   const [selected, setSelected] = useState<LegalAct | null>(null);
+  // Link do aktu, którego nie udało się otworzyć (np. literówka w numerze pozycji)
+  const [missingAct, setMissingAct] = useState<string | null>(null);
+  // Wyniki z całego Dziennika Ustaw – lista „Najnowsze” obejmuje tylko ostatnie 30 dni
+  const [archive, setArchive] = useState<{ q: string; state: 'loading' | 'done' | 'error'; acts: LegalAct[]; total: number } | null>(null);
+  const [archiveRetry, setArchiveRetry] = useState(0);
   const [projects, setProjects] = useState<Project[]>([]);
   const [projState, setProjState] = useState<LoadState>('idle');
   const [projUpdated, setProjUpdated] = useState<string | null>(null);
@@ -185,17 +190,24 @@ export default function App() {
         requestAnimationFrame(() => mainRef.current?.scrollTo(0, listScroll.current));
         return;
       }
-      const found = acts.find(a => a.id === m[1]) ?? upcoming.find(a => a.id === m[1]);
+      const found = acts.find(a => a.id === m[1]) ?? upcoming.find(a => a.id === m[1]) ?? archive?.acts.find(a => a.id === m[1]);
       if (found) setSelected(found);
       else if (!loading) {
-        try { setSelected(await fetchActByEli(m[1])); } catch { setSelected(null); }
+        try { setSelected(await fetchActByEli(m[1])); } catch {
+          setSelected(null);
+          const [, y, pos] = m[1].split('/');
+          setMissingAct(`Dz.U. ${y} poz. ${pos}`);
+          window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
       }
       mainRef.current?.scrollTo(0, 0);
     };
     sync();
-    window.addEventListener('hashchange', sync);
-    return () => window.removeEventListener('hashchange', sync);
-  }, [acts, upcoming, loading, projects]);
+    // Komunikat o nieistniejącym akcie znika dopiero przy zmianie adresu, a nie przy doładowaniu danych
+    const onHash = () => { setMissingAct(null); sync(); };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, [acts, upcoming, loading, projects, archive]);
 
   const openAct = (a: LegalAct) => {
     listScroll.current = mainRef.current?.scrollTop ?? 0;
@@ -242,6 +254,28 @@ export default function App() {
     .filter(a => matches(a, search))
     .filter(a => !refine || (refine.kind === 'tag' ? a.tags.includes(refine.value) : a.issuingBody === refine.value));
   const base = useMemo(() => narrow(acts), [acts, filter, search, refine]);
+
+  // Szukanie w całym Dzienniku Ustaw: od 3 znaków, znany skrót (kp, ksh) albo sygnatura
+  const query = search.trim();
+  const archiveEligible = tab === 'latest' && !refine && !isEggWord &&
+    (query.length >= 3 || searchTerms(query)[0] !== query.toLowerCase() || !!parseSignature(query));
+  useEffect(() => {
+    if (!archiveEligible) { setArchive(null); return; }
+    const ctrl = new AbortController();
+    const t = window.setTimeout(() => {
+      setArchive({ q: query, state: 'loading', acts: [], total: 0 });
+      searchAllActs(query, ctrl.signal)
+        .then(r => setArchive({ q: query, state: 'done', ...r }))
+        .catch(e => { if (!ctrl.signal.aborted) { console.error(e); setArchive({ q: query, state: 'error', acts: [], total: 0 }); } });
+    }, 450);
+    return () => { window.clearTimeout(t); ctrl.abort(); };
+  }, [query, archiveEligible, archiveRetry]);
+  const archiveShown = useMemo(() => {
+    if (!archive || archive.q !== query) return [];
+    const recent = new Set(acts.map(a => a.id));
+    return archive.acts.filter(a => !recent.has(a.id) && (filter === 'all' || a.category === filter));
+  }, [archive, acts, query, filter]);
+  const archivePending = archiveEligible && (!archive || archive.q !== query || archive.state === 'loading');
 
   // „Wkrótce”: akty z ostatnich 30 dni + starsze z Workera (bez powtórzeń)
   const soon = useMemo(() => {
@@ -369,6 +403,13 @@ export default function App() {
                 )}
               </div>
 
+              {missingAct && (
+                <div role="alert" className="mx-4 mb-3 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+                  <p className="flex-1">Nie udało się otworzyć aktu {missingAct}. Sprawdź numer pozycji albo wpisz sygnaturę w wyszukiwarkę.</p>
+                  <button onClick={() => setMissingAct(null)} aria-label="Zamknij" className="-mr-1 w-8 h-8 shrink-0 grid place-items-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"><XIcon className="w-4 h-4" /></button>
+                </div>
+              )}
+
               {tab === 'watch' && (
                 <TopicsPanel topics={topics} counts={topicCounts}
                   onAdd={t => updateTopics([...topics, t])} onAddMany={ts => updateTopics([...topics, ...ts.filter(t => !topics.includes(t))])}
@@ -401,8 +442,40 @@ export default function App() {
                   <button onClick={loadData} className="mt-4 px-4 min-h-[44px] rounded-xl text-sm text-white bg-[#005130] dark:bg-[#1f7a52]">Spróbuj ponownie</button>
                 </div>
               ) : tab === 'latest' ? (
-                <ActList acts={base} search={search} groupBy="published" onOpen={openAct}
-                  empty={{ title: 'Brak wyników', text: 'Spróbuj zmienić filtry lub wyszukiwaną frazę.' }} />
+                !archiveEligible ? (
+                  <ActList acts={base} search={search} groupBy="published" onOpen={openAct}
+                    empty={{ title: 'Brak wyników', text: 'Spróbuj zmienić filtry lub wyszukiwaną frazę.', action: query || refine || filter !== 'all' ? { label: 'Wyczyść filtry', onClick: () => { setSearch(''); setRefine(null); setFilter('all'); } } : undefined }} />
+                ) : (
+                  <>
+                    {base.length > 0 && <ActList acts={base} search={search} groupBy="published" onOpen={openAct} empty={{ title: '', text: '' }} />}
+                    {archivePending ? (
+                      <>
+                        <p className="px-4 py-3 text-sm text-gray-500 dark:text-[#9aa59f]">
+                          {base.length === 0 && <>W ostatnich 30 dniach nic nie pasuje. </>}Szukam w całym Dzienniku Ustaw…
+                        </p>
+                        {base.length === 0 && <ListSkeleton />}
+                      </>
+                    ) : archive?.state === 'error' ? (
+                      <div className="px-4 py-6 text-center text-sm text-gray-500 dark:text-[#9aa59f]">
+                        Nie udało się przeszukać starszych aktów.{' '}
+                        <button onClick={() => setArchiveRetry(n => n + 1)} className="font-medium text-[#005130] underline underline-offset-2 dark:text-[#6fd3a2]">Spróbuj ponownie</button>
+                      </div>
+                    ) : archiveShown.length > 0 ? (
+                      <>
+                        <ActList acts={archiveShown} search={search} groupBy="none" heading="Starsze akty" onOpen={openAct} empty={{ title: '', text: '' }} />
+                        {archive && archive.total > archive.acts.length && (
+                          <p className="px-4 py-4 text-sm text-gray-500 dark:text-[#9aa59f] border-t border-gray-200 dark:border-[#26302b]">
+                            Pokazuję {archive.acts.length} najnowszych z {archive.total}. Dopisz więcej słów z tytułu albo wpisz sygnaturę, np. „2024 poz. 1061”.
+                          </p>
+                        )}
+                      </>
+                    ) : base.length === 0 && (
+                      <EmptyState title="Brak wyników"
+                        text={parseSignature(query) ? 'Nie ma aktu o takiej sygnaturze w Dzienniku Ustaw.' : 'Żaden akt w Dzienniku Ustaw nie ma tej frazy w tytule. Spróbuj krótszej albo innej frazy.'}
+                        action={{ label: 'Wyczyść wyszukiwanie', onClick: () => setSearch('') }} />
+                    )}
+                  </>
+                )
               ) : tab === 'soon' ? (
                 <ActList acts={soon} search={search} groupBy="effective" onOpen={openAct}
                   empty={{ title: 'Nic nie wchodzi w życie w ciągu 14 dni', text: 'Wśród aktów opublikowanych w ostatnich 30 dniach.' }} />

@@ -1,5 +1,6 @@
 import { LegalAct, LegalActCategory } from '../types/LegalAct';
 import { naturalKeyword } from '../lib/keywords';
+import { searchTerms } from '../lib/text';
 
 const API = 'https://api.sejm.gov.pl/eli/acts';
 const DAYS_BACK = 30;
@@ -86,6 +87,7 @@ const convert = (a: ApiAct): LegalAct => {
     tags: tags.length ? tags : ['ogólne'],
     pdfUrl: `https://isap.sejm.gov.pl/isap.nsf/download.xsp/WDU${a.year}${pad(a.pos, 7)}/O/D${a.year}${pad(a.pos, 4)}.pdf`,
     isNew: days <= 7,
+    status: a.status || undefined,
   };
 };
 
@@ -128,4 +130,34 @@ export async function fetchActByEli(eli: string): Promise<LegalAct> {
   const res = await fetch(`${API}/${eli}`);
   if (!res.ok) throw new Error(`API Sejmu: HTTP ${res.status}`);
   return convert(await res.json());
+}
+
+/** Sygnatura wpisana w wyszukiwarkę: „Dz.U. 2024 poz. 1061”, „2024 poz 1061”, „2024/1061”. */
+export const parseSignature = (query: string): { year: number; pos: number } | null => {
+  const m = query.match(/(?:^|\D)((?:19|20)\d{2})\s*(?:r\.?)?\s*(?:,\s*)?(?:poz\.?|\/)\s*(\d{1,5})\b/i);
+  return m ? { year: Number(m[1]), pos: Number(m[2]) } : null;
+};
+
+/**
+ * Wyszukiwanie w całym Dzienniku Ustaw (nie tylko w ostatnich 30 dniach) – po tytule albo sygnaturze.
+ * API Sejmu zwraca najnowsze akty jako pierwsze.
+ */
+export async function searchAllActs(query: string, signal?: AbortSignal): Promise<{ acts: LegalAct[]; total: number }> {
+  const sig = parseSignature(query);
+  if (sig) {
+    const res = await fetch(`${API}/DU/${sig.year}/${sig.pos}`, { signal });
+    if (res.status === 404) return { acts: [], total: 0 };
+    if (!res.ok) throw new Error(`API Sejmu: HTTP ${res.status}`);
+    return { acts: [convert(await res.json())], total: 1 };
+  }
+  const results = await Promise.all(searchTerms(query).map(async t => {
+    const res = await fetch(`${API}/search?publisher=DU&title=${encodeURIComponent(t)}&limit=20`, { signal });
+    if (!res.ok) throw new Error(`API Sejmu: HTTP ${res.status}`);
+    const data = await res.json();
+    return { items: (Array.isArray(data.items) ? data.items : []) as ApiAct[], total: Number(data.totalCount) || 0 };
+  }));
+  const seen = new Set<string>();
+  const acts = results.flatMap(r => r.items).map(convert).filter(a => !seen.has(a.id) && seen.add(a.id))
+    .sort((a, b) => b.publicationDate.localeCompare(a.publicationDate) || b.position - a.position);
+  return { acts, total: results.reduce((n, r) => n + r.total, 0) };
 }

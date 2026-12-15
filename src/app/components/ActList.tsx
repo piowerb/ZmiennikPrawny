@@ -1,29 +1,39 @@
 import { ChevronRightIcon } from 'lucide-react';
 import { LegalAct } from '../types/LegalAct';
 import { TopicIcon } from '../lib/topicIcon';
-import { CATEGORY_META, Highlight, dayHeading, effectiveLabel, fmt, publishedLabel } from '../lib/text';
+import { CATEGORY_META, Highlight, dayHeading, daysFromToday, effectiveLabel, fmt, publishedLabel } from '../lib/text';
 
 interface Props {
   acts: LegalAct[];
   search: string;
-  /** 'published' grupuje po dacie publikacji, 'effective' po dacie wejścia w życie */
-  groupBy: 'published' | 'effective';
+  /** 'published' grupuje po dacie publikacji, 'effective' po dacie wejścia w życie,
+   *  'none' – jedna sekcja z nagłówkiem `heading` (wyniki z całego Dziennika Ustaw) */
+  groupBy: 'published' | 'effective' | 'none';
+  heading?: string;
   onOpen: (act: LegalAct) => void;
-  empty: { title: string; text: string };
+  empty: { title: string; text: string; action?: { label: string; onClick: () => void } };
 }
 
-export function ActList({ acts, search, groupBy, onOpen, empty }: Props) {
-  if (acts.length === 0) {
-    return (
-      <div className="px-6 py-16 text-center">
-        <p className="font-medium text-gray-800 dark:text-[#e8ece9]">{empty.title}</p>
-        <p className="text-sm mt-1 text-gray-500 dark:text-[#9aa59f]">{empty.text}</p>
-      </div>
-    );
-  }
+export function EmptyState({ title, text, action }: Props['empty']) {
+  return (
+    <div className="px-6 py-16 text-center">
+      <p className="font-medium text-gray-800 dark:text-[#e8ece9]">{title}</p>
+      <p className="text-sm mt-1 text-gray-500 dark:text-[#9aa59f] text-balance">{text}</p>
+      {action && (
+        <button onClick={action.onClick} className="mt-4 px-4 min-h-[44px] rounded-xl text-sm font-medium text-[#005130] bg-[#e6f4ed] hover:bg-[#d7ede2] dark:text-[#6fd3a2] dark:bg-[#143323] dark:hover:bg-[#18402b]">
+          {action.label}
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function ActList({ acts, search, groupBy, heading, onOpen, empty }: Props) {
+  if (acts.length === 0) return <EmptyState {...empty} />;
 
   const groups: { key: string; heading: string; items: LegalAct[] }[] = [];
-  for (const a of acts) {
+  if (groupBy === 'none') groups.push({ key: 'all', heading: heading ?? '', items: acts });
+  else for (const a of acts) {
     const date = groupBy === 'effective' ? a.effectiveDate! : a.publicationDate;
     const key = date.slice(0, 10);
     const last = groups[groups.length - 1];
@@ -62,6 +72,9 @@ function ActRow({ act: a, search, groupBy, onOpen }: { act: LegalAct; search: st
       <div className="flex-1 min-w-0">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${cat.cls}`}>{cat.label}</span>
+          {groupBy === 'none' && a.status && a.status !== 'obowiązujący' && (
+            <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-gray-100 text-gray-600 dark:bg-[#1f2925] dark:text-[#9aa59f]">{a.status}</span>
+          )}
           {a.isNew && (
             <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-[#e6f4ed] text-[#005130] dark:bg-[#143323] dark:text-[#6fd3a2]">Nowy</span>
           )}
@@ -82,11 +95,12 @@ function ActRow({ act: a, search, groupBy, onOpen }: { act: LegalAct; search: st
             // „Wkrótce”: najważniejsza jest data wejścia w życie (w nagłówku), a przy starszych aktach
             // „171 dni temu” myliło – zostaje sama data ogłoszenia.
             ? `ogłoszono ${fmt(a.publicationDate)}`
+            : groupBy === 'none' ? fmt(a.publicationDate)
             : `${fmt(a.publicationDate)}, ${publishedLabel(a.publicationDate)}`}</span>
-          {a.effectiveDate && groupBy === 'published' && (
+          {a.effectiveDate && groupBy !== 'effective' && (
             <>
               {' '}
-              <span className="whitespace-nowrap"><span aria-hidden className="inline-block w-1 h-1 ml-1 mr-2 align-middle rounded-full bg-gray-300 dark:bg-[#3a4640]" />{effectiveLabel(a.effectiveDate)}</span>
+              <span className="whitespace-nowrap"><span aria-hidden className="inline-block w-1 h-1 ml-1 mr-2 align-middle rounded-full bg-gray-300 dark:bg-[#3a4640]" />{groupBy === 'none' && daysFromToday(a.effectiveDate) < 0 ? `w życie od ${fmt(a.effectiveDate)}` : effectiveLabel(a.effectiveDate)}</span>
             </>
           )}
         </p>

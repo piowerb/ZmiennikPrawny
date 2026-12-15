@@ -24,7 +24,7 @@ More than 1,600 acts were published in the Journal of Laws in 2026 by early Dece
 
 ## What it does
 
-- **Latest acts** from the last 30 days, grouped by day, with search (understands common code abbreviations such as KSH, KC, KPC, VAT, GDPR/RODO) and filters
+- **Latest acts** from the last 30 days, grouped by day, with search (understands common code abbreviations such as KSH, KC, KPC, VAT, GDPR/RODO; falls back to the whole Journal of Laws by title or citation, e.g. "2024 poz. 1061") and filters
 - **"Coming into force"** – everything taking effect in the next 14 days, including acts published months earlier with a long *vacatio legis*
 - **Watched topics** with push notifications and an optional **weekly digest**; one-tap topic presets (Business owner, Employee, Tenant & landlord, Driver, Parent, Patient)
 - **AI explanations** – what the act is about, who it affects, the key changes and answers to common questions, each with a reference to the provision; dates always come from official data, never from the model
