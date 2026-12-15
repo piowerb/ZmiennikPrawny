@@ -55,7 +55,7 @@ export function InstallButton() {
   const manual = safariHint();
   if (!deferred && !manual) return null;
 
-  const label = isMobile ? 'Dodaj do ekranu głównego' : 'Zainstaluj na komputerze';
+  const label = isMobile ? 'Dodaj aplikację ZmiennikPrawny do ekranu głównego' : 'Zainstaluj aplikację ZmiennikPrawny na komputerze';
   const Icon = isMobile ? SmartphoneIcon : MonitorDownIcon;
 
   const onClick = async () => {
