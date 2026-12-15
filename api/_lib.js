@@ -324,11 +324,11 @@ main .wrap>.day+.list,main .wrap>.list+.day{margin-top:0}
 .tl .when{display:block;font-size:12px;color:var(--muted)}
 .tl .when .where{font-weight:600;color:var(--ink2)}
 .tl .hint{display:block;font-size:13px;line-height:1.45;color:var(--muted);margin-top:3px}
-.tl .why summary{display:inline-flex;align-items:center;min-height:32px;font-size:12px;font-weight:500;color:var(--green);cursor:pointer;list-style:none}
+.tl .why summary{display:block;cursor:pointer;list-style:none;border-radius:6px}
 .tl .why summary::-webkit-details-marker{display:none}
-.tl .why summary::after{content:"›";margin-left:5px;transition:transform .15s}
-.tl .why[open] summary::after{transform:rotate(90deg)}
-.tl .why .hint{margin-top:0}
+.tl .why summary:hover .w{color:var(--green)}
+.tl .why .ico{display:inline-block;vertical-align:-2px;margin-left:6px;color:var(--green);opacity:.55;transition:opacity .15s}
+.tl .why summary:hover .ico,.tl .why[open] .ico{opacity:1}
 @media (prefers-color-scheme:dark){.tl li::before{border-color:#3a4640}}
 .box{background:var(--ai-bg);border:1px solid var(--ai-line);border-radius:16px;padding:14px 16px;font-size:14px;color:var(--ink2)}
 .box a{color:var(--green);font-weight:500}

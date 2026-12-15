@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckIcon, ExternalLinkIcon, LandmarkIcon, LinkIcon, Share2Icon } from 'lucide-react';
+import { CheckIcon, ExternalLinkIcon, InfoIcon, LandmarkIcon, LinkIcon, Share2Icon } from 'lucide-react';
 import { canShare, shareOrCopy } from '../lib/share';
 import { Project } from '../types/Project';
 import { Highlight, fmt } from '../lib/text';
@@ -74,27 +74,38 @@ export function ProjectDetail({ project: p, search }: { project: Project; search
                     ? 'bg-[#005130] border-[#005130] dark:bg-[#6fd3a2] dark:border-[#6fd3a2]'
                     : 'bg-white border-gray-300 dark:bg-[#0e1311] dark:border-[#3a4640]'}`}
                 />
-                <p className={`text-sm ${i === 0 ? 'font-semibold text-gray-900 dark:text-[#e8ece9]' : 'text-gray-800 dark:text-[#c9d1cc]'}`}>{s.name}</p>
-                <p className="text-xs text-gray-500 dark:text-[#9aa59f]">
-                  {info?.where && <span className="font-semibold text-gray-700 dark:text-[#c9d1cc]">{info.where} · </span>}
-                  {s.date ? fmt(s.date) : 'bez daty'}
-                  {s.decision ? ` · ${s.decision}` : ''}
-                </p>
-                {hint && (i === 0
-                  ? <p className="text-xs leading-relaxed mt-0.5 text-gray-500 dark:text-[#9aa59f]">{hint}</p>
-                  : (
-                    <details className="group">
-                      <summary className="inline-flex items-center min-h-[32px] text-xs font-medium text-[#005130] dark:text-[#6fd3a2] cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-                        Co to znaczy?<span aria-hidden className="ml-1 transition-transform group-open:rotate-90">›</span>
-                      </summary>
-                      <p className="text-xs leading-relaxed text-gray-500 dark:text-[#9aa59f]">{hint}</p>
+                {(() => {
+                  const head = (
+                    <>
+                      <p className={`text-sm ${i === 0 ? 'font-semibold text-gray-900 dark:text-[#e8ece9]' : 'text-gray-800 dark:text-[#c9d1cc]'} ${hint ? 'group-hover:text-[#005130] dark:group-hover:text-[#6fd3a2]' : ''}`}>
+                        {hint ? s.name.split(' ').slice(0, -1).join(' ') + ' ' : s.name}
+                        {hint && (
+                          <span className="whitespace-nowrap">
+                            {s.name.split(' ').pop()}
+                            <InfoIcon aria-hidden className="inline-block w-3.5 h-3.5 ml-1.5 -mt-0.5 text-[#005130] dark:text-[#6fd3a2] opacity-55 group-hover:opacity-100 group-open:opacity-100 transition-opacity" />
+                          </span>
+                        )}
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-[#9aa59f]">
+                        {info?.where && <span className="font-semibold text-gray-700 dark:text-[#c9d1cc]">{info.where} · </span>}
+                        {s.date ? fmt(s.date) : 'bez daty'}
+                        {s.decision ? ` · ${s.decision}` : ''}
+                      </p>
+                    </>
+                  );
+                  // Kliknięcie w etap rozwija objaśnienie; najnowszy etap jest rozwinięty od razu
+                  return hint ? (
+                    <details className="group" open={i === 0}>
+                      <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">{head}</summary>
+                      <p className="text-xs leading-relaxed mt-0.5 text-gray-500 dark:text-[#9aa59f]">{hint}</p>
                     </details>
-                  ))}
+                  ) : head;
+                })()}
               </li>
               );
             })}
           </ol>
-          <p className="text-xs mt-2.5 text-gray-500 dark:text-[#7f8a84]">Objaśnienia etapów są uproszczone – na podstawie Konstytucji i Regulaminu Sejmu.</p>
+          <p className="text-xs mt-2.5 text-gray-500 dark:text-[#7f8a84]">Kliknij etap, żeby zobaczyć, co oznacza. Objaśnienia są uproszczone – na podstawie Konstytucji i Regulaminu Sejmu.</p>
         </div>
       )}
 
