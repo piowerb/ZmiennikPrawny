@@ -105,6 +105,7 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 
 | Data | Wersja | Co się zmieniło |
 |---|---|---|
+| przed wrześniem 2025 | Prototyp | Aplikacja na macOS w Pythonie, odświeżała dane co ok. 10 minut |
 | wrzesień 2025 | Alfa | Początek prac, wewnętrzne testy i fundamenty aplikacji |
 | listopad 2025 | Beta | Pierwsza publiczna wersja, pierwsze opinie użytkowników |
 | maj 2026 | v1.0 | Pierwsza wersja stabilna: dopracowany interfejs i UX |
