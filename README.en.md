@@ -12,7 +12,7 @@
 
 ---
 
-**ZmiennikPrawny** is a Polish LegalTech web app (PWA) that tracks new legal acts published in the *Dziennik Ustaw* – Poland's official journal of laws. It shows statutes, regulations and notices with their entry-into-force dates, issuing body and topics, explains each act in plain Polish with AI, and follows bills still going through Parliament. Free, no account, no cookies.
+**ZmiennikPrawny** is a Polish LegalTech web app (PWA) that tracks new legal acts published in the *Dziennik Ustaw* – Poland's official journal of laws. It shows statutes, regulations and notices with their entry-into-force dates, issuing body and topics, explains recent and upcoming acts in plain Polish with AI, and follows bills still going through Parliament. Free, no account, no cookies.
 
 Built and maintained by **Piotr Werbowy**, a law student at Nicolaus Copernicus University in Toruń, Poland – from the idea and the code to the terms of service and privacy policy.
 
@@ -27,7 +27,7 @@ More than 1,600 acts were published in the Journal of Laws in 2026 by early Dece
 - **Latest acts** from the last 30 days, grouped by day, with search (understands common code abbreviations such as KSH, KC, KPC, VAT, GDPR/RODO; falls back to the whole Journal of Laws by title or citation, e.g. "2024 poz. 1061") and filters
 - **"Coming into force"** – everything taking effect in the next 14 days, including acts published months earlier with a long *vacatio legis*
 - **Watched topics** with push notifications and an optional **weekly digest**; one-tap topic presets (Business owner, Employee, Tenant & landlord, Driver, Parent, Patient)
-- **AI explanations** – what the act is about, who it affects, the key changes and answers to common questions, each with a reference to the provision; dates always come from official data, never from the model
+- **AI explanations** – what the act is about, who it affects, the key changes and answers to common questions, each with a reference to the provision; dates always come from official data, never from the model; available for acts from the last 90 days and those not yet in force, with a „report an error” e-mail link under each explanation
 - **Bills in progress** – draft laws in the Sejm, Senate and with the President, with the full legislative timeline
 - **Public act and bill pages for search engines** (`/akt/2026/1586`, `/projekt/10/3157`) with `schema.org/Legislation` structured data, monthly and topic archives, a sitemap, **RSS feeds** and an embeddable **"New laws" widget** for law firm or student society websites
 - **Add to calendar** – an `.ics` event on the entry-into-force date with a reminder the day before
