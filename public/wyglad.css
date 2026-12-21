@@ -1,4 +1,5 @@
-/* Przełącznik wyglądu – w obu wyglądach (aplikacja i strony z serwera) */
+/* Przełącznik wyglądu – w obu wyglądach (aplikacja i strony z serwera), tylko na komputerze */
+@media (max-width:899px){.wyglad-row{display:none!important}}
 .wyglad-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 10px;margin-top:14px;font-size:13px}
 .wyglad-sw{display:inline-flex;padding:3px;border:1px solid #e5e7eb;border-radius:999px}
 .wyglad-sw button{font:inherit;font-weight:600;min-height:36px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:inherit;cursor:pointer}

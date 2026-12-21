@@ -2,9 +2,11 @@
    Wczytywany w <head>, zanim strona się narysuje, więc nie ma mignięcia nowoczesnego wyglądu.
    Wybór zostaje w localStorage pod kluczem zp:wyglad (bez cookies). Strona zmiennikprawny.pl
    przekazuje go w adresie (?motyw=klasyczny), bo to inna domena z osobną pamięcią przeglądarki.
-   W aplikacji (React) przełącznik rysuje sam App.tsx; na stronach z serwera ten skrypt dokłada go do stopki. */
+   W aplikacji (React) przełącznik rysuje sam App.tsx; na stronach z serwera ten skrypt dokłada go do stopki.
+   Wygląd klasyczny działa tylko na szerokich ekranach (komputer); na telefonie zawsze nowoczesny, bez przełącznika. */
 (function () {
   var KEY = 'zp:wyglad', root = document.documentElement, v = null;
+  var wide = window.matchMedia ? window.matchMedia('(min-width: 900px)') : { matches: true };
   try {
     var params = new URLSearchParams(location.search), q = params.get('motyw');
     if (q === 'klasyczny' || q === 'nowoczesny') {
@@ -15,9 +17,12 @@
     }
     v = JSON.parse(localStorage.getItem(KEY) || 'null');
   } catch (e) {}
-  if (v === 'klasyczny') root.classList.add('klasyczny');
+  function apply() { root.classList.toggle('klasyczny', v === 'klasyczny' && wide.matches); }
+  apply();
+  // Na stronach z serwera wygląd przełącza się przy zmianie szerokości okna; w aplikacji robi to App.tsx.
+  if (wide.addEventListener && !document.getElementById('root')) wide.addEventListener('change', apply);
 
-  function current() { return root.classList.contains('klasyczny') ? 'klasyczny' : 'nowoczesny'; }
+  function current() { return v === 'klasyczny' ? 'klasyczny' : 'nowoczesny'; }
   function sync() {
     var c = current();
     document.querySelectorAll('.wyglad-sw button').forEach(function (b) {
@@ -25,8 +30,9 @@
     });
   }
   function set(val) {
+    v = val;
     try { localStorage.setItem(KEY, JSON.stringify(val)); } catch (e) {}
-    root.classList.toggle('klasyczny', val === 'klasyczny');
+    apply();
     sync();
   }
   function mount() {
