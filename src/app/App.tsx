@@ -82,6 +82,8 @@ export default function App() {
   const [dark, setDark] = useState<boolean>(() =>
     load('zp:theme', typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') === 'dark',
   );
+  // Wygląd nowoczesny/klasyczny – pierwszą wartość ustawia już /wyglad.js w <head>
+  const [classic, setClassic] = useState<boolean>(() => document.documentElement.classList.contains('klasyczny'));
   const [push, setPush] = useState<PushState | 'loading'>('loading');
   const [pushBusy, setPushBusy] = useState(false);
   const [pushError, setPushError] = useState(false);
@@ -93,6 +95,11 @@ export default function App() {
   const mainRef = useRef<HTMLElement>(null);
   const listScroll = useRef(0);
   const openedFromList = useRef(false);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('klasyczny', classic);
+  }, [classic]);
+  const setLook = (c: boolean) => { save('zp:wyglad', c ? 'klasyczny' : 'nowoczesny'); setClassic(c); };
 
   // Motyw jasny/ciemny
   useEffect(() => {
@@ -554,6 +561,13 @@ export default function App() {
               <a href="https://github.com/piowerb/ZmiennikPrawny" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#e8ece9]">
                 <GithubIcon className="w-3.5 h-3.5" aria-hidden />Kod na GitHubie
               </a>
+            </div>
+            <div className="wyglad-row">
+              <span id="wyglad-l">Wygląd:</span>
+              <div className="wyglad-sw" role="group" aria-labelledby="wyglad-l">
+                <button type="button" aria-pressed={!classic} onClick={() => setLook(false)}>Nowoczesny</button>
+                <button type="button" aria-pressed={classic} onClick={() => setLook(true)}>Klasyczny</button>
+              </div>
             </div>
           </footer>
         </div>

@@ -1,0 +1,57 @@
+/* Przełącznik wyglądu – w obu wyglądach (aplikacja i strony z serwera) */
+.wyglad-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 10px;margin-top:14px;font-size:13px}
+.wyglad-sw{display:inline-flex;padding:3px;border:1px solid #e5e7eb;border-radius:999px}
+.wyglad-sw button{font:inherit;font-weight:600;min-height:36px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:inherit;cursor:pointer}
+.wyglad-sw button[aria-pressed="true"]{background:#005130;color:#fff}
+.wyglad-sw button:hover:not([aria-pressed="true"]){color:#005130}
+.dark .wyglad-sw{border-color:#26302b}
+.dark .wyglad-sw button[aria-pressed="true"]{background:#1f7a52}
+.dark .wyglad-sw button:hover:not([aria-pressed="true"]){color:#6fd3a2}
+/* Strony z serwera idą za motywem systemu */
+@media (prefers-color-scheme:dark){
+  footer .wrap .wyglad-sw{border-color:var(--line,#26302b)}
+  footer .wrap .wyglad-sw button[aria-pressed="true"]{background:#1f7a52}
+}
+
+/* ===== Wygląd klasyczny: te same funkcje, styl jak w urzędowych serwisach prawnych ===== */
+html.klasyczny{
+  --zp-sans:Verdana,Tahoma,"DejaVu Sans",Arial,sans-serif;
+  --zp-serif:Georgia,"Times New Roman",Times,serif;
+  --sans:var(--zp-sans);
+}
+html.klasyczny body{font-family:var(--zp-sans)!important;-webkit-font-smoothing:auto}
+html.klasyczny *,html.klasyczny *::before,html.klasyczny *::after{border-radius:0!important;box-shadow:none!important;transition:none!important}
+html.klasyczny *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+
+/* Bez cieni i zaokrągleń fokus klawiatury musi być widoczny obrysem */
+html.klasyczny :focus-visible,html.klasyczny input:focus{outline:2px solid #005130!important;outline-offset:2px}
+html.klasyczny.dark :focus-visible,html.klasyczny.dark input:focus{outline-color:#6fd3a2!important}
+
+/* Nagłówek: pełny zielony pasek (aplikacja i strony z serwera, w jasnym i ciemnym motywie) */
+html.klasyczny header{background:#005130!important;color:#fff!important;border-bottom:3px solid #003d24!important}
+html.klasyczny.dark header{background:#0f2a1d!important;border-bottom-color:#1f7a52!important}
+html.klasyczny header a,html.klasyczny header button,html.klasyczny header span{color:#fff!important}
+html.klasyczny header button:hover{background:rgba(255,255,255,.12)!important}
+html.klasyczny header [class*="border-r"],html.klasyczny header .back{border-right-color:rgba(255,255,255,.35)!important}
+html.klasyczny header .brand span,html.klasyczny header a span.font-bold{font-family:var(--zp-serif);letter-spacing:0!important}
+html.klasyczny header .nav-cta{background:#fff!important;color:#005130!important;font-weight:700}
+html.klasyczny header .nav-cta span{color:#005130!important}
+@media (prefers-color-scheme:dark){html.klasyczny:not(.dark) header .nav-cta{background:#fff!important}}
+
+/* Typografia */
+html.klasyczny h1,html.klasyczny h3,html.klasyczny h2:not(.sticky){font-family:var(--zp-serif)!important;letter-spacing:0!important}
+html.klasyczny p a{text-decoration:underline}
+
+/* Aplikacja: nagłówki dni na liście jako pasek tabeli */
+html.klasyczny:not(.dark) main h2.sticky{background:#e6f4ed!important;color:#005130!important;border-color:#b9cdc2!important}
+html.klasyczny.dark main h2.sticky{background:#13241b!important}
+html.klasyczny [role="tab"][aria-selected="true"]{outline:1px solid #b9cdc2}
+html.klasyczny.dark [role="tab"][aria-selected="true"]{outline-color:#26302b}
+
+/* Strony z serwera: ramki zamiast miękkich kart */
+html.klasyczny .fact,html.klasyczny .ai,html.klasyczny .box{border:1px solid var(--line)}
+html.klasyczny .btn{font-weight:700}
+
+/* Przełącznik w wyglądzie klasycznym */
+html.klasyczny .wyglad-sw{border-color:#005130}
+html.klasyczny.dark .wyglad-sw{border-color:#1f7a52}
