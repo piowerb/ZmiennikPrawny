@@ -86,6 +86,8 @@ export default function App() {
   // na węższym ekranie zawsze nowoczesny i bez przełącznika.
   const [classic, setClassic] = useState<boolean>(() => load('zp:wyglad', 'nowoczesny') === 'klasyczny');
   const [wide, setWide] = useState<boolean>(() => typeof matchMedia === 'undefined' || matchMedia('(min-width: 900px)').matches);
+  // Na razie ukryte: tylko przeglądarka otwarta z ?motyw-test=1 (flagę zapisuje /wyglad.js)
+  const lookTest = load('zp:wyglad-test', false) === true;
   const [push, setPush] = useState<PushState | 'loading'>('loading');
   const [pushBusy, setPushBusy] = useState(false);
   const [pushError, setPushError] = useState(false);
@@ -106,8 +108,8 @@ export default function App() {
     return () => mq.removeEventListener('change', onChange);
   }, []);
   useEffect(() => {
-    document.documentElement.classList.toggle('klasyczny', classic && wide);
-  }, [classic, wide]);
+    document.documentElement.classList.toggle('klasyczny', lookTest && classic && wide);
+  }, [lookTest, classic, wide]);
   const setLook = (c: boolean) => { save('zp:wyglad', c ? 'klasyczny' : 'nowoczesny'); setClassic(c); };
 
   // Motyw jasny/ciemny
@@ -571,7 +573,7 @@ export default function App() {
                 <GithubIcon className="w-3.5 h-3.5" aria-hidden />Kod na GitHubie
               </a>
             </div>
-            {wide && <div className="wyglad-row">
+            {lookTest && wide && <div className="wyglad-row">
               <span id="wyglad-l">Wygląd:</span>
               <div className="wyglad-sw" role="group" aria-labelledby="wyglad-l">
                 <button type="button" aria-pressed={!classic} onClick={() => setLook(false)}>Nowoczesny</button>
