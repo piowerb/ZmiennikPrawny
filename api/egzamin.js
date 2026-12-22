@@ -3,7 +3,7 @@
 //   /egzamin/2026                    – 150 pytań z danego egzaminu
 //   /egzamin/dziedzina/prawo-karne   – pytania z jednej dziedziny
 //   /egzamin/2026/1                  – jedno pytanie jak w quizie: klikasz odpowiedź, widzisz wynik i podstawę prawną
-// Nauka w aplikacji zostaje ukryta (easter egg); te strony do niej prowadzą („Ćwicz w aplikacji”).
+// Ćwiczenia z zapisem postępów są w aplikacji (#/nauka); te strony do nich prowadzą („Ćwicz w aplikacji”).
 
 import { LANDING, SITE, clip, esc, notFound, page, plural, send } from './_lib.js';
 import { svg } from './_icons.js';

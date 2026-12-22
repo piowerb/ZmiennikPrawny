@@ -68,7 +68,7 @@
 - [Akty „Wkrótce” z długim vacatio legis](#akty-wkrótce-z-długim-vacatio-legis)
 - [Powiadomienia](#powiadomienia)
 - [Strony aktów, RSS i widżet](#strony-aktów-rss-i-widżet)
-- [Nauka](#nauka)
+- [Nauka do egzaminu](#nauka-do-egzaminu)
 - [iPhone i PWA](#iphone-i-pwa)
 - [Licencja i prawa autorskie](#licencja-i-prawa-autorskie)
 
@@ -136,7 +136,7 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 - **Pytania do aktu i projektu** – przyciski „Zapytaj ChatGPT” i „Zapytaj Google AI” (tryb AI w wyszukiwarce Google, oparty na Gemini) otwierają rozmowę z gotowym pytaniem o konkretny akt albo projekt
 - **Szczegóły aktu** – sygnatura, data publikacji i wejścia w życie, organ, tematy, link do PDF i do strony w ISAP, kopiowanie sygnatury i linku
 - **Linki do aktów** – każdy akt ma własny adres (np. `/#/DU/2026/1539`), działa przycisk „wstecz”; własne adresy mają też zakładki `/#/obserwowane` i `/#/projekty` oraz wyniki wyszukiwania `/#/szukaj/fraza` (z wyszukiwarki na stronie głównej)
-- **Nauka** – 450 oficjalnych pytań z egzaminów wstępnych na aplikację adwokacką i radcowską z lat 2024–2026: szybka seria 20 pytań, egzamin próbny (150 pytań, 150 minut, próg 100 punktów) i powtórka błędnych odpowiedzi; przy każdym pytaniu poprawna odpowiedź i podstawa prawna, postępy zapisane w przeglądarce. Wejście ze strony [Egzamin na aplikację](https://app.zmiennikprawny.pl/egzamin) (link w stopce)
+- **Egzamin na aplikację** – 450 oficjalnych pytań z egzaminów wstępnych na aplikację adwokacką i radcowską z lat 2024–2026: szybka seria 20 pytań, egzamin próbny (150 pytań, 150 minut, próg 100 punktów) i powtórka błędnych odpowiedzi; przy każdym pytaniu poprawna odpowiedź i podstawa prawna, postępy zapisane w przeglądarce. Wejście: przycisk „Egzamin” u góry aplikacji
 - **Tryb ciemny** – automatycznie według systemu albo ręcznie
 - **PWA** – instalacja na ekranie głównym telefonu albo na komputerze (przycisk w stopce: w Chrome i Edge otwiera okno instalacji, w Safari pokazuje obrazkową instrukcję), dopasowanie do notcha i Dynamic Island
 
@@ -190,7 +190,6 @@ src/
 │   │   ├── TopicsPanel.tsx     # obserwowane tematy
 │   │   ├── AiSummary.tsx       # karta „Wyjaśnienie AI”
 │   │   ├── Learn.tsx           # Nauka: pytania egzaminacyjne, serie, egzamin próbny, powtórki
-│   │   ├── LearnEgg.tsx        # zaproszenie do Nauki po wpisaniu „nauka” w wyszukiwarkę
 │   │   ├── InstallButton.tsx   # przycisk instalacji aplikacji (PWA)
 │   │   ├── InstallGuide.tsx    # obrazkowa instrukcja instalacji
 │   │   ├── ProjectList.tsx     # projekty ustaw pogrupowane według etapu
@@ -360,9 +359,9 @@ Wyjaśnienie AI pojawia się na stronie aktu tylko wtedy, gdy już jest w pamię
 
 Żeby strony najważniejszych aktów miały wyjaśnienie od razu, Worker raz na godzinę przygotowuje z góry wyjaśnienie jednej nowej **ustawy** (z ostatnich 30 dni), najwyżej 8 dziennie i tylko wtedy, gdy z dziennego limitu zostało ponad 100 wyjaśnień dla użytkowników.
 
-## Nauka
+## Nauka do egzaminu
 
-Ćwiczenia przed egzaminem wstępnym na aplikację adwokacką i radcowską. Nie mają osobnej zakładki, żeby nie odciągały od głównej listy aktów. Prowadzi do nich strona [Egzamin na aplikację](https://app.zmiennikprawny.pl/egzamin) (link w stopce), a w aplikacji wystarczy wpisać w wyszukiwarkę „nauka”.
+Ćwiczenia przed egzaminem wstępnym na aplikację adwokacką i radcowską. Otwiera je przycisk „Egzamin” u góry aplikacji (`/#/nauka`). Te same pytania można też przeglądać na publicznych stronach [Egzamin na aplikację](https://app.zmiennikprawny.pl/egzamin).
 
 <p align="center"><img src="docs/screenshot-mobile-nauka.png" width="260" alt="Nauka w aplikacji: opanowane pytania, dzienny cel i postęp w dziedzinach" /></p>
 

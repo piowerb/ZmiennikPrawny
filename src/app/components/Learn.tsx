@@ -308,7 +308,7 @@ export function Learn() {
           {/* Karta startowa: postęp (pierścień), dzisiejszy cel, seria dni i jeden duży przycisk do nauki */}
           <section className="rounded-3xl border border-[#cfe6da] bg-[#f4faf6] p-5 sm:p-6 dark:border-[#1f3a2c] dark:bg-[#10201a]">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e6f4ed] px-2.5 py-1 text-xs font-semibold text-[#005130] dark:bg-[#143323] dark:text-[#6fd3a2]">
-              <GraduationCapIcon className="w-3.5 h-3.5" aria-hidden />Nauka
+              <GraduationCapIcon className="w-3.5 h-3.5" aria-hidden />Nauka do egzaminu
             </span>
             <h1 className="mt-3 text-[22px] sm:text-2xl font-bold tracking-tight leading-tight text-balance">{bank.title.replace('Egzamin wstępny na', 'Testy na')}</h1>
             <p className="mt-1.5 text-sm text-gray-600 dark:text-[#9aa59f] text-pretty">
@@ -338,7 +338,7 @@ export function Learn() {
               <span className="w-10 h-10 shrink-0 grid place-items-center rounded-xl bg-white/15"><ZapIcon className="w-5 h-5" aria-hidden /></span>
               <span className="flex-1 min-w-0">
                 <span className="block font-semibold">{progress.done > 0 ? 'Ucz się dalej' : 'Zacznij szybką serię'}</span>
-                <span className="block text-[13px] text-white/80 truncate">{Math.min(SERIES, pool.length)} {plural(Math.min(SERIES, pool.length), 'pytanie', 'pytania', 'pytań')}{scopeLabel}</span>
+                <span className="block text-[13px] text-white/90 truncate">{Math.min(SERIES, pool.length)} {plural(Math.min(SERIES, pool.length), 'pytanie', 'pytania', 'pytań')}{scopeLabel}</span>
               </span>
               <ChevronRightIcon className="w-5 h-5 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden />
             </button>
