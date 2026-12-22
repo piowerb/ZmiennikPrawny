@@ -23,7 +23,7 @@
  *  - każdy akt jest streszczany tylko raz, potem odpowiedź idzie z pamięci (KV),
  *  - tylko akty z Dziennika Ustaw z ostatnich MAX_DAYS dni albo takie, które dopiero wejdą w życie
  *    (poza przykładem ze strony – PINNED),
- *  - dzienny limit nowych podsumowań (DAILY_LIMIT),
+ *  - dzienny limit nowych podsumowań (DAILY_LIMIT) i osobny limit na jedną osobę (CLIENT_LIMIT),
  *  - długie akty są przycinane do MAX_CHARS znaków.
  *
  * Wiązania (Settings → Bindings): AI = Workers AI, CACHE = KV namespace.
@@ -44,6 +44,7 @@ const MAX_DAYS = 90;
 const PINNED = new Set(['DU/2026/1530']);
 const MAX_CHARS = 60000;
 const DAILY_LIMIT = 150;
+const CLIENT_LIMIT = 20;               // nowe podsumowania na dobę dla jednego adresu IP; gotowe się nie liczą
 const CACHE_TTL = 60 * 60 * 24 * 180; // 180 dni
 const SEJM = 'https://api.sejm.gov.pl/eli/acts';
 // Co umie ten Worker – strony aktów (app.zmiennikprawny.pl/akt/…) sprawdzają to przed pytaniem o wyjaśnienie
@@ -100,6 +101,10 @@ export default {
     // Strony aktów pytają tylko o gotowe wyjaśnienia – nigdy nie zlecają nowych
     if (url.searchParams.get('cached') === '1') return json({ error: 'not_cached' }, 404, cors);
 
+    // Nowe wyjaśnienia tylko przez własną domenę: pod adresem workers.dev nie działa pamięć, na której opiera się limit
+    if (url.hostname.endsWith('.workers.dev')) return json({ error: 'not_cached' }, 404, cors);
+    if (!(await takeClientSlot(request))) return json({ error: 'client_limit' }, 429, cors);
+
     const out = await generateSummary(env, eli, log, p => ctx.waitUntil(p));
     if (out.error) return json({ error: out.error, ...(out.extra || {}) }, out.status, cors);
     return json({ ...out.result, cached: false }, 200, cors, 3600);
@@ -127,6 +132,42 @@ export default {
     })());
   },
 };
+
+/** Jeden użytkownik = adres IPv4 albo sieć /64 w IPv6 (w jej ramach urządzenie samo zmienia adresy). */
+function clientNet(ip) {
+  if (!ip.includes(':')) return ip;
+  const [head, tail] = ip.split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const zeros = tail === undefined ? 0 : 8 - left.length - right.length;
+  return [...left, ...Array(Math.max(0, zeros)).fill('0'), ...right].slice(0, 4).map(g => g.replace(/^0+(?=.)/, '')).join(':');
+}
+
+const slots = new Map(); // licznik w pamięci – łapie serię zapytań wysłanych naraz
+
+/**
+ * Czy ten użytkownik może dziś zlecić jeszcze jedno nowe wyjaśnienie. Adres IP nie jest nigdzie zapisywany:
+ * w pamięci podręcznej Cloudflare zostaje na dobę sam licznik pod skrótem adresu i daty.
+ */
+export async function takeClientSlot(request, cache = caches.default) {
+  const ip = request.headers.get('CF-Connecting-IP');
+  if (!ip) return true;
+  const id = await pushId(`${new Date().toISOString().slice(0, 10)}|${clientNet(ip)}`);
+  const local = slots.get(id) || 0;
+  if (slots.size > 5000) slots.clear();
+  slots.set(id, local + 1);
+
+  const key = `https://ai.zmiennikprawny.pl/limit/${id}`;
+  let used = local;
+  try {
+    const hit = await cache.match(key);
+    if (hit) used = Math.max(used, parseInt(await hit.text(), 10) || 0);
+    if (used >= CLIENT_LIMIT) return false;
+    slots.set(id, Math.max(slots.get(id), used + 1));
+    await cache.put(key, new Response(String(used + 1), { headers: { 'Cache-Control': 'max-age=86400' } }));
+  } catch { /* bez pamięci podręcznej zostaje sam licznik w pamięci */ }
+  return used < CLIENT_LIMIT;
+}
 
 /**
  * Tworzy wyjaśnienie aktu (metadane → limit dzienny → tekst z PDF → model AI) i zapisuje je w KV.
