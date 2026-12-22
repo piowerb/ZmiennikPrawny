@@ -240,7 +240,7 @@ ${s.total ? `<dl class="facts">
 </dl>
 <div class="tw"><table class="vt"><thead><tr><th>Od ogłoszenia do wejścia w życie</th><th class="n">Akty</th></tr></thead>
 <tbody>${BUCKETS.filter(b => b.id !== 'przed' || s.buckets.przed).map(b => `<tr><td>${esc(b.label)}</td><td class="n">${s.buckets[b.id]}<span class="bar"><i style="width:${pct(s.buckets[b.id], s.total)}%"></i></span></td></tr>`).join('')}</tbody></table></div>` : ''}
-${shortRows.length ? `<p class="day">Krócej niż standardowe 14 dni<span>· ${shortRows.length}</span><small>Od najkrótszego terminu. Liczba to dni kalendarzowe od ogłoszenia do wejścia w życie.</small></p>
+${shortRows.length ? `<p class="day">Krócej niż standardowe 14 dni<span> · ${shortRows.length}</span><small>Od najkrótszego terminu. Liczba to dni kalendarzowe od ogłoszenia do wejścia w życie.</small></p>
 <ul class="list">${shortRows.map(actRow).join('')}</ul>` : ''}
 ${organs.length ? `<h2>Według organu</h2>
 <div class="tw"><table class="vt"><thead><tr><th>Organ</th><th class="n">Akty</th><th class="n">Krócej niż 14 dni</th></tr></thead>

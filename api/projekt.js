@@ -46,7 +46,7 @@ async function listPage(res) {
 <h1>Projekty ustaw – na jakim są etapie</h1>
 <p class="lead">Projekty ustaw, nad którymi trwają prace (ruch w ostatnich 120 dniach): ${projects.length} ${plural(projects.length, 'projekt', 'projekty', 'projektów')}, w tym ${count('president')} u Prezydenta i ${count('senate')} w Senacie. Dane: API Sejmu RP${updated ? `, aktualizacja ${esc(dateOnly(updated))} r.` : '.'}</p>
 <div class="months">${groups.map(([ph, l]) => `<a href="#${ph}">${esc(PHASES[ph].chip)} · ${l.length}</a>`).join('')}</div>
-${groups.map(([ph, list]) => `<p class="day" id="${ph}">${esc(PHASES[ph].label)}<span>· ${list.length}</span><small>${esc(PHASES[ph].hint)}</small></p><ul class="list">${list.map(projectItem).join('')}</ul>`).join('')}
+${groups.map(([ph, list]) => `<p class="day" id="${ph}">${esc(PHASES[ph].label)}<span> · ${list.length}</span><small>${esc(PHASES[ph].hint)}</small></p><ul class="list">${list.map(projectItem).join('')}</ul>`).join('')}
 <div class="box">Projekty z wyszukiwarką i filtrami znajdziesz w <a href="${SITE}/#/projekty">aplikacji ZmiennikPrawny</a>, w zakładce „Projekty”. Gdy ustawa zostanie ogłoszona, pojawi się na liście <a href="/akty">nowych aktów</a>.</div>`;
 
   return send(res, 200, page({

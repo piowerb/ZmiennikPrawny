@@ -217,7 +217,7 @@ async function calendarPage(req, res) {
     days.get(a.entryIntoForce).push(a);
   }
   const preview = [...days].slice(0, 6).map(([d, list]) =>
-    `<p class="day">${esc(fmtDate(d))} r.<span>· ${list.length}</span></p><ul class="list">${list.map(a => `<li><a href="${actPath(a)}"><span class="c"><span class="pills"><span class="pill ${category(a.type, a.title).cls}">${esc(category(a.type, a.title).label)}</span></span><span class="t">${esc(a.title)}</span><span class="m"><b>${esc(signature(a))}</b></span></span>${CHEV}</a></li>`).join('')}</ul>`).join('');
+    `<p class="day">${esc(fmtDate(d))} r.<span> · ${list.length}</span></p><ul class="list">${list.map(a => `<li><a href="${actPath(a)}"><span class="c"><span class="pills"><span class="pill ${category(a.type, a.title).cls}">${esc(category(a.type, a.title).label)}</span></span><span class="t">${esc(a.title)}</span><span class="m"><b>${esc(signature(a))}</b></span></span>${CHEV}</a></li>`).join('')}</ul>`).join('');
 
   const body = `
 <h1>Kalendarz: co wchodzi w życie</h1>

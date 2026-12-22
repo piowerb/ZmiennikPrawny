@@ -11,7 +11,7 @@
 import { readFileSync } from 'node:fs';
 import satori from 'satori';
 import { Resvg, initWasm } from '@resvg/resvg-wasm';
-import { category, fetchAct, fmtDate, shortTitle, signature } from './_lib.js';
+import { category, fetchAct, fmtDate, isDead, shortTitle, signature } from './_lib.js';
 import { PHASES, fetchProcess } from './_projekty.js';
 import { DOMAINS, find, plainQ } from './_egzamin.js';
 
@@ -75,7 +75,7 @@ export async function actCard(year, pos) {
   const a = await fetchAct(year, pos);
   if (!a?.title) return null;
   const cat = category(a.type, a.title);
-  const e = a.entryIntoForce;
+  const e = isDead(a) ? null : a.entryIntoForce;
   const today = new Date().toISOString().slice(0, 10);
   return card({
     label: cat.label,

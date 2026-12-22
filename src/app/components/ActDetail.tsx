@@ -62,10 +62,10 @@ export function ActDetail({ act: a, search, onTag, onBody }: Props) {
 
       <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Info label="Sygnatura" value={a.journalNumber} />
-        <Info label="Publikacja" value={`${fmt(a.publicationDate)} (${publishedLabel(a.publicationDate)})`} />
+        <Info label="Publikacja" value={a.publicationKnown ? `${fmt(a.publicationDate)} (${publishedLabel(a.publicationDate)})` : 'brak danych w ISAP'} />
         <Info
           label="Wejście w życie"
-          value={a.effectiveDate ? `${fmt(a.effectiveDate)} (${effectiveShort(a.effectiveDate)})` : 'brak danych w ISAP'}
+          value={a.effectiveDate ? `${fmt(a.effectiveDate)} (${a.dead ? 'już nie obowiązuje' : effectiveShort(a.effectiveDate)})` : 'brak danych w ISAP'}
         />
         <div className="p-4 rounded-xl bg-gray-50 dark:bg-[#151d19]">
           <dt className="text-xs text-gray-500 dark:text-[#9aa59f] mb-1">Organ wydający</dt>

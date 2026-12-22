@@ -5,7 +5,7 @@
 import {
   CHEV, SITE, LANDING, MONTHS, actPath, actUrl, appUrl, category, clip, daysBetween, effectiveText, esc, fetchAct,
   fetchCachedSummary, fmtDate, fmtNum, icon, isapUrl, issuingBody, notFound, page, pdfUrl, send, serverError, shortTitle,
-  genderEnding, signature, slugify, todayPl, topicsOf, STANDARD_GAP,
+  genderEnding, isDead, isPending, signature, slugify, todayPl, topicsOf, STANDARD_GAP,
 } from './_lib.js';
 
 const ELI_ID = /^DU\/(\d{4})\/(\d{1,5})$/;
@@ -28,47 +28,78 @@ export default async function handler(req, res) {
 
   const today = todayPl();
   const eli = `DU/${year}/${pos}`;
-  const published = a.promulgation || a.announcementDate || null;
+  const published = a.promulgation || null;
   const ageDays = published ? daysBetween(published, today) : 9999;
   const upcoming = !!a.entryIntoForce && a.entryIntoForce >= today;
   const aiPossible = ageDays <= MAX_AGE_AI_DAYS || upcoming;
-  const summary = aiPossible ? await fetchCachedSummary(eli) : null;
+  const [summary, titles] = await Promise.all([aiPossible ? fetchCachedSummary(eli) : null, fetchTitles(relatedIds(a))]);
 
-  return send(res, 200, render(a, { today, ageDays, upcoming, aiPossible, summary }), 'text/html',
+  return send(res, 200, render(a, { today, ageDays, upcoming, aiPossible, summary, titles }), 'text/html',
     ageDays <= 30 || upcoming ? 3600 : 86400);
 }
 
-export function render(a, { today = todayPl(), ageDays = 9999, upcoming = false, aiPossible = false, summary = null } = {}) {
+/** Akty powiązane, które pokazujemy na stronie (z odnośników ISAP). */
+function related(a) {
+  const refs = a.references && typeof a.references === 'object' ? a.references : {};
+  const pick = (list, n) => (list || []).filter(r => ELI_ID.test(r?.id || '')).slice(0, n);
+  return {
+    changed: pick(refs['Akty zmienione'], 12),
+    repealed: pick(refs['Akty uchylone'] || refs['Akty uznane za uchylone'], 8),
+    basis: pick(refs['Podstawa prawna'] || refs['Podstawa prawna z art.'], 4),
+  };
+}
+const relatedIds = a => {
+  const { changed, repealed, basis } = related(a);
+  return [...new Set([...changed, ...repealed, ...basis].map(r => r.id))];
+};
+
+// Tytuły powiązanych aktów („Zmienia akty: ustawa o podatku od towarów i usług”, a nie sam numer).
+// Najwyżej 3 s; czego nie uda się pobrać, zostaje samą sygnaturą. Te same akty wracają często, więc są w pamięci.
+const titleCache = new Map();
+async function fetchTitles(ids) {
+  const out = {};
+  await Promise.all(ids.map(async id => {
+    if (!titleCache.has(id)) {
+      const [, y, p] = id.match(ELI_ID);
+      const t = await fetchAct(Number(y), Number(p), 3000).then(x => x?.title || null, () => null);
+      if (!t) return;
+      if (titleCache.size > 2000) titleCache.clear();
+      titleCache.set(id, t);
+    }
+    out[id] = titleCache.get(id);
+  }));
+  return out;
+}
+
+export function render(a, { today = todayPl(), ageDays = 9999, upcoming = false, aiPossible = false, summary = null, titles = {} } = {}) {
   const cat = category(a.type, a.title);
   const sig = signature(a);
   const body = issuingBody(a);
   const topics = topicsOf(a).slice(0, 8);
-  const published = a.promulgation || a.announcementDate || null;
+  const published = a.promulgation || null;
   const pubMonth = published ? Number(published.slice(5, 7)) : null;
   const pubYear = published ? published.slice(0, 4) : String(a.year);
   const eff = a.entryIntoForce ? effectiveText(a.entryIntoForce, today) : null;
   const isNew = ageDays <= 7;
 
   // Akty zmienione i podstawa prawna (z odnośnikami do ich stron)
-  const refs = a.references && typeof a.references === 'object' ? a.references : {};
-  const changed = (refs['Akty zmienione'] || []).filter(r => ELI_ID.test(r?.id || '')).slice(0, 12);
-  const repealed = (refs['Akty uchylone'] || refs['Akty uznane za uchylone'] || []).filter(r => ELI_ID.test(r?.id || '')).slice(0, 8);
-  const basis = (refs['Podstawa prawna'] || refs['Podstawa prawna z art.'] || []).filter(r => ELI_ID.test(r?.id || '')).slice(0, 4);
-  const refLink = r => {
-    const [, y, p] = r.id.match(ELI_ID);
-    return `<li><a href="/akt/${y}/${p}"><span class="t">Dz.U. ${y} poz. ${p}</span>${r.art ? `<span class="m">${esc(r.art)}</span>` : ''}</a></li>`;
-  };
+  const { changed, repealed, basis } = related(a);
+  const dead = isDead(a);
+  const pending = isPending(a, today);
   const prints = (Array.isArray(a.prints) ? a.prints : []).filter(p => /^https:\/\/www\.sejm\.gov\.pl\//.test(p?.link || '')).slice(0, 2);
 
   // Opis do Google: najpierw to, czego ludzie szukają – kiedy wchodzi w życie i czego dotyczy
-  const effSentence = a.entryIntoForce
+  const effSentence = dead
+    ? `Akt już nie obowiązuje${a.status ? ` (${a.status})` : ''}.`
+    : a.entryIntoForce
     ? (a.entryIntoForce >= today ? `Wchodzi w życie ${fmtDate(a.entryIntoForce)} r.` : `Obowiązuje od ${fmtDate(a.entryIntoForce)} r.`)
     : '';
   const about = summary?.czego || [cat.label, body ? `– ${body}` : '', topics.length ? `. Tematy: ${topics.slice(0, 3).join(', ')}` : ''].join(' ');
   const description = clip(`${sig}. ${effSentence} ${about}`.replace(/\s+/g, ' ').replace(/\s\./g, '.').trim(), 158);
-  const title = `${clip(shortTitle(a.title), 78)} – ${sig}`;
+  // Sygnatura na początku: tak ludzie szukają aktów („dz.u. 2026 poz. 1678”), a Google ucina koniec długich tytułów
+  const title = `${sig} – ${clip(shortTitle(a.title), 78)}`;
 
-  const lead = `${cat.label} ${published ? `ogłoszon${genderEnding(cat.label)} w Dzienniku Ustaw ${fmtDate(published)} r.` : 'z Dziennika Ustaw'} jako ${sig}.${a.status ? ` Status w ISAP: ${a.status}.` : ''}`;
+  const lead = `${cat.label} ${published ? `ogłoszon${genderEnding(cat.label)} w Dzienniku Ustaw ${fmtDate(published)} r.` : 'z Dziennika Ustaw'} jako ${sig}.${pending ? ' Jeszcze nie obowiązuje.' : a.status ? ` Status w ISAP: ${a.status}.` : ''}`;
   const when = whenAnswer(a, cat, published, today);
 
   const fact = (label, value, small = '') =>
@@ -85,7 +116,8 @@ export function render(a, { today = todayPl(), ageDays = 9999, upcoming = false,
     `<span>poz. ${a.pos}</span>`,
   ].filter(Boolean).join(' <span aria-hidden="true">›</span> ');
 
-  const legalForce = a.inForce === 'IN_FORCE' ? 'https://schema.org/InForce'
+  const legalForce = pending ? 'https://schema.org/NotInForce'
+    : a.inForce === 'IN_FORCE' ? 'https://schema.org/InForce'
     : a.inForce === 'NOT_IN_FORCE' ? 'https://schema.org/NotInForce' : undefined;
   const jsonLd = [
     {
@@ -118,11 +150,12 @@ export function render(a, { today = todayPl(), ageDays = 9999, upcoming = false,
   ];
 
   const relNew = published && ageDays <= 60 ? (ageDays === 0 ? 'dziś' : ageDays === 1 ? 'wczoraj' : `${ageDays} dni temu`) : '';
-  const effRel = a.entryIntoForce ? (a.entryIntoForce >= today ? eff.replace(/^wchodzi w życie /, '') : 'obowiązuje') : '';
+  const effRel = dead ? 'już nie obowiązuje' : a.entryIntoForce ? (a.entryIntoForce >= today ? eff.replace(/^wchodzi w życie /, '') : 'obowiązuje') : '';
   const sub = items => items.length ? `<ul class="list">${items.join('')}</ul>` : '';
   const refRow = (r, label) => {
     const [, y, p] = r.id.match(ELI_ID);
-    return `<li><a href="/akt/${y}/${p}"><span class="c"><span class="t">Dz.U. ${y} poz. ${p}</span><span class="m">${esc(label)}${r.art ? ` · ${esc(r.art)}` : ''}</span></span>${CHEV}</a></li>`;
+    const name = titles[r.id];
+    return `<li><a href="/akt/${y}/${p}"><span class="c"><span class="t">${name ? esc(clip(shortTitle(name), 160)) : `Dz.U. ${y} poz. ${p}`}</span><span class="m">${name ? `<b>Dz.U. ${y} poz. ${p}</b><i></i>` : ''}${esc(label)}${r.art ? ` · ${esc(r.art)}` : ''}</span></span>${CHEV}</a></li>`;
   };
 
   const html = `
@@ -136,7 +169,7 @@ ${fact('Wejście w życie', a.entryIntoForce ? fmtNum(a.entryIntoForce) : 'brak 
 ${fact('Organ wydający', body ? esc(body) : 'brak danych')}
 </dl>
 
-<section><h2>Kiedy wchodzi w życie?</h2><p class="lead">${esc(when)}</p>${a.entryIntoForce && cat.id !== 'obwieszczenie' ? '<p class="note-s" style="margin-top:6px">Część przepisów może wchodzić w życie w innych terminach – szczegóły są w przepisach końcowych aktu.</p>' : ''}${published && published >= '2000' && a.entryIntoForce && (cat.id === 'ustawa' || cat.id === 'rozporzadzenie') ? `<p class="note-s" style="margin-top:6px">Jak często akty wchodzą w życie szybciej niż po 14 dniach: <a href="/vacatio-legis/${published.slice(0, 4)}/${published.slice(5, 7)}">monitor vacatio legis</a>.</p>` : ''}</section>
+<section><h2>Kiedy wchodzi w życie?</h2><p class="lead">${esc(when)}</p>${a.entryIntoForce && !dead && cat.id !== 'obwieszczenie' ? '<p class="note-s" style="margin-top:6px">Część przepisów może wchodzić w życie w innych terminach – szczegóły są w przepisach końcowych aktu.</p>' : ''}${published && published >= '2000' && a.entryIntoForce && (cat.id === 'ustawa' || cat.id === 'rozporzadzenie') ? `<p class="note-s" style="margin-top:6px">Jak często akty wchodzą w życie szybciej niż po 14 dniach: <a href="/vacatio-legis/${published.slice(0, 4)}/${published.slice(5, 7)}">monitor vacatio legis</a>.</p>` : ''}</section>
 
 <div><h2>Rodzaj i status</h2><p class="lead">${esc(lead)}</p></div>
 
@@ -187,6 +220,11 @@ ${pytania.length ? `<h3>Najczęstsze pytania</h3>${pytania.map(p => `<details><s
 // skrót w nagłówku CSP też jest zawsze ten sam.
 const REPORT_SCRIPT = `(function(){var a=document.querySelector('a[data-report]');if(!a)return;var e=['kontakt',['zmiennikprawny','pl'].join('.')].join('\\x40');a.href='mai'+'lto:'+e+'?subject='+encodeURIComponent('Błąd w wyjaśnieniu AI – '+a.getAttribute('data-report'))+'&body='+encodeURIComponent('Strona: '+location.href+'\\n\\nCo jest nie tak:\\n');})();`;
 
+const weszlo = cat => {
+  const g = cat.id === 'inne' ? 'y' : genderEnding(cat.label);
+  return g === 'a' ? 'Weszła' : g === 'e' ? 'Weszło' : 'Wszedł';
+};
+
 /** Jednozdaniowa odpowiedź „Kiedy wchodzi w życie?” – z datą i okresem od ogłoszenia (vacatio legis). */
 export function whenAnswer(a, cat, published, today = todayPl()) {
   const e = a.entryIntoForce;
@@ -196,6 +234,7 @@ export function whenAnswer(a, cat, published, today = todayPl()) {
     const tj = /jednolitego tekstu|tekstu jednolitego/i.test(a.title || '');
     return `${tj ? 'To obwieszczenie ogłasza tekst jednolity, czyli aktualną wersję aktu ze wszystkimi dotychczasowymi zmianami.' : 'Obwieszczenie samo nie wprowadza nowych przepisów – ogłasza np. tekst jednolity albo informację.'} Nie ma więc własnej daty wejścia w życie${e ? ` (ISAP podaje dla niego datę ${fmtDate(e)} r.)` : ''}.`;
   }
+  if (isDead(a)) return `${who} już nie obowiązuje${a.status ? ` (status w ISAP: ${a.status})` : ''}.${e ? ` ${weszlo(cat)} w życie ${fmtDate(e)} r.` : ''}`;
   if (!e) return `ISAP nie podaje jeszcze daty wejścia w życie tego aktu. Termin znajdziesz w przepisach końcowych, w tekście aktu.`;
   const vac = published ? daysBetween(published, e) : null;
   const vacText = vac == null || vac < 0 ? ''
@@ -206,8 +245,9 @@ export function whenAnswer(a, cat, published, today = todayPl()) {
   const left = daysBetween(today, e);
   const g = cat.id === 'inne' ? 'y' : genderEnding(cat.label);
   const weszl = g === 'a' ? 'weszła' : g === 'e' ? 'weszło' : 'wszedł';
+  const end = vacText ? '.' : ''; // data kończy się już kropką („2026 r.”)
   if (left > 1) return `${who} wchodzi w życie ${fmtDate(e)} r., czyli za ${left} dni${vacText ? ` – ${vacText}` : ''}.`;
-  if (left === 1) return `${who} wchodzi w życie jutro, ${fmtDate(e)} r.${vacText ? ` – ${vacText}` : ''}.`;
-  if (left === 0) return `${who} wchodzi w życie dziś, ${fmtDate(e)} r.${vacText ? ` – ${vacText}` : ''}.`;
-  return `${who} obowiązuje od ${fmtDate(e)} r.${vacText ? ` – ${weszl} w życie ${vacText}` : ''}.`;
+  if (left === 1) return `${who} wchodzi w życie jutro, ${fmtDate(e)} r.${vacText ? ` – ${vacText}` : ''}${end}`;
+  if (left === 0) return `${who} wchodzi w życie dziś, ${fmtDate(e)} r.${vacText ? ` – ${vacText}` : ''}${end}`;
+  return `${who} obowiązuje od ${fmtDate(e)} r.${vacText ? ` – ${weszl} w życie ${vacText}` : ''}${end}`;
 }

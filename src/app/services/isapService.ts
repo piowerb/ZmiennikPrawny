@@ -2,9 +2,17 @@ import { LegalAct, LegalActCategory } from '../types/LegalAct';
 import { naturalKeyword } from '../lib/keywords';
 import { searchTerms } from '../lib/text';
 import { issuingBody as organOf } from '../../shared/organ.js';
+import { isDead, statusText } from '../../shared/status.js';
 
 const API = 'https://api.sejm.gov.pl/eli/acts';
 const DAYS_BACK = 30;
+
+/**
+ * API Sejmu trzyma odpowiedzi w pamięci podręcznej razem z nagłówkiem CORS tego, kto zapytał pierwszy
+ * (np. serwera bez Origin), i przeglądarka potrafi potem odrzucić gotową odpowiedź. Własny parametr
+ * w adresie daje tej domenie osobną kopię.
+ */
+const own = (url: string) => `${url}${url.includes('?') ? '&' : '?'}zp=${encodeURIComponent(window.location.host)}`;
 /** Ten sam Cloudflare Worker co wyjaśnienia AI (worker/zp-ai-worker.js). */
 const WORKER_URL = 'https://ai.zmiennikprawny.pl';
 
@@ -19,6 +27,7 @@ interface ApiAct {
   promulgation?: string;
   announcementDate?: string;
   entryIntoForce?: string;
+  inForce?: string;
   releasedBy?: string[];
   keywords?: string[];
 }
@@ -32,9 +41,11 @@ const mapType = (type = '', title = ''): LegalActCategory => {
   return 'komunikat';
 };
 
+const todayPl = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Warsaw' });
 const pad = (n: number, len: number) => String(n).padStart(len, '0');
 
 const convert = (a: ApiAct): LegalAct => {
+  // promulgation = data ogłoszenia; announcementDate = data wydania aktu (tylko do sortowania starszych)
   const dateStr = a.promulgation || a.announcementDate || new Date().toISOString().slice(0, 10);
   const date = new Date(dateStr);
   const days = Math.max(0, Math.floor((Date.now() - date.getTime()) / 86400000));
@@ -52,13 +63,15 @@ const convert = (a: ApiAct): LegalAct => {
     year: a.year,
     position: a.pos,
     publicationDate: date.toISOString(),
+    publicationKnown: !!a.promulgation,
     effectiveDate: a.entryIntoForce || undefined,
     issuingBody,
-    summary: [a.type, a.status].filter(Boolean).join(' · ') || 'Akt prawny opublikowany w Dzienniku Ustaw RP.',
+    summary: [a.type, statusText(a, todayPl())].filter(Boolean).join(' · ') || 'Akt prawny opublikowany w Dzienniku Ustaw RP.',
     tags: tags.length ? tags : ['ogólne'],
     pdfUrl: `https://isap.sejm.gov.pl/isap.nsf/download.xsp/WDU${a.year}${pad(a.pos, 7)}/O/D${a.year}${pad(a.pos, 4)}.pdf`,
     isNew: days <= 7,
     status: a.status || undefined,
+    dead: isDead(a),
   };
 };
 
@@ -66,7 +79,7 @@ export async function fetchRecentLegalActs(): Promise<LegalAct[]> {
   // Jedno zapytanie o akty z ostatnich 30 dni (działa też na przełomie roku).
   // Zwraca ok. 200 KB zamiast ~800 KB całego rocznika.
   const from = new Date(Date.now() - DAYS_BACK * 86400000).toISOString().slice(0, 10);
-  const res = await fetch(`${API}/search?publisher=DU&pubDateFrom=${from}&limit=500`);
+  const res = await fetch(own(`${API}/search?publisher=DU&pubDateFrom=${from}&limit=500`));
   if (!res.ok) throw new Error(`API Sejmu: HTTP ${res.status}`);
   const data = await res.json();
   const items: ApiAct[] = Array.isArray(data.items) ? data.items : [];
@@ -98,7 +111,7 @@ export async function fetchUpcomingActs(): Promise<LegalAct[]> {
 
 /** Pojedynczy akt po adresie ELI, np. "DU/2026/1539" (dla linków do starszych aktów). */
 export async function fetchActByEli(eli: string): Promise<LegalAct> {
-  const res = await fetch(`${API}/${eli}`);
+  const res = await fetch(own(`${API}/${eli}`));
   if (!res.ok) throw new Error(`API Sejmu: HTTP ${res.status}`);
   return convert(await res.json());
 }
@@ -116,7 +129,7 @@ export const parseSignature = (query: string): { year: number; pos: number } | n
 export async function searchAllActs(query: string, signal?: AbortSignal): Promise<{ acts: LegalAct[]; total: number }> {
   const sig = parseSignature(query);
   if (sig) {
-    const res = await fetch(`${API}/DU/${sig.year}/${sig.pos}`, { signal });
+    const res = await fetch(own(`${API}/DU/${sig.year}/${sig.pos}`), { signal });
     if (res.status === 404) return { acts: [], total: 0 };
     if (!res.ok) throw new Error(`API Sejmu: HTTP ${res.status}`);
     return { acts: [convert(await res.json())], total: 1 };
@@ -125,7 +138,7 @@ export async function searchAllActs(query: string, signal?: AbortSignal): Promis
   const terms = searchTerms(query).map(t => t.replace(/[^\p{L}\p{N}\s.,()§/-]/gu, ' ').replace(/\s+/g, ' ').trim()).filter(t => t.length >= 2);
   if (!terms.length) return { acts: [], total: 0 };
   const results = await Promise.all(terms.map(async t => {
-    const res = await fetch(`${API}/search?publisher=DU&title=${encodeURIComponent(t)}&limit=20`, { signal });
+    const res = await fetch(own(`${API}/search?publisher=DU&title=${encodeURIComponent(t)}&limit=20`), { signal });
     if (res.status === 400 || res.status === 404) return { items: [] as ApiAct[], total: 0 };
     if (!res.ok) throw new Error(`API Sejmu: HTTP ${res.status}`);
     const data = await res.json();

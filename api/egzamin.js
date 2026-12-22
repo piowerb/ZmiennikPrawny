@@ -37,11 +37,12 @@ main .wrap>*+*{margin-top:24px}
 .go:hover{background:#00633b}
 @media (prefers-color-scheme:dark){.go{background:#1f7a52}.go:hover{background:#23885c}}
 .go .ic{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:12px;background:rgba(255,255,255,.15)}
-.go .tx{flex:1;min-width:0}.go b{display:block;font-weight:600}.go small{display:block;font-size:13px;color:rgba(255,255,255,.8)}
+.go .tx{flex:1;min-width:0}.go b{display:block;font-weight:600}.go small{display:block;font-size:13px;color:#fff}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;border-radius:12px;background:#f3f4f6;padding:4px}
 @media (prefers-color-scheme:dark){.seg{background:var(--soft)}}
-.seg a{display:grid;place-items:center;min-height:38px;border-radius:8px;font-size:14px;font-weight:500;color:var(--muted);text-decoration:none}
+.seg a{display:grid;place-items:center;min-height:38px;border-radius:8px;font-size:14px;font-weight:500;color:#4b5563;text-decoration:none}
 .seg a:hover{color:var(--ink)}
+@media (prefers-color-scheme:dark){.seg a{color:var(--muted)}}
 .seg a[aria-current]{background:var(--bg);color:var(--green);box-shadow:0 1px 2px rgba(0,0,0,.08)}
 @media (prefers-color-scheme:dark){.seg a[aria-current]{background:#26302b}}
 .dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -52,6 +53,7 @@ main .wrap>*+*{margin-top:24px}
 .dch svg{flex:none;color:var(--green)}
 @media (max-width:359px){.dch svg{display:none}.dch{padding:10px;overflow-wrap:anywhere}}
 .dch small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
+@media (prefers-color-scheme:light){.dch[aria-current] small{color:#4b5563}}
 .modes{display:grid;gap:10px}
 @media (min-width:640px){.modes{grid-template-columns:1fr 1fr}}
 .mode{display:flex;align-items:center;gap:12px;border-radius:16px;border:1px solid var(--line);padding:14px;text-decoration:none;color:var(--ink)}
@@ -86,6 +88,7 @@ h1.q{font-size:18px;font-weight:600;line-height:1.4;text-wrap:pretty}
 main .wrap>h1.q+.opts{margin-top:16px}
 .opt{width:100%;display:flex;align-items:flex-start;gap:12px;text-align:left;border-radius:12px;border:1px solid var(--line);background:transparent;padding:14px;min-height:52px;font:inherit;color:var(--ink);cursor:pointer;line-height:1.4}
 .opt:hover{border-color:var(--green);background:var(--ai-bg)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .opt .l{width:28px;height:28px;flex:none;display:grid;place-items:center;border-radius:999px;background:#f3f4f6;color:#374151;font-size:14px;font-weight:600}
 @media (prefers-color-scheme:dark){.opt .l{background:#1a221e;color:#c9d1cc}}
 .opt .o{padding-top:3px}
@@ -255,7 +258,7 @@ function questionPage(res, y, nr) {
 <div class="bar" aria-hidden="true"><i style="width:${(q.n / list.length * 100).toFixed(1)}%"></i></div>
 <p class="qmeta">Egzamin ${esc(q.e)} · pytanie ${q.n} · <a href="/egzamin/dziedzina/${m.slug}" style="color:inherit">${esc(m.label)}</a></p>
 <h1 class="q">${esc(q.q)}</h1>
-<ul class="opts" id="opts">${q.o.map((o, i) => `<li><button class="opt" type="button" data-i="${i}"><span class="l">${LETTERS[i]}</span><span class="o">${esc(o)}</span></button></li>`).join('')}</ul>
+<ul class="opts" id="opts">${q.o.map((o, i) => `<li><button class="opt" type="button" data-i="${i}"><span class="l">${LETTERS[i]}<span class="vh">.</span></span> <span class="o">${esc(o)}</span></button></li>`).join('')}</ul>
 <details class="res" id="res">
 <summary>Pokaż poprawną odpowiedź</summary>
 <p class="verdict" id="verdict">Poprawna odpowiedź: ${LETTERS[q.a]} – ${esc(correct)}</p>

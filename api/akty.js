@@ -28,12 +28,12 @@ const dayLabel = iso => capital(new Intl.DateTimeFormat('pl-PL', { weekday: 'lon
 function groupByDay(acts, today) {
   const days = new Map();
   for (const a of acts) {
-    const d = a.promulgation || a.announcementDate || '';
+    const d = a.promulgation || '';
     if (!days.has(d)) days.set(d, []);
     days.get(d).push(a);
   }
   return [...days].map(([d, list]) =>
-    `<p class="day">${d ? esc(dayLabel(d)) : 'Bez daty'}<span>· ${list.length}</span></p><ul class="list">${list.map(a => actItem(a, today)).join('')}</ul>`).join('');
+    `<p class="day">${d ? esc(dayLabel(d)) : 'Bez daty'}<span> · ${list.length}</span></p><ul class="list">${list.map(a => actItem(a, today)).join('')}</ul>`).join('');
 }
 
 function monthLinks(year, current, today) {
@@ -97,25 +97,37 @@ async function monthPage(res, year, month) {
   const [cur, prev] = await Promise.all([fetchYear(year), month === 1 ? fetchYear(year - 1).catch(() => []) : []]);
   const acts = sortActs([...cur, ...prev].filter(a => (a.promulgation || '').startsWith(prefix)));
   const label = `${MONTHS[month - 1]} ${year}`;
+  // Dla starszych roczników API Sejmu często nie podaje daty ogłoszenia (np. 1998: brak przy ponad 90% aktów).
+  // Takich aktów nie da się przypisać do miesiąca, więc nie udajemy pełnej listy i nie dajemy jej do Google.
+  const noDate = cur.filter(a => !a.promulgation).length;
+  const partial = cur.length > 0 && noDate / cur.length > 0.05;
   const ustawy = acts.filter(a => (a.type || '').toLowerCase() === 'ustawa').length;
   const rozp = acts.filter(a => (a.type || '').toLowerCase() === 'rozporządzenie').length;
+  const inne = acts.length - ustawy - rozp;
+  const kinds = [
+    ustawy && `${ustawy} ${plural(ustawy, 'ustawę', 'ustawy', 'ustaw')}`,
+    rozp && `${rozp} ${plural(rozp, 'rozporządzenie', 'rozporządzenia', 'rozporządzeń')}`,
+    inne && `${inne} ${plural(inne, 'inny', 'inne', 'innych')}`,
+  ].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' i $1');
 
   const body = `
 <h1>Dziennik Ustaw – ${esc(label)}</h1>
-<p class="lead">${acts.length
-    ? `W ${MONTHS_GEN[month - 1].replace(/a$/, 'u').replace(/^lutego$/, 'lutym')} ${year} r. ogłoszono ${acts.length} ${plural(acts.length, 'akt', 'akty', 'aktów')}: ${ustawy} ${plural(ustawy, 'ustawę', 'ustawy', 'ustaw')}, ${rozp} ${plural(rozp, 'rozporządzenie', 'rozporządzenia', 'rozporządzeń')}${acts.length - ustawy - rozp ? ` i ${acts.length - ustawy - rozp} ${plural(acts.length - ustawy - rozp, 'inny', 'inne', 'innych')}` : ''}.`
+<p class="lead">${partial
+    ? `Lista nie jest pełna: przy ${noDate} z ${cur.length} aktów z rocznika ${year} API Sejmu nie podaje daty ogłoszenia, więc nie wiadomo, w którym miesiącu je ogłoszono. Na liście ${plural(acts.length, 'jest', 'są', 'jest')} ${acts.length} ${plural(acts.length, 'akt', 'akty', 'aktów')} z tego miesiąca. Pozostałe znajdziesz po tytule albo numerze w <a href="${SITE}/">wyszukiwarce aplikacji</a>.`
+    : acts.length
+    ? `W ${MONTHS_GEN[month - 1].replace(/a$/, 'u').replace(/^lutego$/, 'lutym')} ${year} r. ogłoszono ${acts.length} ${plural(acts.length, 'akt', 'akty', 'aktów')}: ${kinds}.`
     : 'W tym miesiącu nie ogłoszono jeszcze żadnego aktu.'} Kliknij akt, żeby zobaczyć daty, tematy i tekst.</p>
 ${groupByDay(acts, today)}
 <h2>Inne miesiące</h2>
 ${monthLinks(year, month, today)}`;
 
   return send(res, 200, page({
-    title: `Dziennik Ustaw ${label} – wszystkie akty | ZmiennikPrawny`,
-    description: `Wszystkie akty ogłoszone w Dzienniku Ustaw w okresie: ${label} (${acts.length}). Ustawy, rozporządzenia i obwieszczenia z datami ogłoszenia i linkami do tekstu.`,
+    title: `Dziennik Ustaw ${label} – ${partial ? 'akty z datą ogłoszenia' : 'wszystkie akty'} | ZmiennikPrawny`,
+    description: partial ? `Akty z Dziennika Ustaw ogłoszone w okresie: ${label}. Lista niepełna – API Sejmu nie podaje daty ogłoszenia części aktów.` : `Wszystkie akty ogłoszone w Dzienniku Ustaw w okresie: ${label} (${acts.length}). Ustawy, rozporządzenia i obwieszczenia z datami ogłoszenia i linkami do tekstu.`,
     path: `/akty/${year}/${mm}`,
     back: { href: '/akty', label: 'Nowe akty' },
     body,
-    robots: acts.length ? 'index, follow' : 'noindex, follow',
+    robots: acts.length && !partial ? 'index, follow' : 'noindex, follow',
     jsonLd: [breadcrumbs([['ZmiennikPrawny', `${LANDING}/`], ['Nowe akty', `${SITE}/akty`], [capital(label), `${SITE}/akty/${year}/${mm}`]])],
   }), 'text/html', year === ty && month === tm ? 3600 : 86400);
 }
@@ -135,8 +147,8 @@ async function topicPage(res, slug) {
 <p class="lead">${acts.length
     ? `W ostatnich 90 dniach w Dzienniku Ustaw ${plural(acts.length, 'ukazał się', 'ukazały się', 'ukazało się')} ${acts.length} ${plural(acts.length, 'akt', 'akty', 'aktów')} na temat „${esc(name)}”${upcoming.length ? `, z czego ${upcoming.length} dopiero ${plural(upcoming.length, 'wejdzie', 'wejdą', 'wejdzie')} w życie` : ''}.`
     : `W ostatnich 90 dniach nie było nowych aktów na temat „${esc(name)}”.`} Temat pochodzi ze słów kluczowych nadanych aktom w ISAP.</p>
-${upcoming.length ? `<p class="day">Wkrótce wchodzi w życie<span>· ${upcoming.length}</span></p><ul class="list">${upcoming.sort((x, y) => x.entryIntoForce.localeCompare(y.entryIntoForce)).map(a => actItem(a, today)).join('')}</ul>` : ''}
-${acts.length ? `<p class="day">Ostatnie 90 dni<span>· ${acts.length}</span></p><ul class="list">${acts.map(a => actItem(a, today)).join('')}</ul>` : ''}
+${upcoming.length ? `<p class="day">Wkrótce wchodzi w życie<span> · ${upcoming.length}</span></p><ul class="list">${upcoming.sort((x, y) => x.entryIntoForce.localeCompare(y.entryIntoForce)).map(a => actItem(a, today)).join('')}</ul>` : ''}
+${acts.length ? `<p class="day">Ostatnie 90 dni<span> · ${acts.length}</span></p><ul class="list">${acts.map(a => actItem(a, today)).join('')}</ul>` : ''}
 ${related.length ? `<h2>Powiązane tematy</h2><div class="tags">${related.map(([t]) => `<a class="tag" href="/akty/temat/${slugify(t)}">${esc(t)}</a>`).join('')}</div>` : ''}
 <div class="box">Nowe akty na ten temat możesz dostawać w powiadomieniach: w <a href="${SITE}/">aplikacji</a> dodaj temat w zakładce „Obserwowane”. Jest też <a href="/rss?temat=${encodeURIComponent(name)}">kanał RSS</a> i <a href="/kalendarz?temat=${encodeURIComponent(name)}">kalendarz wejść w życie</a> dla tego tematu.</div>`;
 

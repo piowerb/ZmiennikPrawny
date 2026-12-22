@@ -26,7 +26,7 @@ async function getJson(url, timeoutMs = 9000) {
 }
 
 /** Jeden akt z pełnymi danymi (odniesienia, druki sejmowe) albo null, gdy nie istnieje. */
-export const fetchAct = (year, pos) => getJson(`${SEJM}/DU/${year}/${pos}`);
+export const fetchAct = (year, pos, timeoutMs) => getJson(`${SEJM}/DU/${year}/${pos}`, timeoutMs);
 
 /** Akty opublikowane od podanego dnia (pełne pola wyszukiwarki: wejście w życie, słowa kluczowe). */
 export async function fetchRecent(days = 30) {
@@ -99,6 +99,8 @@ export function category(type = '', title = '') {
 // Organ wydający: najpierw z tytułu aktu, releasedBy z API tylko zapasowo (src/shared/organ.js)
 import { bodyFromTitle, issuingBody, prettifyBody } from '../src/shared/organ.js';
 export { bodyFromTitle, issuingBody, prettifyBody };
+import { isDead, isPending, statusText } from '../src/shared/status.js';
+export { isDead, isPending, statusText };
 
 const SWAP = {
   'energetyczna gospodarka': 'gospodarka energetyczna', 'finansowa gospodarka': 'gospodarka finansowa',
@@ -192,7 +194,7 @@ export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;'
 export const clip = (s, n) => (s.length > n ? `${s.slice(0, n - 1).replace(/\s+\S*$/, '')}…` : s);
 
 /** Krótki tytuł do <title>: „Rozporządzenie Ministra Zdrowia w sprawie …” bez daty. */
-export const shortTitle = t => String(t).replace(/\s+z dnia \d{1,2} \S+ \d{4} r\.\s*/, ' ').replace(/\s+/g, ' ').trim();
+export const shortTitle = t => String(t).replace(/\s+z dnia \d{1,2} \S+ \d{4} r\.\s*/, ' ').replace(/\s+/g, ' ').trim().replace(/([^.\s]{3,})\.$/, '$1');
 
 const ICONS = {
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
@@ -449,9 +451,9 @@ export function serverError(res, e) {
 /** Wiersz listy aktów (archiwum, najnowsze, powiązane). */
 export function actItem(a, today = todayPl()) {
   const cat = category(a.type, a.title);
-  const pub = a.promulgation || a.announcementDate;
+  const pub = a.promulgation;
   const isNew = pub && daysBetween(pub, today) <= 7;
-  const eff = a.entryIntoForce ? effectiveText(a.entryIntoForce, today) : null;
+  const eff = isDead(a) ? 'już nie obowiązuje' : a.entryIntoForce ? effectiveText(a.entryIntoForce, today) : null;
   const topic = topicsOf(a)[0];
   return `<li><a href="${actPath(a)}"><span class="c"><span class="pills"><span class="pill ${cat.cls}">${esc(cat.label)}</span>${isNew ? '<span class="pill n">Nowy</span>' : ''}${topic ? `<span class="pill plain">${esc(topic)}</span>` : ''}</span><span class="t">${esc(a.title)}</span><span class="m"><b>${esc(signature(a))}</b>${eff ? `<i></i>${esc(eff)}` : ''}</span></span>${CHEV}</a></li>`;
 }

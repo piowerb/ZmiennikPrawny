@@ -95,12 +95,12 @@ function ActRow({ act: a, search, groupBy, onOpen }: { act: LegalAct; search: st
             // „Wkrótce”: najważniejsza jest data wejścia w życie (w nagłówku), a przy starszych aktach
             // „171 dni temu” myliło – zostaje sama data ogłoszenia.
             ? `ogłoszono ${fmt(a.publicationDate)}`
-            : groupBy === 'none' ? fmt(a.publicationDate)
+            : groupBy === 'none' ? (a.publicationKnown ? fmt(a.publicationDate) : `z dnia ${fmt(a.publicationDate)}`)
             : `${fmt(a.publicationDate)}, ${publishedLabel(a.publicationDate)}`}</span>
           {a.effectiveDate && groupBy !== 'effective' && (
             <>
               {' '}
-              <span className="whitespace-nowrap"><span aria-hidden className="inline-block w-1 h-1 ml-1 mr-2 align-middle rounded-full bg-gray-300 dark:bg-[#3a4640]" />{groupBy === 'none' && daysFromToday(a.effectiveDate) < 0 ? `w życie od ${fmt(a.effectiveDate)}` : effectiveLabel(a.effectiveDate)}</span>
+              <span className="whitespace-nowrap"><span aria-hidden className="inline-block w-1 h-1 ml-1 mr-2 align-middle rounded-full bg-gray-300 dark:bg-[#3a4640]" />{(groupBy === 'none' || a.dead) && daysFromToday(a.effectiveDate) < 0 ? `${a.dead ? 'w życie weszło' : 'w życie od'} ${fmt(a.effectiveDate)}` : effectiveLabel(a.effectiveDate)}</span>
             </>
           )}
         </p>

@@ -565,7 +565,12 @@ export default function App() {
             <p className="mt-4 mx-auto max-w-lg leading-relaxed text-balance">
               ZmiennikPrawny jest niezależną aplikacją, a nie serwisem Sejmu RP. Informacje w aplikacji nie są poradą prawną – moc prawną ma wyłącznie tekst w Dzienniku Ustaw.
             </p>
-            <div className="mt-3 flex flex-wrap justify-center items-center gap-x-3">
+            <nav aria-label="Więcej w ZmiennikuPrawnym" className="mt-3 flex flex-wrap justify-center items-center gap-x-3 font-medium text-[#005130] dark:text-[#6fd3a2]">
+              <a href="/egzamin" className="inline-flex items-center min-h-[40px] px-2 hover:underline underline-offset-2">Egzamin na aplikację</a>
+              <a href="/kalendarz" className="inline-flex items-center min-h-[40px] px-2 hover:underline underline-offset-2">Kalendarz</a>
+              <a href="/vacatio-legis" className="inline-flex items-center min-h-[40px] px-2 hover:underline underline-offset-2">Vacatio legis</a>
+            </nav>
+            <div className="mt-1 flex flex-wrap justify-center items-center gap-x-3">
               <a href="https://zmiennikprawny.pl/prywatnosc" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#e8ece9]">Prywatność</a>
               <a href="https://zmiennikprawny.pl/regulamin" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#e8ece9]">Regulamin</a>
               <a href="https://zmiennikprawny.pl" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#e8ece9]">zmiennikprawny.pl</a>
