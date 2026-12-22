@@ -119,6 +119,7 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 - **Najnowsze akty** – ustawy, rozporządzenia i obwieszczenia z ostatnich 30 dni, pogrupowane według dnia publikacji
 - **Wyszukiwarka** – szuka w tytule, sygnaturze, organie i tematach; trafione frazy są podświetlone. Gdy w ostatnich 30 dniach nic nie pasuje albo trzeba sięgnąć dalej, przeszukuje cały Dziennik Ustaw (po tytule albo sygnaturze, np. „2024 poz. 1061”) i pokazuje status aktu, np. „uchylony”. Rozumie popularne skróty: „ksh” znajdzie „Kodeks spółek handlowych”, podobnie KC, KPC, KK, KPK, KP, KPA, KRO, PIT, CIT, VAT, RODO i inne
 - **Filtry** – Wszystkie / Ustawy / Rozporządzenia / Obwieszczenia, z ikonami w kolorach etykiet z listy; na telefonie w układzie 2×2
+- **Lista albo tabela** – na komputerze akty można przełączyć na tabelę z sortowaniem po pozycji, rodzaju, tytule, dacie ogłoszenia i wejścia w życie oraz z linkiem do PDF; wybór zostaje w przeglądarce
 - **Wkrótce w życie** – akty, które zaczną obowiązywać w ciągu 14 dni, z odliczaniem dni – także opublikowane dawno, np. nowelizacja ogłoszona w lutym, a obowiązująca od lutego następnego roku
 - **Obserwowane tematy** – własna lista słów (zapisana w przeglądarce, bez konta) z oznaczeniem nowych aktów od ostatniej wizyty; gotowe zestawy jednym kliknięciem: Przedsiębiorca, Pracownik, Najemca i właściciel, Kierowca, Rodzic, Pacjent
 - **Powiadomienia** – po włączeniu telefon albo komputer daje znać, gdy w Dzienniku Ustaw pojawi się akt z obserwowanego tematu; kliknięcie otwiera ten akt. Dla chętnych także podsumowanie tygodnia w poniedziałek rano
@@ -184,6 +185,7 @@ src/
 │   ├── App.tsx                 # układ, zakładki, filtry, routing (#/DU/rok/pozycja, #/projekt/kadencja/druk)
 │   ├── components/
 │   │   ├── ActList.tsx         # lista aktów pogrupowana po dniach
+│   │   ├── ActTable.tsx        # te same akty jako tabela z sortowaniem (komputer)
 │   │   ├── ActDetail.tsx       # szczegóły aktu
 │   │   ├── TopicsPanel.tsx     # obserwowane tematy
 │   │   ├── AiSummary.tsx       # karta „Wyjaśnienie AI”

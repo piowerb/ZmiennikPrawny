@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { ArrowLeftIcon, BanIcon, Building2Icon, CircleCheckIcon, FileTextIcon, GavelIcon, GithubIcon, GraduationCapIcon, LandmarkIcon, LayersIcon, MegaphoneIcon, MoonIcon, RefreshCwIcon, ScaleIcon, SearchIcon, ShieldIcon, FilePenLineIcon, SunIcon, XIcon } from 'lucide-react';
 import { fetchActByEli, fetchRecentLegalActs, fetchUpcomingActs, parseSignature, searchAllActs } from './services/isapService';
 import { LegalAct, LegalActCategory } from './types/LegalAct';
 import { ActList, EmptyState, ListSkeleton } from './components/ActList';
+import { ActTable } from './components/ActTable';
 import { ActDetail } from './components/ActDetail';
 import { TopicsPanel } from './components/TopicsPanel';
 import { daysFromToday, matches, searchTerms } from './lib/text';
@@ -97,6 +98,9 @@ export default function App() {
   // na węższym ekranie zawsze nowoczesny i bez przełącznika.
   const [classic, setClassic] = useState<boolean>(() => load('zp:wyglad', 'nowoczesny') === 'klasyczny');
   const [wide, setWide] = useState<boolean>(() => typeof matchMedia === 'undefined' || matchMedia('(min-width: 900px)').matches);
+  // Lista albo tabela (tabela tylko na szerokim ekranie) – wybór zostaje w przeglądarce
+  const [tableView, setTableView] = useState<boolean>(() => load('zp:widok', 'lista') === 'tabela');
+  const chooseView = (t: boolean) => { save('zp:widok', t ? 'tabela' : 'lista'); setTableView(t); };
   // Na razie ukryte: tylko przeglądarka otwarta z ?motyw-test=1 (flagę zapisuje /wyglad.js)
   const lookTest = load('zp:wyglad-test', false) === true;
   const [push, setPush] = useState<PushState | 'loading'>('loading');
@@ -325,7 +329,7 @@ export default function App() {
 
   // Szukanie w całym Dzienniku Ustaw: od 3 znaków, znany skrót (kp, ksh) albo sygnatura
   const query = search.trim();
-  const archiveEligible = tab === 'latest' && !refine && !isEggWord &&
+  const archiveEligible = tab === 'latest' && !refine && !isEggWord && query !== '' &&
     (query.length >= 3 || searchTerms(query)[0] !== query.toLowerCase() || !!parseSignature(query));
   useEffect(() => {
     if (!archiveEligible) { setArchive(null); return; }
@@ -386,10 +390,15 @@ export default function App() {
   const pill = (active: boolean) => `inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 min-h-[40px] rounded-full text-sm whitespace-nowrap transition-colors ${
     active ? 'bg-[#005130] text-white dark:bg-[#1f7a52]' : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-[#1a221e] dark:text-[#c9d1cc] dark:hover:bg-[#222c27]'}`;
 
+  // Tabela potrzebuje więcej miejsca niż lista; szczegóły aktu i projekty zostają w wąskiej kolumnie
+  const table = tableView && wide && tab !== 'projects' && !learn && !selected && !selectedProject;
+  const contentWidth = table ? 'max-w-6xl' : 'max-w-3xl';
+  const view = { table, search, onOpen: openAct };
+
   return (
     <div className="h-screen flex flex-col bg-white text-gray-900 dark:bg-[#0e1311] dark:text-[#e8ece9]">
       <header className="border-b border-gray-200 dark:border-[#26302b] safe-area-top">
-        <div className="max-w-3xl mx-auto w-full flex items-center justify-between gap-2 px-4 pb-3">
+        <div className={`${contentWidth} mx-auto w-full flex items-center justify-between gap-2 px-4 pb-3`}>
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             {isDetail && (
               <button onClick={closeAct} aria-label="Wstecz" className="flex items-center gap-1.5 min-h-[44px] min-w-[44px] pr-2 sm:pr-3 sm:mr-1 border-r border-gray-200 dark:border-[#26302b] text-[#005130] dark:text-[#6fd3a2] font-medium">
@@ -417,7 +426,7 @@ export default function App() {
       </header>
 
       <main ref={mainRef} className="flex-1 overflow-y-auto">
-        <div className="max-w-3xl mx-auto w-full">
+        <div className={`${contentWidth} mx-auto w-full`}>
           {learn ? (
             <Learn />
           ) : selected ? (
@@ -443,7 +452,7 @@ export default function App() {
                   {tabs.map(t => (
                     <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
                       className={`relative flex-auto min-h-[40px] px-2 rounded-lg text-[13px] sm:text-sm font-medium whitespace-nowrap transition-colors ${tab === t.id ? 'bg-white shadow-sm text-[#005130] dark:bg-[#0e1311] dark:text-[#6fd3a2]' : 'text-gray-600 dark:text-[#9aa59f]'}`}>
-                      {t.label}{t.count !== undefined && <span className="ml-1 opacity-60 hidden sm:inline">{t.count}</span>}
+                      {t.label}{t.count !== undefined && <span className="ml-1 opacity-90 hidden sm:inline">{t.count}</span>}
                       {t.dot && <span className="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-red-500" aria-label="nowe akty" />}
                     </button>
                   ))}
@@ -468,6 +477,16 @@ export default function App() {
                         {f.label}
                       </button>
                     ))}
+                  {wide && tab !== 'projects' && (
+                    <div role="group" aria-label="Widok aktów" className="ml-auto flex gap-1 p-1 rounded-full bg-gray-100 dark:bg-[#151d19]">
+                      {([[false, 'Lista'], [true, 'Tabela']] as const).map(([t, label]) => (
+                        <button key={label} type="button" aria-pressed={tableView === t} onClick={() => chooseView(t)}
+                          className={`min-h-[32px] px-3 rounded-full text-sm transition-colors ${tableView === t ? 'bg-white shadow-sm font-medium text-[#005130] dark:bg-[#0e1311] dark:text-[#6fd3a2]' : 'text-gray-600 dark:text-[#9aa59f]'}`}>
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 {refine && tab !== 'projects' && (
                   <div className="flex items-center gap-2 text-sm">
@@ -521,11 +540,11 @@ export default function App() {
                 </div>
               ) : tab === 'latest' ? (
                 !archiveEligible ? (
-                  <ActList acts={base} search={search} groupBy="published" onOpen={openAct}
+                  <ActsView {...view} acts={base} groupBy="published"
                     empty={{ title: 'Brak wyników', text: 'Spróbuj zmienić filtry lub wyszukiwaną frazę.', action: query || refine || filter !== 'all' ? { label: 'Wyczyść filtry', onClick: () => { setSearch(''); setRefine(null); setFilter('all'); } } : undefined }} />
                 ) : (
                   <>
-                    {base.length > 0 && <ActList acts={base} search={search} groupBy="published" onOpen={openAct} empty={{ title: '', text: '' }} />}
+                    {base.length > 0 && <ActsView {...view} acts={base} groupBy="published" heading="Z ostatnich 30 dni" empty={{ title: '', text: '' }} />}
                     {archivePending ? (
                       <>
                         <p className="px-4 py-3 text-sm text-gray-500 dark:text-[#9aa59f]">
@@ -540,7 +559,7 @@ export default function App() {
                       </div>
                     ) : archiveShown.length > 0 ? (
                       <>
-                        <ActList acts={archiveShown} search={search} groupBy="none" heading="W całym Dzienniku Ustaw" onOpen={openAct} empty={{ title: '', text: '' }} />
+                        <ActsView {...view} acts={archiveShown} groupBy="none" heading="W całym Dzienniku Ustaw" empty={{ title: '', text: '' }} />
                         {archive && archive.total > archive.acts.length && (
                           <p className="px-4 py-4 text-sm text-gray-500 dark:text-[#9aa59f] border-t border-gray-200 dark:border-[#26302b]">
                             Pokazuję {archive.acts.length} najnowszych z {archive.total}. Dopisz więcej słów z tytułu albo wpisz sygnaturę, np. „2024 poz. 1061”.
@@ -562,7 +581,7 @@ export default function App() {
                 )
               ) : tab === 'soon' ? (
                 <>
-                <ActList acts={soon} search={search} groupBy="effective" onOpen={openAct}
+                <ActsView {...view} acts={soon} groupBy="effective"
                   empty={query || refine || filter !== 'all'
                     ? { title: 'Nic pasującego nie wchodzi w życie w ciągu 14 dni', text: query ? `Starsze akty z frazą „${query}” znajdziesz w zakładce Najnowsze.` : 'Spróbuj zmienić filtry.', action: query ? { label: 'Szukaj w Najnowszych', onClick: () => setTab('latest') } : { label: 'Wyczyść filtry', onClick: () => { setRefine(null); setFilter('all'); } } }
                     : { title: 'Nic nie wchodzi w życie w ciągu 14 dni', text: 'Gdy pojawi się taki akt, zobaczysz go tutaj.' }} />
@@ -573,7 +592,7 @@ export default function App() {
                 )}
                 </>
               ) : (
-                <ActList acts={topics.length ? watched : []} search={search} groupBy="published" onOpen={openAct}
+                <ActsView {...view} acts={topics.length ? watched : []} groupBy="published"
                   empty={topics.length
                     ? { title: 'Brak pasujących aktów', text: 'W ostatnich 30 dniach nie pojawiło się nic na obserwowane tematy.' }
                     : { title: 'Nie obserwujesz jeszcze żadnych tematów', text: 'Dodaj pierwszy temat powyżej.' }} />
@@ -623,4 +642,11 @@ export default function App() {
       {egg && !learn && <LearnEgg onYes={eggYes} onNo={eggNo} />}
     </div>
   );
+}
+
+/** Akty jako lista albo – na szerokim ekranie, gdy tak wybrano – jako tabela. */
+function ActsView({ table, ...props }: ComponentProps<typeof ActList> & { table: boolean }) {
+  if (!table || props.acts.length === 0) return <ActList {...props} />;
+  const order = props.groupBy === 'effective' ? 'effective' : 'published';
+  return <ActTable key={order} acts={props.acts} search={props.search} order={order} heading={props.heading} onOpen={props.onOpen} />;
 }
