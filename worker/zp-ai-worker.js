@@ -662,6 +662,7 @@ const PUSH_WEEKLY = 'push:weekly';          // treść ostatniego podsumowania t
 const PUSH_WEEKLY_LAST = 'push:weekly:last'; // data poniedziałku, w który już wysłano
 const WEEKLY_HOUR = 8;                       // od 8:00 czasu polskiego
 const PUSH_SENDS_PER_RUN = 45;       // 1 zapytanie do API Sejmu + 45 wysyłek < 50
+const PUSH_RETRIES = 3;              // ile razy ponowić nieudaną wysyłkę (co przebieg harmonogramu, czyli co ok. 15 minut)
 const PUSH_MAX_TOPICS = 20;
 const PUSH_DAILY_WRITES = 150;       // ochrona dziennego limitu zapisów KV (plan Free)
 const PUSH_SUBJECT = 'https://zmiennikprawny.pl';
@@ -780,21 +781,34 @@ export async function runPushCycle(env, now = Date.now()) {
   return sendFromQueue(env, recipients, `${acts.length} nowych aktów: `);
 }
 
-async function sendFromQueue(env, items, prefix = '') {
+/** Czy błąd jest chwilowy (przeciążenie, awaria usługi push) i warto spróbować ponownie. */
+const isTemporary = status => status === 408 || status === 425 || status === 429 || status >= 500;
+
+/**
+ * Wysyła jedną porcję powiadomień. Chwilowe błędy (brak połączenia, 429, 5xx) wracają na koniec kolejki
+ * i są ponawiane w następnych przebiegach, najwyżej PUSH_RETRIES razy. Dopóki kolejka nie jest pusta,
+ * nowa paczka aktów nie powstaje, więc ponowione powiadomienie pokazuje te same akty.
+ */
+export async function sendFromQueue(env, items, prefix = '', fetchFn = fetch) {
   const now = items.slice(0, PUSH_SENDS_PER_RUN);
   const rest = items.slice(PUSH_SENDS_PER_RUN);
-  let ok = 0, gone = 0, failed = 0;
+  let ok = 0, gone = 0, failed = 0, retry = 0;
   for (const r of now) {
+    let temporary = false;
     try {
-      const res = await fetch(r.e, { method: 'POST', headers: await vapidHeaders(env, r.e), body: '' });
-      if (res.status === 404 || res.status === 410) { gone++; await env.CACHE.delete(PUSH_SUB + r.id); }
-      else if (res.ok) ok++;
-      else failed++;
-    } catch { failed++; }
+      const res = await fetchFn(r.e, { method: 'POST', headers: await vapidHeaders(env, r.e), body: '' });
+      if (res.status === 404 || res.status === 410) { gone++; await env.CACHE.delete(PUSH_SUB + r.id); continue; }
+      if (res.ok) { ok++; continue; }
+      temporary = isTemporary(res.status);
+      console.log(`[zp-push] ${new URL(r.e).hostname} odpowiedział ${res.status}`);
+    } catch { temporary = true; }
+    const tries = (r.n || 0) + 1;
+    if (temporary && tries <= PUSH_RETRIES) { rest.push({ ...r, n: tries }); retry++; }
+    else failed++;
   }
   if (rest.length) await env.CACHE.put(PUSH_QUEUE, JSON.stringify({ items: rest }), { expirationTtl: 60 * 60 * 24 });
   else await env.CACHE.delete(PUSH_QUEUE);
-  return `${prefix}wysłano ${ok}, nieaktualne ${gone}, błędy ${failed}, w kolejce ${rest.length}`;
+  return `${prefix}wysłano ${ok}, nieaktualne ${gone}, do ponowienia ${retry}, błędy ${failed}, w kolejce ${rest.length}`;
 }
 
 // Tak samo jak wyszukiwarka w aplikacji: tytuł, sygnatura, organ, słowa kluczowe.
