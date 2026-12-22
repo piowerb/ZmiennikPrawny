@@ -35,7 +35,7 @@ const RULES: [RegExp, LucideIcon][] = [
   [/przedsiębior|spółk|działalność gospodarcza|handl|konsument|towar|usług|sprzedaż|koncesj|licencj|zezwol/, StoreIcon],
 ];
 
-export const iconForTopic = (topic: string): LucideIcon => {
+const iconForTopic = (topic: string): LucideIcon => {
   const t = topic.toLowerCase();
   return RULES.find(([re]) => re.test(t))?.[1] ?? TagIcon;
 };

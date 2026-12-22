@@ -94,7 +94,7 @@ export default function App() {
   // Szeroki ekran (komputer): tylko tam jest widok tabeli
   const [wide, setWide] = useState<boolean>(() => typeof matchMedia === 'undefined' || matchMedia('(min-width: 900px)').matches);
   // Lista albo tabela (tabela tylko na szerokim ekranie) – wybór zostaje w przeglądarce
-  const [tableView, setTableView] = useState<boolean>(() => load('zp:widok', 'lista') === 'tabela');
+  const [tableView, setTableView] = useState<boolean>(() => load<string>('zp:widok', 'lista') === 'tabela');
   const chooseView = (t: boolean) => { save('zp:widok', t ? 'tabela' : 'lista'); setTableView(t); };
   const [push, setPush] = useState<PushState | 'loading'>('loading');
   const [pushBusy, setPushBusy] = useState(false);

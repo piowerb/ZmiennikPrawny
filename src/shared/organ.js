@@ -9,7 +9,7 @@
 const LOWER_WORDS = new Set(['i', 'w', 'z', 'do', 'na', 'oraz', 'od', 'ds.', 'dla']);
 
 /** „MIN. ZDROWIA” → „Minister Zdrowia”, „SEJM” → „Sejm RP” (zapis z releasedBy). */
-export function prettifyBody(raw) {
+function prettifyBody(raw) {
   const s = String(raw || '').trim();
   if (s.toUpperCase() === 'SEJM') return 'Sejm RP';
   return s.replace(/^MIN\.\s*/i, 'MINISTER ').replace(/^PREZ\.\s*/i, 'PREZES ').replace(/^PRZEW\.\s*/i, 'PRZEWODNICZĄCY ')
@@ -36,7 +36,7 @@ const GENITIVE = [
 ];
 
 /** Organ z tytułu aktu albo null, gdy tytuł ma nietypową budowę. */
-export function bodyFromTitle(title) {
+function bodyFromTitle(title) {
   const t = String(title || '').replace(/\s+/g, ' ').trim();
   if (/^ustawa\b/i.test(t)) return 'Sejm RP';
   const m = t.match(/^(?:Rozporządzenie|Obwieszczenie|Zarządzenie|Uchwała|Postanowienie|Ogłoszenie) (.+?) z dnia \d/);

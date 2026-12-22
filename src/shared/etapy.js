@@ -3,6 +3,7 @@
 // Rozpoznajemy etap po nazwie z API Sejmu (stageName), bo tylko ją dostaje aplikacja.
 // Podstawa: Konstytucja RP (art. 118–122) i Regulamin Sejmu (art. 37–54).
 
+/** @type {[RegExp, string, string][]} */
 const STAGES = [
   [/^projekt wpłynął/i, 'Sejm', 'Projekt trafił do Marszałka Sejmu. Następnie zostaje wydrukowany jako druk sejmowy i skierowany do pierwszego czytania.'],
   [/skierowano do i czytania na posiedzeniu/i, 'Sejm', 'Pierwsze czytanie odbędzie się na sali posiedzeń. Tak jest obowiązkowo m.in. przy kodeksach, ustawach podatkowych, budżecie i zmianach Konstytucji.'],
@@ -24,6 +25,7 @@ const STAGES = [
   [/opinia/i, null, 'Do Sejmu wpłynęła opinia o projekcie. Nie jest wiążąca, ale posłowie mogą ją uwzględnić.'],
 ];
 
+/** @type {[RegExp, string][]} */
 const DECISIONS = [
   [/niezwłocznie przystąpiono do iii czytania/i, 'Sejm od razu przeszedł do głosowania, bez odsyłania projektu do komisji.'],
   [/niezwłocznie przystąpiono do ii czytania/i, 'Sejm od razu przeszedł do drugiego czytania, bez kierowania projektu do komisji.'],

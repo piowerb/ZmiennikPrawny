@@ -210,7 +210,7 @@ src/
 │       └── Project.ts          # typ projektu ustawy
 ├── shared/                     # wspólne dla aplikacji i stron: organ wydający, status aktu, etapy projektów
 ├── imports/                    # logo aplikacji
-└── styles/                     # Tailwind i motyw
+└── styles/                     # Tailwind i własne style (jeden plik)
 public/                         # manifest PWA, ikony i sw.js (service worker powiadomień)
 └── nauka/                      # baza pytań egzaminacyjnych (JSON)
 api/                            # funkcje serwerowe Vercel – publiczne strony dla ludzi i wyszukiwarek

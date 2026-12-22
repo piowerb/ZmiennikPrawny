@@ -1,7 +1,7 @@
 /** Etap projektu ustawy – wyliczany przez Workera z przebiegu prac w Sejmie. */
 export type ProjectPhase = 'signed' | 'president' | 'senate' | 'sejm' | 'veto' | 'tribunal';
 
-export interface ProjectStage {
+interface ProjectStage {
   name: string;
   date: string | null;
   decision: string | null;

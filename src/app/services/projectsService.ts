@@ -22,7 +22,7 @@ export async function fetchProjects(): Promise<ProjectsResponse> {
   }
 }
 
-export const DEFAULT_TERM = 10;
+const DEFAULT_TERM = 10;
 export const termOf = (p: { term?: number }) => p.term ?? DEFAULT_TERM;
 
 /** Link do przebiegu prac na stronie Sejmu (adres zależy od kadencji). */

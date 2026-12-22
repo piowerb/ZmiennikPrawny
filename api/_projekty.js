@@ -16,7 +16,7 @@ export const PHASES = {
 };
 export const PHASE_ORDER = ['signed', 'president', 'senate', 'sejm', 'veto', 'tribunal'];
 
-export function phaseOf(stages) {
+function phaseOf(stages) {
   const real = (stages || []).filter(s => s.stageType !== 'End');
   const types = real.map(s => s.stageType);
   const at = t => types.lastIndexOf(t);
@@ -32,7 +32,7 @@ const AUTHOR = /^(Rządowy|Poselski|Senacki|Obywatelski|Prezydencki|Komisyjny)\s
 const AUTHOR_PRESIDENT = /^Przedstawiony przez Prezydenta Rzeczypospolitej Polskiej projekt ustawy\s*/i;
 
 /** Szczegóły procesu z API Sejmu → to, czego potrzebuje strona. Także dla zakończonych. */
-export function readProcess(d, term) {
+function readProcess(d, term) {
   // Tylko etapy główne (jak w aplikacji) – podetapy są zbyt szczegółowe
   const flat = (d.stages || [])
     .filter(s => s.stageType !== 'End' && s.stageName)

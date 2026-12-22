@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 
 export const SITE = 'https://app.zmiennikprawny.pl';
 export const LANDING = 'https://zmiennikprawny.pl';
-export const SEJM = 'https://api.sejm.gov.pl/eli/acts';
+const SEJM = 'https://api.sejm.gov.pl/eli/acts';
 export const WORKER = 'https://ai.zmiennikprawny.pl';
 const TZ = 'Europe/Warsaw';
 
@@ -103,10 +103,9 @@ export function category(type = '', title = '') {
 }
 
 // Organ wydający: najpierw z tytułu aktu, releasedBy z API tylko zapasowo (src/shared/organ.js)
-import { bodyFromTitle, issuingBody, prettifyBody } from '../src/shared/organ.js';
-export { bodyFromTitle, issuingBody, prettifyBody };
-import { deadText, isConsolidated, isDead, isPending, statusText } from '../src/shared/status.js';
-export { deadText, isConsolidated, isDead, isPending, statusText };
+import { issuingBody } from '../src/shared/organ.js';
+import { deadText, isConsolidated, isDead, isPending } from '../src/shared/status.js';
+export { deadText, isConsolidated, isDead, isPending, issuingBody };
 
 const SWAP = {
   'energetyczna gospodarka': 'gospodarka energetyczna', 'finansowa gospodarka': 'gospodarka finansowa',
@@ -116,7 +115,7 @@ const SWAP = {
   'rentgenowskie aparaty': 'aparaty rentgenowskie', 'socjalna działalność': 'działalność socjalna',
   'weterynaryjna służba': 'służba weterynaryjna', 'elektroniczne urządzenia': 'urządzenia elektroniczne',
 };
-export function naturalKeyword(k) {
+function naturalKeyword(k) {
   k = String(k).trim();
   if (SWAP[k]) return SWAP[k];
   const m = k.match(/^(.+?) (prawo|postępowanie)( .+)?$/);
@@ -134,7 +133,7 @@ export function matchesTopic(a, topic) {
 }
 
 /** „podatek dochodowy od osób fizycznych” → „podatek-dochodowy-od-osob-fizycznych” (adresy stron tematów). */
-export const fold = s => String(s).toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const fold = s => String(s).toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 export const slugify = s => fold(s).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
 
 /** Czy akt ma temat (słowo kluczowe ISAP) o podanym adresie. */
@@ -188,7 +187,7 @@ export function effectiveText(iso, today = todayPl()) {
 export const MONTHS = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
 /** „w grudniu”, „w listopadzie” */
 export const MONTHS_LOC = ['styczniu', 'lutym', 'marcu', 'kwietniu', 'maju', 'czerwcu', 'lipcu', 'sierpniu', 'wrześniu', 'październiku', 'listopadzie', 'grudniu'];
-export const MONTHS_GEN = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
+const MONTHS_GEN = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
 
 export function plural(n, one, few, many) {
   const d = n % 10, dd = n % 100;
@@ -410,7 +409,7 @@ export function notFound(res, message = 'Nie ma takiej strony') {
 // Content-Security-Policy dla stron HTML: skrypty tylko z tej domeny i te wbudowane w stronę,
 // które sami napisaliśmy (rozpoznawane po skrócie SHA-256). Wstrzyknięty obcy skrypt się nie uruchomi.
 const INLINE_SCRIPT = /<script(?![^>]*\b(?:src=|type="application\/ld\+json"))[^>]*>([\s\S]*?)<\/script>/g;
-export function cspFor(html) {
+function cspFor(html) {
   const hashes = [...String(html).matchAll(INLINE_SCRIPT)]
     .map(m => `'sha256-${createHash('sha256').update(m[1], 'utf8').digest('base64')}'`);
   return [

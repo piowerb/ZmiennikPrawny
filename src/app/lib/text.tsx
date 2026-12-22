@@ -95,7 +95,7 @@ const ALIASES: Record<string, string[]> = {
  * Każda litera zostaje jedną literą, więc pozycje w tekście się nie przesuwają (ważne dla podświetlania).
  */
 const PL: Record<string, string> = { ą: 'a', ć: 'c', ę: 'e', ł: 'l', ń: 'n', ó: 'o', ś: 's', ź: 'z', ż: 'z' };
-export const fold = (s: string) => s.toLowerCase().replace(/[ąćęłńóśźż]/g, c => PL[c]);
+const fold = (s: string) => s.toLowerCase().replace(/[ąćęłńóśźż]/g, c => PL[c]);
 
 /**
  * Frazy do szukania: wpisana fraza albo – gdy to znany skrót – pełne nazwy.

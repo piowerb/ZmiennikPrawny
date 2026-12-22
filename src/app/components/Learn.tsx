@@ -107,16 +107,6 @@ function useCountUp(target: number) {
   return v;
 }
 
-// Cienki pasek postępu, który przy pojawieniu się płynnie się wypełnia
-function Bar({ value, className = 'h-2' }: { value: number; className?: string }) {
-  return (
-    <div className={`${className} rounded-full bg-gray-100 dark:bg-[#1a221e] overflow-hidden`} aria-hidden>
-      <div className="h-full w-full rounded-full bg-[#005130] dark:bg-[#6fd3a2] origin-left zp-grow transition-transform duration-500"
-        style={{ transform: `scaleX(${Math.max(0, Math.min(1, value))})` }} />
-    </div>
-  );
-}
-
 // Konfetti raz, po zdanym egzaminie próbnym – kilkadziesiąt pasków w kolorach marki, znika po 2,5 s
 function Confetti() {
   const [on, setOn] = useState(() => !reducedMotion());
