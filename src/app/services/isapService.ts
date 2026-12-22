@@ -114,11 +114,19 @@ export async function fetchUpcomingActs(): Promise<LegalAct[]> {
   }
 }
 
-/** Pojedynczy akt po adresie ELI, np. "DU/2026/1539" (dla linków do starszych aktów). */
-export async function fetchActByEli(eli: string): Promise<LegalAct> {
-  const res = await fetch(own(`${API}/${eli}`));
-  if (!res.ok) throw new Error(`API Sejmu: HTTP ${res.status}`);
-  return convert(await res.json());
+const pending = new Map<string, Promise<LegalAct>>();
+
+/** Pojedynczy akt po adresie ELI, np. "DU/2026/1539". Równoczesne pytania o ten sam akt dzielą jedno pobranie. */
+export function fetchActByEli(eli: string): Promise<LegalAct> {
+  let job = pending.get(eli);
+  if (!job) {
+    job = fetch(own(`${API}/${eli}`)).then(async res => {
+      if (!res.ok) throw new Error(`API Sejmu: HTTP ${res.status}`);
+      return convert(await res.json());
+    }).finally(() => pending.delete(eli));
+    pending.set(eli, job);
+  }
+  return job;
 }
 
 /** Sygnatura wpisana w wyszukiwarkę: „Dz.U. 2024 poz. 1061”, „2024 poz 1061”, „2024/1061”. */
