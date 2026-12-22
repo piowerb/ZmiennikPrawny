@@ -86,6 +86,8 @@ const ALIASES: Record<string, string[]> = {
   pzp: ['prawo zamówień publicznych'],
   prd: ['prawo o ruchu drogowym'],
   pb: ['prawo budowlane'],
+  kn: ['karta nauczyciela'],
+  krs: ['krajowym rejestrze sądowym'],
   ksef: ['e-faktur'],
   uodo: ['ochronie danych osobowych'],
 };
