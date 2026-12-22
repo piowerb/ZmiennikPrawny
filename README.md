@@ -112,7 +112,7 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 | czerwiec–wrzesień 2026 | v1.1 | Wersja wewnętrzna, niewydana publicznie |
 | październik 2026 | v1.2 | Aktualizacja: zakładki „Wkrótce” i „Obserwowane”, grupowanie po dniach, linki do aktów, klikalne tematy i organy, ikonki tematów, tryb ciemny, data wejścia w życie i organ wydający z ISAP, naprawa wyszukiwarki, pełne PWA, ok. 4× mniej pobieranych danych |
 | listopad 2026 | v1.3 | Wyjaśnienia AI (beta) z odnośnikami do przepisów i przyciskami „Zapytaj ChatGPT / Google AI”, zakładka „Projekty” z projektami ustaw w Sejmie, Senacie i u Prezydenta, własny backend na Cloudflare Workers, domena app.zmiennikprawny.pl, anonimowe statystyki i poprawki dostępności |
-| grudzień 2026 | v1.4–v1.5 | Powiadomienia push i podsumowanie tygodnia, najczęstsze pytania do aktu, skróty kodeksów w wyszukiwarce (KC, KPC, KSH…), „Dodaj do kalendarza” i gotowe zestawy tematów. Publiczne strony aktów, projektów ustaw i 450 pytań egzaminacyjnych dla wyszukiwarek, RSS i widżet dla innych stron |
+| grudzień 2026 | v1.4–v1.5 | Powiadomienia push i podsumowanie tygodnia, najczęstsze pytania do aktu, skróty kodeksów w wyszukiwarce (KC, KPC, KSH…), „Dodaj do kalendarza” i gotowe zestawy tematów. Publiczne strony aktów, projektów ustaw i 450 pytań egzaminacyjnych dla wyszukiwarek, RSS i widżet dla innych stron, listy aktów wchodzących w życie danego dnia i wyszukiwanie prosto ze strony głównej |
 
 ## Funkcje
 
@@ -125,6 +125,7 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 - **Dodaj do kalendarza** – plik `.ics` z datą wejścia aktu w życie i przypomnieniem dzień wcześniej (Kalendarz Google, Apple, Outlook)
 - **Strony aktów dla wyszukiwarek** – każdy akt ma publiczną stronę z datami, organem, tematami, aktami zmienionymi i gotowym wyjaśnieniem AI; do tego archiwum miesięcy i strony tematów
 - **Kalendarz wejść w życie** – kalendarz do subskrypcji w Google, Apple albo Outlooku, sam się aktualizuje; filtr tematu i rodzaju aktu
+- **Lista na dany dzień** – np. `/kalendarz/2027-01-01`: wszystkie ustawy i rozporządzenia, które tego dnia wchodzą w życie
 - **Monitor vacatio legis** – co miesiąc: ile ustaw i rozporządzeń weszło w życie szybciej niż po standardowych 14 dniach od ogłoszenia, lista takich aktów, organy i dane CSV
 - **RSS i widżet** – kanały RSS według tematu i rodzaju aktu oraz widżet „Nowe przepisy” do wklejenia na stronę kancelarii, biura rachunkowego czy koła naukowego
 - **Klikalne tematy i organy** – jedno kliknięcie pokazuje wszystkie akty z danym tematem albo od danego organu; każdy temat ma swoją ikonkę
@@ -133,7 +134,7 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 - **Szczegóły projektu** – opis Kancelarii Sejmu, pełny przebieg prac z datami i decyzjami, linki do sejm.gov.pl i do prac rządu w RCL, własny adres (np. `/#/projekt/10/3400`)
 - **Pytania do aktu i projektu** – przyciski „Zapytaj ChatGPT” i „Zapytaj Google AI” (tryb AI w wyszukiwarce Google, oparty na Gemini) otwierają rozmowę z gotowym pytaniem o konkretny akt albo projekt
 - **Szczegóły aktu** – sygnatura, data publikacji i wejścia w życie, organ, tematy, link do PDF i do strony w ISAP, kopiowanie sygnatury i linku
-- **Linki do aktów** – każdy akt ma własny adres (np. `/#/DU/2026/1539`), działa przycisk „wstecz”; własne adresy mają też zakładki `/#/obserwowane` i `/#/projekty` (np. do linków ze strony głównej)
+- **Linki do aktów** – każdy akt ma własny adres (np. `/#/DU/2026/1539`), działa przycisk „wstecz”; własne adresy mają też zakładki `/#/obserwowane` i `/#/projekty` oraz wyniki wyszukiwania `/#/szukaj/fraza` (z wyszukiwarki na stronie głównej)
 - **Nauka (ukryta)** – 450 oficjalnych pytań z egzaminów wstępnych na aplikację adwokacką i radcowską z lat 2024–2026: szybka seria 20 pytań, egzamin próbny (150 pytań, 150 minut, próg 100 punktów) i powtórka błędnych odpowiedzi; przy każdym pytaniu poprawna odpowiedź i podstawa prawna, postępy zapisane w przeglądarce
 - **Tryb ciemny** – automatycznie według systemu albo ręcznie
 - **PWA** – instalacja na ekranie głównym telefonu albo na komputerze (przycisk w stopce: w Chrome i Edge otwiera okno instalacji, w Safari pokazuje obrazkową instrukcję), dopasowanie do notcha i Dynamic Island
@@ -202,6 +203,7 @@ src/
 │   └── types/
 │       ├── LegalAct.ts         # typ aktu prawnego
 │       └── Project.ts          # typ projektu ustawy
+├── shared/                     # wspólne dla aplikacji i stron: organ wydający, status aktu, etapy projektów
 ├── imports/                    # logo aplikacji
 └── styles/                     # Tailwind i motyw
 public/                         # manifest PWA, ikony i sw.js (service worker powiadomień)
@@ -212,7 +214,7 @@ api/                            # funkcje serwerowe Vercel – publiczne strony 
 ├── akty.js                     # /akty, /akty/2026/12, /akty/temat/podatki – listy aktów
 ├── sitemap.js                  # /sitemap-akty.xml
 ├── rss.js                      # /rss?temat=…&rodzaj=…
-├── ics.js                      # /akt/2026/1586/kalendarz.ics, /kalendarz i /kalendarz.ics (subskrypcja)
+├── ics.js                      # /akt/2026/1586/kalendarz.ics, /kalendarz, /kalendarz/2027-01-01 i /kalendarz.ics (subskrypcja)
 ├── vacatio.js                  # /vacatio-legis… – monitor vacatio legis i dane CSV
 ├── widzet.js                   # /widzet – widżet do osadzenia (iframe)
 ├── dla-stron.js                # /dla-stron – kod widżetu i lista kanałów RSS
@@ -286,7 +288,7 @@ Aplikacja ──► /projects ◄───────┴── gotowa lista w p
 - **Co pokazuje** – projekty, nad którymi trwają prace (ruch w ostatnich 120 dniach), oraz ustawy uchwalone, ale jeszcze nieopublikowane. Projekt znika, gdy trafi do Dziennika Ustaw – wtedy jest już na liście aktów.
 - **Etapy** – W Sejmie → W Senacie → U Prezydenta → Podpisane; osobno weto i skierowanie do Trybunału Konstytucyjnego.
 - **Kadencja ustalana automatycznie** – Worker sam sprawdza w API bieżącą kadencję Sejmu, więc po wyborach nic nie trzeba zmieniać. Przez pierwsze 120 dni nowej kadencji pokazuje też ustawy uchwalone w poprzedniej, które czekają na Senat, Prezydenta albo publikację (niedokończone projekty wygasają – zasada dyskontynuacji).
-- **Aktualność** – harmonogram (Cron Trigger) sprawdza dane co 15 minut, a pełna lista jest odświeżana co godzinę, także bez żadnych odwiedzin.
+- **Aktualność** – harmonogram (Cron Trigger) sprawdza dane co 15 minut, a pełna lista jest odświeżana co godzinę, także bez żadnych odwiedzin. Uchwalone ustawy są sprawdzane ponownie, nawet gdy API nie oznaczy ich jako zmienione, bo podpis Prezydenta nie zmienia daty modyfikacji projektu.
 - **Darmowy plan** – maks. 43 zapytania do API Sejmu na jedno odświeżenie (limit planu Free to 50); brakujące szczegóły dochodzą w kolejnych odświeżeniach.
 
 ## Akty „Wkrótce” z długim vacatio legis
@@ -318,6 +320,7 @@ Service worker w telefonie ◄────────────────�
 - **Bez szyfrowania treści** – serwer wysyła pusty sygnał, a service worker sam pobiera, co pokazać. Dzięki temu backend nie potrzebuje bibliotek kryptograficznych; podpis VAPID (ES256) robi Web Crypto.
 - **Bezpieczeństwo** – Worker wysyła sygnały tylko do prawdziwych usług push przeglądarek (Google, Mozilla, Apple, Microsoft), nie pod dowolny adres.
 - **Darmowy plan** – maks. 45 powiadomień na jeden przebieg harmonogramu; przy większej liczbie odbiorców reszta idzie w kolejnych przebiegach (co 15 minut).
+- **Ponawianie** – gdy usługa push chwilowo nie odpowiada, Worker próbuje wysłać powiadomienie jeszcze najwyżej 3 razy w kolejnych przebiegach.
 - **iPhone** – powiadomienia działają od iOS 16.4, po dodaniu aplikacji do ekranu początkowego (patrz niżej).
 - **Podsumowanie tygodnia** – osobny przełącznik (tylko dla chętnych). W poniedziałek po 8:00 Worker liczy akty z poprzedniego tygodnia i wysyła jedno powiadomienie: „34 nowe akty w Dzienniku Ustaw, w tym 5 ustaw. W Twoich tematach: 3”. Koszt: 1 zapytanie do API Sejmu i 2 zapisy w KV na tydzień.
 
@@ -335,6 +338,7 @@ Aplikacja jest narzędziem (`noindex`), ale każdy akt ma też publiczną stron�
 | `/rss`, `/rss?temat=podatek`, `/rss?rodzaj=ustawa` | kanały RSS |
 | `/widzet?temat=…&liczba=5&motyw=auto` | widżet do osadzenia w `<iframe>` |
 | `/dla-stron` | generator kodu widżetu i lista kanałów RSS |
+| `/kalendarz/2027-01-01` | lista ustaw i rozporządzeń, które wchodzą w życie danego dnia |
 | `/kalendarz`, `/kalendarz.ics?temat=…&rodzaj=ustawa` | kalendarz do subskrypcji (Google, Apple, Outlook): akty w dniu wejścia w życie – nadchodzące i z ostatnich 30 dni, z filtrem tematu i rodzaju |
 | `/vacatio-legis`, `/vacatio-legis/2026/11` | monitor vacatio legis: ile ustaw i rozporządzeń wchodzi w życie szybciej niż po 14 dniach od ogłoszenia, miesiąc po miesiącu, z podziałem na organy |
 | `/vacatio-legis/dane.csv`, `/vacatio-legis/2026/11/dane.csv` | te same dane w CSV (średniki, UTF-8 – otwiera się w Excelu) |

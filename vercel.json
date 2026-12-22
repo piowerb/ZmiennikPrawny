@@ -60,6 +60,10 @@
       "destination": "/api/ics?feed=1"
     },
     {
+      "source": "/kalendarz/:dzien(\\d{4}-\\d{2}-\\d{2})",
+      "destination": "/api/ics?dzien=:dzien"
+    },
+    {
       "source": "/kalendarz",
       "destination": "/api/ics?strona=1"
     },

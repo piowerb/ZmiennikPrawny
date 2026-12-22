@@ -4,11 +4,12 @@
 //   /kalendarz.ics               – kalendarz do subskrypcji: co wchodzi w życie (ostatnie 30 dni i przyszłość)
 //                                  filtry jak w RSS: ?temat=podatek (kilka po przecinku), ?rodzaj=ustawa|rozporzadzenie
 //   /kalendarz                   – strona z instrukcją dodania kalendarza
+//   /kalendarz/2027-01-01        – lista aktów, które wchodzą w życie danego dnia
 // Działa w Kalendarzu Google, Apple i Outlooku.
 
 import {
-  CHEV, LANDING, SITE, actPath, actUrl, category, clip, dni, esc, fetchAct, fetchRecent, fetchUpcoming, fmtDate, fmtNum,
-  issuingBody, matchesTopic, notFound, page, send, serverError, shortTitle, signature, todayPl, topicsOf, vacatioDays,
+  CHEV, LANDING, SITE, actItem, actPath, actUrl, category, clip, dni, esc, fetchAct, fetchEffective, fetchRecent, fetchUpcoming, fmtDate, fmtNum,
+  issuingBody, matchesTopic, notFound, page, plural, send, serverError, shortTitle, signature, todayPl, topicsOf, vacatioDays,
 } from './_lib.js';
 
 /** Linie pliku .ics: znaki specjalne i zawijanie co 75 bajtów (RFC 5545). */
@@ -61,6 +62,7 @@ export function buildIcs(a, now = new Date()) {
 
 export default async function handler(req, res) {
   if (req.query.feed === '1') return feed(req, res);
+  if (req.query.dzien) return dayPage(res, String(req.query.dzien));
   if (req.query.strona === '1') return calendarPage(req, res);
   const year = Number(req.query.year);
   const pos = Number(req.query.pos);
@@ -217,7 +219,7 @@ async function calendarPage(req, res) {
     days.get(a.entryIntoForce).push(a);
   }
   const preview = [...days].slice(0, 6).map(([d, list]) =>
-    `<p class="day">${esc(fmtDate(d))} r.<span> · ${list.length}</span></p><ul class="list">${list.map(a => `<li><a href="${actPath(a)}"><span class="c"><span class="pills"><span class="pill ${category(a.type, a.title).cls}">${esc(category(a.type, a.title).label)}</span></span><span class="t">${esc(a.title)}</span><span class="m"><b>${esc(signature(a))}</b></span></span>${CHEV}</a></li>`).join('')}</ul>`).join('');
+    `<p class="day"><a href="/kalendarz/${d}">${esc(fmtDate(d))} r.</a><span> · ${list.length}</span></p><ul class="list">${list.map(a => `<li><a href="${actPath(a)}"><span class="c"><span class="pills"><span class="pill ${category(a.type, a.title).cls}">${esc(category(a.type, a.title).label)}</span></span><span class="t">${esc(a.title)}</span><span class="m"><b>${esc(signature(a))}</b></span></span>${CHEV}</a></li>`).join('')}</ul>`).join('');
 
   const body = `
 <h1>Kalendarz: co wchodzi w życie</h1>
@@ -259,6 +261,56 @@ ${next.length > 15 ? `<p class="note-s">To tylko początek – w kalendarzu jest
     body,
     robots: filtered ? 'noindex, follow' : 'index, follow',
   }), 'text/html', failed ? 300 : 3600);
+}
+
+// ─── Jeden dzień ────────────────────────────────────────────────────────────
+
+const breadcrumbs = items => ({
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: items.map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })),
+});
+const shiftDay = (iso, n) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+
+async function dayPage(res, date) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T12:00:00Z`)) || shiftDay(date, 0) !== date || date < '1945' || date > '2100') {
+    return notFound(res, 'Nie ma takiej daty');
+  }
+  let acts;
+  try {
+    // Obwieszczenia (np. teksty jednolite) nie zmieniają prawa, więc ich tu nie ma – tak samo jak w kalendarzu
+    acts = (await fetchEffective(date)).filter(a => category(a.type, a.title).id !== 'obwieszczenie');
+  } catch (e) {
+    return serverError(res, e);
+  }
+  const today = todayPl();
+  const groups = [['ustawa', 'Ustawy'], ['rozporzadzenie', 'Rozporządzenia'], [null, 'Inne akty']].map(([id, label]) =>
+    [label, acts.filter(a => { const c = category(a.type, a.title).id; return id ? c === id : c !== 'ustawa' && c !== 'rozporzadzenie'; })]).filter(([, list]) => list.length);
+  const n = acts.length;
+  const [u, r] = ['ustawa', 'rozporzadzenie'].map(id => acts.filter(a => category(a.type, a.title).id === id).length);
+  const day = `${fmtDate(date)} r.`;
+  const verb = date < today ? (plural(n, 'wszedł', 'weszły', 'weszło')) : plural(n, 'wchodzi', 'wchodzą', 'wchodzi');
+  const kinds = [u && `${u} ${plural(u, 'ustawa', 'ustawy', 'ustaw')}`, r && `${r} ${plural(r, 'rozporządzenie', 'rozporządzenia', 'rozporządzeń')}`].filter(Boolean).join(' i ');
+  const head = `Co ${date < today ? 'weszło' : 'wchodzi'} w życie ${day}`;
+  const body = `
+<h1>${esc(head)}</h1>
+<p class="lead">${n
+    ? `Tego dnia w życie ${verb} ${n} ${plural(n, 'akt', 'akty', 'aktów')} z Dziennika Ustaw${kinds ? `: ${kinds}` : ''}.${date > today ? ' Lista może się jeszcze wydłużyć, gdy zostaną ogłoszone nowe akty.' : ''}`
+    : 'Według danych z API Sejmu tego dnia żadna ustawa ani rozporządzenie nie zaczyna obowiązywać.'}</p>
+${groups.map(([label, list]) => `<p class="day">${label}<span> · ${list.length}</span></p><ul class="list">${list.map(a => actItem(a, today)).join('')}</ul>`).join('')}
+<div class="btns"><div class="row"><a class="btn" href="/kalendarz/${shiftDay(date, -1)}">${esc(fmtDate(shiftDay(date, -1)))}</a><a class="btn" href="/kalendarz/${shiftDay(date, 1)}">${esc(fmtDate(shiftDay(date, 1)))}</a></div></div>
+<div class="box">Akty mogą mieć przepisy, które zaczynają obowiązywać w innym terminie niż cały akt. Szczegóły są w przepisach końcowych. Wszystkie nadchodzące daty dodasz do <a href="/kalendarz">swojego kalendarza</a>.</div>`;
+
+  return send(res, 200, page({
+    title: `${head}${n ? ` – ${n} ${plural(n, 'akt', 'akty', 'aktów')}` : ''} | ZmiennikPrawny`,
+    description: n ? `${kinds || `${n} ${plural(n, 'akt', 'akty', 'aktów')}`} z Dziennika Ustaw: lista z tytułami, sygnaturami i linkami do tekstu. Stan na ${fmtDate(today)} r.` : `Akty z Dziennika Ustaw, które wchodzą w życie ${day}`,
+    path: `/kalendarz/${date}`,
+    back: { href: '/kalendarz', label: 'Kalendarz' },
+    body,
+    // Do Google tylko dni bliskie i takie, w których coś się dzieje – reszta to niemal puste strony
+    robots: n >= 3 && date >= shiftDay(today, -60) ? 'index, follow' : 'noindex, follow',
+    jsonLd: [breadcrumbs([['ZmiennikPrawny', `${LANDING}/`], ['Kalendarz', `${SITE}/kalendarz`], [day, `${SITE}/kalendarz/${date}`]])],
+  }), 'text/html', 3600);
 }
 
 export const _test = { calendarActs, buildFeed, filters, feedQuery, calName };

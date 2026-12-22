@@ -43,6 +43,12 @@ export async function fetchRecent(days = 30) {
   return sortActs(items.filter(a => a?.ELI && !seen.has(a.ELI) && seen.add(a.ELI)));
 }
 
+/** Akty, które wchodzą w życie danego dnia (RRRR-MM-DD). */
+export async function fetchEffective(date) {
+  const data = await getJson(`${SEJM}/search?publisher=DU&dateEffect=${date}&limit=500`);
+  return sortActs((Array.isArray(data?.items) ? data.items : []).filter(a => a?.ELI && String(a.entryIntoForce || '').slice(0, 10) === date));
+}
+
 /** Akty ogłoszone między dwiema datami (włącznie) – pełne pola wyszukiwarki, strona po stronie. */
 export async function fetchPublished(from, to) {
   const url = offset => `${SEJM}/search?publisher=DU&pubDateFrom=${from}&pubDateTo=${to}&limit=500${offset ? `&offset=${offset}` : ''}`;

@@ -1,7 +1,7 @@
 // Mapa witryny dla Google: /sitemap-akty.xml
 // Akty z bieżącego i poprzedniego rocznika, archiwum miesięcy i najczęstsze tematy.
 
-import { SITE, esc, fetchRecent, fetchYear, send, slugify, todayPl, topicsOf } from './_lib.js';
+import { SITE, category, esc, fetchRecent, fetchUpcoming, fetchYear, send, slugify, todayPl, topicsOf } from './_lib.js';
 import { fetchProjectList, projectPath } from './_projekty.js';
 import { MIN_TOPIC_ACTS } from './akty.js';
 import { DOMAINS, bank, questionPath, years } from './_egzamin.js';
@@ -11,7 +11,7 @@ export default async function handler(req, res) {
     const today = todayPl();
     const y = Number(today.slice(0, 4));
     const m = Number(today.slice(5, 7));
-    const [cur, prev, recent, proj] = await Promise.all([fetchYear(y), fetchYear(y - 1), fetchRecent(90).catch(() => []),
+    const [cur, prev, recent, upcoming, proj] = await Promise.all([fetchYear(y), fetchYear(y - 1), fetchRecent(90).catch(() => []), fetchUpcoming().catch(() => []),
       fetchProjectList().catch(() => ({ projects: [] }))]);
 
     const urls = [];
@@ -21,6 +21,13 @@ export default async function handler(req, res) {
     add(`${SITE}/akty`, today, 'daily');
     add(`${SITE}/dla-stron`, null, 'monthly');
     add(`${SITE}/kalendarz`, today, 'daily');
+    // Dni, w których wchodzą w życie co najmniej 3 akty – mniejsze mają noindex (api/ics.js)
+    const perDay = new Map();
+    for (const a of new Map([...recent, ...upcoming].map(x => [x.ELI, x])).values()) {
+      if (!a.entryIntoForce || a.entryIntoForce < today || category(a.type, a.title).id === 'obwieszczenie') continue;
+      perDay.set(a.entryIntoForce, (perDay.get(a.entryIntoForce) || 0) + 1);
+    }
+    for (const [d, n] of [...perDay].sort()) if (n >= 3) add(`${SITE}/kalendarz/${d}`, today, 'daily');
     add(`${SITE}/vacatio-legis`, today, 'daily');
     for (let i = 0; i < 12; i++) {
       const d = new Date(Date.UTC(y, m - 1 - i, 1));

@@ -53,6 +53,17 @@ const WATCH_HASH = '#/obserwowane';
 const PROJECTS_HASH = '#/projekty';
 // #/nauka – pytania z egzaminów na aplikację
 const LEARN_HASH = '#/nauka';
+// Wyszukiwarka na zmiennikprawny.pl: /#/szukaj/fraza (fraza po # nie trafia na serwer) albo ?q=fraza bez JavaScriptu
+const SEARCH_HASH = /^#\/szukaj\/(.+)$/;
+const queryFromUrl = () => {
+  try {
+    const m = window.location.hash.match(SEARCH_HASH);
+    const q = m ? decodeURIComponent(m[1]) : new URLSearchParams(window.location.search).get('q') || '';
+    return q.replace(/\s+/g, ' ').trim().slice(0, 120);
+  } catch {
+    return '';
+  }
+};
 
 export default function App() {
   const [acts, setActs] = useState<LegalAct[]>([]);
@@ -60,7 +71,7 @@ export default function App() {
   const [upcoming, setUpcoming] = useState<LegalAct[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(queryFromUrl);
   const [filter, setFilter] = useState<'all' | LegalActCategory>('all');
   const [tab, setTab] = useState<Tab>('latest');
   const [refine, setRefine] = useState<Refine>(null);
@@ -193,6 +204,14 @@ export default function App() {
     return () => { if (ric) (window as any).cancelIdleCallback?.(id); else clearTimeout(id); };
   }, [loading, projState]);
 
+  // Fraza z ?q= jest już w polu wyszukiwania – adres wraca do zwykłej postaci
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('q')) return;
+    url.searchParams.delete('q');
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+  }, []);
+
   // Linki do aktów (#/DU/2026/1539) i przycisk „wstecz” w przeglądarce
   useEffect(() => {
     const sync = async () => {
@@ -207,6 +226,14 @@ export default function App() {
         setSelected(null);
         setSelectedProject(null);
         setTab(window.location.hash === WATCH_HASH ? 'watch' : 'projects');
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        return;
+      }
+      if (SEARCH_HASH.test(window.location.hash)) {
+        setSelected(null);
+        setSelectedProject(null);
+        setTab('latest');
+        setSearch(queryFromUrl());
         window.history.replaceState(null, '', window.location.pathname + window.location.search);
         return;
       }
