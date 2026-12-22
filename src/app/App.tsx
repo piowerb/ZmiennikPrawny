@@ -121,7 +121,12 @@ export default function App() {
   useEffect(() => {
     document.documentElement.classList.toggle('klasyczny', lookTest && classic && wide);
   }, [lookTest, classic, wide]);
-  const setLook = (c: boolean) => { save('zp:wyglad', c ? 'klasyczny' : 'nowoczesny'); setClassic(c); };
+  const setLook = (c: boolean) => {
+    save('zp:wyglad', c ? 'klasyczny' : 'nowoczesny');
+    setClassic(c);
+    // Przełącznik jest w stopce, a nowy wygląd najlepiej widać od góry
+    requestAnimationFrame(() => { mainRef.current?.scrollTo({ top: 0, behavior: 'instant' }); window.scrollTo({ top: 0, behavior: 'instant' }); });
+  };
 
   // Motyw jasny/ciemny
   useEffect(() => {

@@ -64,7 +64,10 @@
     host.appendChild(row);
     row.addEventListener('click', function (e) {
       var b = e.target.closest('button[data-wyglad]');
-      if (b) set(b.getAttribute('data-wyglad'));
+      if (!b) return;
+      set(b.getAttribute('data-wyglad'));
+      // Przełącznik jest w stopce, a nowy wygląd najlepiej widać od góry strony
+      window.scrollTo({ top: 0, behavior: 'instant' });
     });
     sync();
   }
