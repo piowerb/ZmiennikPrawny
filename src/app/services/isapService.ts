@@ -2,6 +2,7 @@ import { LegalAct, LegalActCategory } from '../types/LegalAct';
 import { naturalKeyword } from '../lib/keywords';
 import { fold, searchTerms } from '../lib/text';
 import { issuingBody as organOf } from '../../shared/organ.js';
+import { entryPlan, entryStages } from '../../shared/wejscie.js';
 import { isConsolidated, isDead, newerText, statusText } from '../../shared/status.js';
 
 const API = 'https://api.sejm.gov.pl/eli/acts';
@@ -27,6 +28,8 @@ interface ApiAct {
   promulgation?: string;
   announcementDate?: string;
   entryIntoForce?: string;
+  /** Uwagi ISAP, m.in. o przepisach z innym terminem wejścia w życie */
+  comments?: string;
   inForce?: string;
   releasedBy?: string[];
   keywords?: string[];
@@ -66,6 +69,8 @@ const convert = (a: ApiAct): LegalAct => {
     publicationDate: date.toISOString(),
     publicationKnown: !!a.promulgation,
     effectiveDate: a.entryIntoForce || undefined,
+    entryPlan: entryPlan(a),
+    entryNote: entryStages(a).note ?? undefined,
     issuingBody,
     summary: [a.type, statusText(a, todayPl())].filter(Boolean).join(' · ') || 'Akt prawny opublikowany w Dzienniku Ustaw RP.',
     tags: tags.length ? tags : ['ogólne'],

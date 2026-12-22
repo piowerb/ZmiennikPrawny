@@ -28,6 +28,8 @@ export function ActDetail({ act: a, search, topics, pushOn, onToggleTopic, onTag
   const [copied, setCopied] = useState<'sig' | 'link' | null>(null);
   const cat = CATEGORY_META[a.category];
   const tags = a.tags.filter(t => t !== 'ogólne');
+  // Najbliższy przyszły termin: główny albo jednego z etapów
+  const calendarDate = [...a.entryPlan.map(p => p.date), a.effectiveDate].find(d => d && daysFromToday(d) >= 0);
   const watching = tags.filter(t => topics.includes(t.toLowerCase())).join(', ');
 
   const copy = async (text: string, what: 'sig' | 'link') => {
@@ -82,6 +84,8 @@ export function ActDetail({ act: a, search, topics, pushOn, onToggleTopic, onTag
           </dd>
         </div>
       </dl>
+
+      {!a.dead && <EntryPlan act={a} />}
 
       {a.newer && (
         <a href={`#/DU/${a.newer.year}/${a.newer.pos}`} className="flex items-center gap-3 p-3 sm:p-4 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 hover:border-amber-400 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200 dark:hover:border-amber-700 transition-colors">
@@ -140,9 +144,9 @@ export function ActDetail({ act: a, search, topics, pushOn, onToggleTopic, onTag
             <FileTextIcon className="w-5 h-5" /> Pobierz PDF
           </a>
         )}
-        {a.effectiveDate && daysFromToday(a.effectiveDate) >= 0 && (
+        {calendarDate && (
           <a href={`${actPage(a)}/kalendarz.ics`} className={`${secondaryBtn} w-full`} title="Wydarzenie w dniu wejścia w życie, z przypomnieniem dzień wcześniej">
-            <CalendarPlusIcon className="w-4 h-4" /> Dodaj do kalendarza ({fmt(a.effectiveDate)})
+            <CalendarPlusIcon className="w-4 h-4" /> {a.entryPlan.length ? 'Dodaj terminy do kalendarza' : `Dodaj do kalendarza (${fmt(calendarDate)})`}
           </a>
         )}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -160,6 +164,31 @@ export function ActDetail({ act: a, search, topics, pushOn, onToggleTopic, onTag
         </div>
       </div>
     </article>
+  );
+}
+
+/** Terminy przepisów, które wchodzą w życie wcześniej albo później niż reszta aktu. */
+function EntryPlan({ act: a }: { act: LegalAct }) {
+  if (!a.entryPlan.length && !a.entryNote) return null;
+  return (
+    <section aria-labelledby="etapy">
+      <h2 id="etapy" className="text-base font-semibold text-gray-900 dark:text-[#f0f3f1]">{a.entryPlan.length ? 'Wejście w życie etapami' : 'Uwaga o wejściu w życie'}</h2>
+      {a.entryNote ? (
+        <p className="mt-1 text-sm sm:text-base text-gray-700 dark:text-[#d8dfda]">{a.entryNote} <span className="text-gray-500 dark:text-[#b4beb8]">(za ISAP)</span></p>
+      ) : (
+        <ol className="mt-2 border-t border-gray-900 dark:border-[#b4beb8]">
+          {a.entryPlan.map(p => (
+            <li key={p.date} className="py-2.5 sm:flex sm:gap-6 border-b border-gray-200 dark:border-[#3a4640] text-sm sm:text-base">
+              <span className="block sm:w-56 shrink-0">
+                <strong className="font-semibold text-gray-900 dark:text-[#f0f3f1]">{fmt(p.date)}</strong>{' '}
+                <span className="text-gray-500 dark:text-[#b4beb8]">{effectiveShort(p.date)}</span>
+              </span>
+              <span className="text-gray-700 dark:text-[#d8dfda]">{p.what ?? 'pozostałe przepisy'}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
   );
 }
 

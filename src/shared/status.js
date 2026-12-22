@@ -3,6 +3,8 @@
 // ISAP daje status „obowiązujący” już w dniu ogłoszenia, także aktom, które dopiero wejdą w życie,
 // a przy aktach uchylonych sama data wejścia w życie nie znaczy, że akt nadal obowiązuje.
 
+import { entryStages } from './wejscie.js';
+
 const DEAD = /uchylon|wygaś|nieobowiąz|unieważn/i;
 
 /** Akt już nie obowiązuje (uchylony, wygasły…). */
@@ -16,10 +18,14 @@ export const deadText = a => (isConsolidated(a) ? 'nieaktualny tekst jednolity' 
 export const isPending = (a, today) =>
   !isDead(a) && !!a?.entryIntoForce && String(a.entryIntoForce).slice(0, 10) > today;
 
+/** Termin główny dopiero nadejdzie, ale część przepisów już obowiązuje. */
+export const isPartlyInForce = (a, today) => isPending(a, today) && entryStages(a).stages.some(s => s.date <= today);
+
 const ending = type => (/^ustawa/i.test(type || '') ? 'a' : /e$/i.test(String(type || '').split(' ')[0]) ? 'e' : 'y');
 
 /** Status do pokazania: „ogłoszona, jeszcze nie obowiązuje” albo status z ISAP. */
 export function statusText(a, today) {
+  if (isPartlyInForce(a, today)) return `ogłoszon${ending(a.type)}, obowiązuje tylko część przepisów`;
   if (isPending(a, today)) return `ogłoszon${ending(a.type)}, jeszcze nie obowiązuje`;
   if (isDead(a) && isConsolidated(a)) return deadText(a);
   return a?.status || '';

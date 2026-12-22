@@ -104,8 +104,9 @@ export function category(type = '', title = '') {
 
 // Organ wydający: najpierw z tytułu aktu, releasedBy z API tylko zapasowo (src/shared/organ.js)
 import { issuingBody } from '../src/shared/organ.js';
-import { deadText, isConsolidated, isDead, isPending, newerText } from '../src/shared/status.js';
-export { deadText, isConsolidated, isDead, isPending, issuingBody, newerText };
+import { deadText, isConsolidated, isDead, isPartlyInForce, isPending, newerText } from '../src/shared/status.js';
+import { entryPlan, entryStages, otherDates } from '../src/shared/wejscie.js';
+export { deadText, entryPlan, entryStages, isConsolidated, isDead, isPartlyInForce, isPending, issuingBody, newerText };
 
 const SWAP = {
   'energetyczna gospodarka': 'gospodarka energetyczna', 'finansowa gospodarka': 'gospodarka finansowa',
@@ -252,6 +253,12 @@ main .wrap>h2+*{margin-top:0}
 h1{font-size:24px;font-weight:700;line-height:1.375;color:var(--ink)}
 h2{font-size:14px;font-weight:600;color:var(--muted);margin-bottom:8px}
 .lead{color:var(--ink2)}
+.etapy{list-style:none;margin-top:12px;border-top:1px solid var(--ink)}
+.etapy li{padding:10px 0;border-bottom:1px solid var(--line);color:var(--ink2)}
+.etapy b{color:var(--ink);font-weight:600}
+.etapy small{font-size:inherit;color:var(--muted)}
+.etapy span{display:block}
+@media(min-width:560px){.etapy li{display:flex;gap:24px}.etapy .d{flex:0 0 250px}}
 .facts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:640px){.facts{grid-template-columns:1fr}}
 .fact{background:var(--soft);border-radius:12px;padding:16px}
@@ -459,8 +466,9 @@ export function actItem(a, today = todayPl()) {
   const pub = a.promulgation;
   const isNew = pub && daysBetween(pub, today) <= 7;
   const eff = isDead(a) ? deadText(a) : a.entryIntoForce ? effectiveText(a.entryIntoForce, today) : null;
+  const other = isDead(a) ? '' : otherDates(entryPlan(a), a.entryIntoForce, today, fmtNum);
   const topic = topicsOf(a)[0];
-  return `<li><a href="${actPath(a)}"><span class="c"><span class="pills"><span class="pill ${cat.cls}">${esc(cat.label)}</span>${isNew ? '<span class="pill n">Nowy</span>' : ''}${topic ? `<span class="pill plain">${esc(topic)}</span>` : ''}</span><span class="t">${esc(a.title)}</span><span class="m"><b>${esc(signature(a))}</b>${eff ? `<i></i>${esc(eff)}` : ''}</span></span>${CHEV}</a></li>`;
+  return `<li><a href="${actPath(a)}"><span class="c"><span class="pills"><span class="pill ${cat.cls}">${esc(cat.label)}</span>${isNew ? '<span class="pill n">Nowy</span>' : ''}${topic ? `<span class="pill plain">${esc(topic)}</span>` : ''}</span><span class="t">${esc(a.title)}</span><span class="m"><b>${esc(signature(a))}</b>${eff ? `<i></i>${esc(eff)}` : ''}${other ? `<i></i>${esc(other)}` : ''}</span></span>${CHEV}</a></li>`;
 }
 
 /** Strzałka na końcu wiersza listy – jak w aplikacji. */

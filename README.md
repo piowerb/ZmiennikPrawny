@@ -134,6 +134,7 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 - **Projekty ustaw** – co dopiero nadchodzi: projekty pogrupowane według etapu (podpisane, u Prezydenta, w Senacie, w Sejmie, weto, Trybunał Konstytucyjny), z oznaczeniem wnioskodawcy, trybu pilnego i wdrażania prawa UE
 - **Szczegóły projektu** – opis Kancelarii Sejmu, pełny przebieg prac z datami i decyzjami, linki do sejm.gov.pl i do prac rządu w RCL, własny adres (np. `/#/projekt/10/3400`)
 - **Pytania do aktu i projektu** – przyciski „Zapytaj ChatGPT” i „Zapytaj Google AI” (tryb AI w wyszukiwarce Google, oparty na Gemini) otwierają rozmowę z gotowym pytaniem o konkretny akt albo projekt
+- **Wejście w życie etapami** – gdy część przepisów obowiązuje od innego dnia niż reszta aktu, aplikacja pokazuje wszystkie terminy z numerami przepisów, a plik `.ics` zawiera je jako osobne wydarzenia; terminy pochodzą z uwag ISAP
 - **Szczegóły aktu** – sygnatura, data publikacji i wejścia w życie, organ, tematy, link do PDF i do strony w ISAP, kopiowanie sygnatury i linku
 - **Linki do aktów** – każdy akt ma własny adres (np. `/#/DU/2026/1539`), działa przycisk „wstecz”; własne adresy mają też zakładki `/#/obserwowane` i `/#/projekty` oraz wyniki wyszukiwania `/#/szukaj/fraza` (z wyszukiwarki na stronie głównej)
 - **Egzamin na aplikację** – 450 oficjalnych pytań z egzaminów wstępnych na aplikację adwokacką i radcowską z lat 2024–2026: szybka seria 20 pytań, egzamin próbny (150 pytań, 150 minut, próg 100 punktów) i powtórka błędnych odpowiedzi; przy każdym pytaniu poprawna odpowiedź i podstawa prawna, postępy zapisane w przeglądarce. Wejście: przycisk „Egzamin” u góry aplikacji
@@ -208,7 +209,7 @@ src/
 │   └── types/
 │       ├── LegalAct.ts         # typ aktu prawnego
 │       └── Project.ts          # typ projektu ustawy
-├── shared/                     # wspólne dla aplikacji i stron: organ wydający, status aktu, etapy projektów
+├── shared/                     # wspólne dla aplikacji i stron: organ wydający, status aktu, terminy wejścia w życie, etapy projektów
 ├── imports/                    # logo aplikacji
 └── styles/                     # Tailwind i własne style (jeden plik)
 public/                         # manifest PWA, ikony i sw.js (service worker powiadomień)
@@ -277,6 +278,7 @@ Aplikacja ──► ai.zmiennikprawny.pl/summary?eli=DU/2026/1530
 4. Odpowiedź (czego dotyczy, kogo dotyczy, do 5 zmian i do 5 najczęstszych pytań z odpowiedziami) trafia do pamięci na 180 dni, więc każdy akt jest streszczany tylko raz. Pytania powstają w tym samym wywołaniu modelu, więc nie zużywają dodatkowych zapytań z dziennego limitu.
 
 **Zasady bezpieczeństwa**
+- **Kontrola przed zapisaniem** – Worker porównuje każdą kwotę i każdy przepis z tekstem aktu i usuwa to, czego w nim nie ma. Potem model czyta tekst drugi raz jako korektor; poprawka przechodzi tylko wtedy, gdy liczby się nie zmieniły.
 - **Daty nie pochodzą z AI** – data publikacji i wejścia w życie zawsze idą z ISAP.
 - **Każda zmiana i odpowiedź ma przepis** – np. „(art. 2)” albo „(§ 3)”, żeby łatwo sprawdzić ją w źródle.
 - **Bez zgadywania** – model ma nie dopowiadać, czego dotyczy przepis, i oddawać warunki słowami aktu. Przy nowelizacjach Kodeksu spółek handlowych i Kodeksu cywilnego dostaje dodatkowo spis, które artykuły dotyczą czego (np. art. 300⁹⁵ to prosta spółka akcyjna), bo sama nowelizacja tego nie mówi.

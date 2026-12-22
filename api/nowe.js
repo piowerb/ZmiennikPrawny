@@ -4,7 +4,7 @@
 
 import { fetchRecent, send } from './_lib.js';
 
-const FIELDS = ['ELI', 'year', 'pos', 'title', 'type', 'status', 'promulgation', 'announcementDate', 'entryIntoForce', 'inForce', 'releasedBy', 'keywords'];
+const FIELDS = ['ELI', 'year', 'pos', 'title', 'type', 'status', 'promulgation', 'announcementDate', 'entryIntoForce', 'comments', 'inForce', 'releasedBy', 'keywords'];
 const REFS = ['Inf. o tekście jednolitym', 'Tekst jednolity dla aktu'];
 
 const pick = (source, keys) => Object.fromEntries(keys.filter(k => source?.[k] !== undefined).map(k => [k, source[k]]));

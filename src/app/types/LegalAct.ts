@@ -11,6 +11,10 @@ export interface LegalAct {
   /** false, gdy ISAP nie podaje daty ogłoszenia (część aktów sprzed lat) – publicationDate to wtedy data wydania */
   publicationKnown: boolean;
   effectiveDate?: string;
+  /** Wszystkie terminy wejścia w życie, gdy akt wchodzi etapami; what: null = pozostałe przepisy */
+  entryPlan: { date: string; what: string | null }[];
+  /** Zdanie z ISAP o terminach, którego nie dało się rozbić na daty */
+  entryNote?: string;
   issuingBody: string;
   summary: string;
   tags: string[];

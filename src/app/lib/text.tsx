@@ -1,4 +1,5 @@
 import { LegalAct, LegalActCategory } from '../types/LegalAct';
+import { otherDates as otherDatesText } from '../../shared/wejscie.js';
 
 const DAY = 86400000;
 
@@ -38,6 +39,10 @@ export const effectiveShort = (iso: string) => {
   if (d > 1) return `za ${dni(d)}`;
   return 'już obowiązuje';
 };
+
+/** „art. 1 od 5.01.2027” – gdy część przepisów ma inny termin niż reszta aktu. */
+export const otherDates = (a: LegalAct): string =>
+  otherDatesText(a.entryPlan, a.effectiveDate, new Date().toLocaleDateString('sv-SE'), fmt);
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 

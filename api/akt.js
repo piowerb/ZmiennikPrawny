@@ -3,9 +3,9 @@
 // akty zmienione i przyciski do PDF, ISAP, aplikacji i kalendarza.
 
 import {
-  CHEV, SITE, LANDING, MONTHS, actPath, actUrl, appUrl, category, clip, daysBetween, effectiveText, esc, fetchAct,
+  CHEV, SITE, LANDING, MONTHS, actPath, actUrl, appUrl, category, clip, daysBetween, dni, effectiveText, esc, fetchAct,
   fetchCachedSummary, fmtDate, fmtNum, icon, isapUrl, issuingBody, notFound, page, pdfUrl, send, serverError, shortTitle,
-  deadText, genderEnding, isConsolidated, isDead, isPending, newerText, signature, slugify, todayPl, topicsOf, STANDARD_GAP,
+  deadText, entryPlan, entryStages, genderEnding, isConsolidated, isDead, isPartlyInForce, isPending, newerText, signature, slugify, todayPl, topicsOf, STANDARD_GAP,
 } from './_lib.js';
 
 const ELI_ID = /^DU\/(\d{4})\/(\d{1,5})$/;
@@ -101,6 +101,10 @@ export function render(a, { today = todayPl(), ageDays = 9999, upcoming = false,
   const { changed, repealed, basis } = related(a);
   const dead = isDead(a);
   const pending = isPending(a, today);
+  const partly = isPartlyInForce(a, today);
+  const plan = dead ? [] : entryPlan(a);
+  const entryNote = dead ? null : entryStages(a).note;
+  const calendarDate = [...plan.map(p => p.date), a.entryIntoForce].find(d => d && d >= today);
   const prints = (Array.isArray(a.prints) ? a.prints : []).filter(p => /^https:\/\/www\.sejm\.gov\.pl\//.test(p?.link || '')).slice(0, 2);
 
   // Opis do Google: najpierw to, czego ludzie szukają – kiedy wchodzi w życie i czego dotyczy
@@ -109,7 +113,7 @@ export function render(a, { today = todayPl(), ageDays = 9999, upcoming = false,
     : dead
     ? `Akt już nie obowiązuje${a.status ? ` (${a.status})` : ''}.`
     : a.entryIntoForce
-    ? (a.entryIntoForce >= today ? `Wchodzi w życie ${fmtDate(a.entryIntoForce)} r.` : `Obowiązuje od ${fmtDate(a.entryIntoForce)} r.`)
+    ? `${a.entryIntoForce >= today ? 'Wchodzi w życie' : 'Obowiązuje od'} ${fmtDate(a.entryIntoForce)} r.${plan.length ? ' Część przepisów ma inne terminy.' : ''}`
     : '';
   const about = summary?.czego || [cat.label, body ? `– ${body}` : '', topics.length ? `. Tematy: ${topics.slice(0, 3).join(', ')}` : ''].join(' ');
   const description = clip(`${sig}. ${effSentence} ${about}`.replace(/\s+/g, ' ').replace(/\s\./g, '.').trim(), 158);
@@ -120,7 +124,7 @@ export function render(a, { today = todayPl(), ageDays = 9999, upcoming = false,
   const newerBox = newer ? `
 <p class="lead" style="border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:12px 14px"><a href="/akt/${newer.year}/${newer.pos}" style="font-weight:600">${newer.kind === 'consolidated' ? 'Najnowszy tekst jednolity' : 'Ustawa, której dotyczył ten tekst'}: Dz.U. ${newer.year} poz.&nbsp;${newer.pos}</a><br>${newer.kind === 'consolidated' ? 'Tu widzisz pierwotną wersję, bez późniejszych zmian.' : 'Ten tekst jednolity jest już nieaktualny. Nowszy znajdziesz przy ustawie.'}</p>` : '';
 
-  const lead = `${cat.label} ${published ? `ogłoszon${genderEnding(cat.label)} w Dzienniku Ustaw ${fmtDate(published)} r.` : 'z Dziennika Ustaw'} jako ${sig}.${pending ? ' Jeszcze nie obowiązuje.' : a.status ? ` Status w ISAP: ${a.status}.` : ''}`;
+  const lead = `${cat.label} ${published ? `ogłoszon${genderEnding(cat.label)} w Dzienniku Ustaw ${fmtDate(published)} r.` : 'z Dziennika Ustaw'} jako ${sig}.${partly ? ' Obowiązuje tylko część przepisów.' : pending ? ' Jeszcze nie obowiązuje.' : a.status ? ` Status w ISAP: ${a.status}.` : ''}`;
   const when = whenAnswer(a, cat, published, today);
 
   const fact = (label, value, small = '') =>
@@ -190,7 +194,7 @@ ${fact('Wejście w życie', a.entryIntoForce ? fmtNum(a.entryIntoForce) : 'brak 
 ${fact('Organ wydający', body ? esc(body) : 'brak danych')}
 </dl>
 ${newerBox}
-<section><h2>Kiedy wchodzi w życie?</h2><p class="lead">${esc(when)}</p>${a.entryIntoForce && !dead && cat.id !== 'obwieszczenie' ? '<p class="note-s" style="margin-top:6px">Część przepisów może wchodzić w życie w innych terminach – szczegóły są w przepisach końcowych aktu.</p>' : ''}${published && published >= '2000' && a.entryIntoForce && (cat.id === 'ustawa' || cat.id === 'rozporzadzenie') ? `<p class="note-s" style="margin-top:6px">Jak często akty wchodzą w życie szybciej niż po 14 dniach: <a href="/vacatio-legis/${published.slice(0, 4)}/${published.slice(5, 7)}">monitor vacatio legis</a>.</p>` : ''}</section>
+<section><h2>Kiedy wchodzi w życie?</h2><p class="lead">${esc(when)}</p>${plan.length ? `<p class="lead" style="margin-top:6px">Część przepisów ma inne terminy:</p><ol class="etapy">${plan.map(p => `<li><span class="d"><b>${fmtDate(p.date)}</b> <small>${p.date <= today ? 'już obowiązuje' : `za ${dni(daysBetween(today, p.date))}`}</small></span><span>${esc(p.what ?? 'pozostałe przepisy')}</span></li>`).join('')}</ol>` : entryNote ? `<p class="lead" style="margin-top:6px">Uwaga za ISAP: ${esc(entryNote)}</p>` : a.entryIntoForce && !dead && cat.id !== 'obwieszczenie' ? '<p class="note-s" style="margin-top:6px">Część przepisów może wchodzić w życie w innych terminach – szczegóły są w przepisach końcowych aktu.</p>' : ''}${published && published >= '2000' && a.entryIntoForce && (cat.id === 'ustawa' || cat.id === 'rozporzadzenie') ? `<p class="note-s" style="margin-top:6px">Jak często akty wchodzą w życie szybciej niż po 14 dniach: <a href="/vacatio-legis/${published.slice(0, 4)}/${published.slice(5, 7)}">monitor vacatio legis</a>.</p>` : ''}</section>
 
 <div><h2>Rodzaj i status</h2><p class="lead">${esc(lead)}</p></div>
 
@@ -200,7 +204,7 @@ ${ai}
 
 <div class="btns">
 <a class="btn primary" href="${pdfUrl(a)}" rel="noopener">${icon('pdf')} Pobierz PDF</a>
-${upcoming ? `<a class="btn" href="${actPath(a)}/kalendarz.ics" rel="nofollow">${icon('cal')} Dodaj do kalendarza (${fmtNum(a.entryIntoForce)})</a>` : ''}
+${calendarDate ? `<a class="btn" href="${actPath(a)}/kalendarz.ics" rel="nofollow">${icon('cal')} ${plan.length ? 'Dodaj terminy do kalendarza' : `Dodaj do kalendarza (${fmtNum(calendarDate)})`}</a>` : ''}
 <div class="row">
 <a class="btn" href="${isapUrl(a)}" rel="noopener">${icon('ext')} Strona w ISAP</a>
 <a class="btn" href="${appUrl(a)}">${icon('app')} Otwórz w aplikacji</a>

@@ -15,7 +15,8 @@ const MODELS = [
   { id: '@cf/google/gemma-4-26b-a4b-it', label: 'Gemma 4 26B', maxTokens: 4000 },
   { id: '@cf/zai-org/glm-4.7-flash', label: 'GLM-4.7 Flash', maxTokens: 4000 },
 ];
-const PROMPT_VERSION = 'v5';
+const PROMPT_VERSION = 'v6';
+const OLD_VERSION = 'v5'; // wyjaśnienia sprzed kontroli kwot: pokazywane, dopóki nie powstaną nowe
 const MAX_DAYS = 90;
 // Przykład ze strony głównej: bez limitu wieku i nie wygasa
 const PINNED = new Set(['DU/2026/1530']);
@@ -46,6 +47,8 @@ Zasady:
 8. Warunki i wyjątki oddawaj dokładnie, tak jak w akcie: np. "chyba że umowa spółki przewiduje surowsze wymogi" to nie to samo co "chyba że umowa stanowi inaczej".
 9. Jeśli akt ma przepisy przejściowe (np. co z umowami, zgodami albo sprawami sprzed wejścia w życie), uwzględnij je w zmianach albo w pytaniach.
 10. W polu "pytania" podaj 3–5 pytań, które najczęściej zadałaby osoba, której akt dotyczy (np. czy mnie to dotyczy, co muszę zrobić, co zmienia się w praktyce, co grozi za niezastosowanie się), i odpowiedz na nie krótko, wyłącznie na podstawie tekstu, z przepisem w nawiasie na końcu odpowiedzi. Nie pytaj o daty. Jeśli odpowiedzi nie ma w tekście, pomiń to pytanie.
+11. Kwoty przepisuj cyframi dokładnie tak, jak w tekście, razem z jednostką, np. "1 500 000 tys. zł". Nie przeliczaj ich na miliony, miliardy ani biliony.
+12. Pisz poprawną polszczyzną: "nie później niż" (osobno), właściwe przypadki, nazwy grup takie jak w akcie (np. "nauczyciele początkujący").
 Odpowiedz WYŁĄCZNIE poprawnym obiektem JSON, bez komentarzy i bez bloków kodu:
 {"czego":"1–2 zdania: czego dotyczy akt","kogo":"kogo bezpośrednio dotyczy – w mianowniku, od wielkiej litery, krótko","zmiany":["najważniejsze zmiany, maksymalnie 5, każda do 25 słów, z przepisem w nawiasie"],"pytania":[{"q":"pytanie zadane zwykłym językiem","a":"odpowiedź w 1–2 zdaniach, z przepisem w nawiasie"}]}`;
 
@@ -72,8 +75,7 @@ export default {
     const m = eli.match(/^DU\/(20\d{2})\/(\d{1,5})$/);
     if (!m) return json({ error: 'bad_eli' }, 400, cors);
 
-    const key = `sum:${PROMPT_VERSION}:${eli}`;
-    const cached = await env.CACHE.get(key, 'json');
+    const cached = await readSummary(env, eli);
     if (cached) return json({ ...cached, ...tidySummary(cached), cached: true }, 200, cors, 3600);
     // Dzięki temu wizyty robotów na stronach aktów nie zlecają nowych wyjaśnień
     if (url.searchParams.get('cached') === '1') return json({ error: 'not_cached' }, 404, cors);
@@ -139,6 +141,14 @@ export async function takeClientSlot(request, cache = caches.default) {
   return used < CLIENT_LIMIT;
 }
 
+/** Gotowe wyjaśnienie z pamięci. Starsze z kwotami w milionach i większymi pomijamy, bo bywały pomylone o rząd wielkości. */
+async function readSummary(env, eli) {
+  const current = await env.CACHE.get(`sum:${PROMPT_VERSION}:${eli}`, 'json');
+  if (current) return current;
+  const old = await env.CACHE.get(`sum:${OLD_VERSION}:${eli}`, 'json');
+  return old && !/milion|miliard|bilion|\bml[nd]\b/i.test(JSON.stringify(old)) ? old : null;
+}
+
 /** Zwraca { result } albo { error, status }. */
 async function generateSummary(env, eli, log, defer, takeSlot = async () => true) {
   const key = `sum:${PROMPT_VERSION}:${eli}`;
@@ -187,9 +197,13 @@ async function generateSummary(env, eli, log, defer, takeSlot = async () => true
       const out = await env.AI.run(model.id, { messages, max_tokens: model.maxTokens, temperature: 0.2, chat_template_kwargs: { enable_thinking: false } });
       let raw = out?.response ?? out?.choices?.[0]?.message?.content ?? '';
       if (typeof raw !== 'string') raw = JSON.stringify(raw);
-      parsed = parseSummary(raw);
+      parsed = checkSummary(parseSummary(raw), text);
       log(`model ${model.label}`, parsed ? 'OK' : `zła odpowiedź: ${raw.slice(0, 200)}`);
-      if (parsed) { usedModel = model; break; }
+      if (parsed) {
+        usedModel = model;
+        parsed = readableAmounts(await proofread(env, model, parsed, log));
+        break;
+      }
     } catch (e) {
       log(`model ${model.label} BŁĄD`, String(e && e.message || e));
       aiError = true;
@@ -256,15 +270,87 @@ export function parseSummary(raw) {
   return tidySummary({ czego, kogo, zmiany, pytania });
 }
 
+// ── Kontrola wyjaśnienia ─────────────────────────────────────────────────────
+
+const AMOUNT = /(\d{1,3}(?:\s\d{3})+|\d+)(?:,(\d+))?(?:\s*(tys\.?|tysi\p{L}+|mln|milion\p{L}*|mld|miliard\p{L}*|bln|bilion\p{L}*))?(\s*(?:zł|euro|EUR)(?!\p{L}))?/giu;
+const SCALE = [[/^tys/i, 1e3], [/^(mln|milion)/i, 1e6], [/^(mld|miliard)/i, 1e9], [/^(bln|bilion)/i, 1e12]];
+const amountValue = (int, frac, unit) =>
+  Math.round(Number(`${int.replace(/\s/g, '')}.${frac || 0}`) * (SCALE.find(([re]) => re.test(unit || ''))?.[1] ?? 1) * 100);
+const provisions = s => [...s.matchAll(/(art\.|§)\s*(\d+\p{L}{0,4})/giu)].map(m => `${m[1].toLowerCase()}${m[2].toLowerCase()}`);
+
+/**
+ * Usuwa zmiany i odpowiedzi z kwotą albo przepisem, których nie ma w tekście aktu, i pytania o wejście w życie
+ * (daty aplikacja bierze z ISAP). Bez poprawnego opisu „czego dotyczy” całość jest odrzucana.
+ */
+export function checkSummary(o, source) {
+  if (!o) return null;
+  const known = new Set([...source.matchAll(AMOUNT)].map(m => amountValue(m[1], m[2], m[3])));
+  const cited = new Set(provisions(source));
+  const ok = s => [...s.matchAll(AMOUNT)].every(m => !(m[3] || m[4]) || known.has(amountValue(m[1], m[2], m[3])))
+    && provisions(s).every(p => cited.has(p));
+  if (!ok(o.czego)) return null;
+  return {
+    ...o,
+    kogo: ok(o.kogo) ? o.kogo : '',
+    zmiany: o.zmiany.filter(ok),
+    pytania: o.pytania.filter(p => ok(`${p.q} ${p.a}`) && !/w życie/i.test(p.q)),
+  };
+}
+
+const PROOF_PROMPT = `Jesteś korektorem języka polskiego. Dostaniesz obiekt JSON ze streszczeniem aktu prawnego.
+Popraw wyłącznie błędy językowe: pisownię, odmianę, przypadki i interpunkcję, np. "niepóźniej niż" → "nie później niż", "nauczyciele początkowi" → "nauczyciele początkujący", "ustawa o środkach ochronie roślin" → "ustawa o środkach ochrony roślin". W polu "kogo" użyj mianownika.
+Nie zmieniaj sensu, liczb, kwot, dat, nazw własnych ani oznaczeń przepisów. Nie dodawaj i nie usuwaj elementów. Zdania bez błędów przepisz bez zmian.
+Odpowiedz WYŁĄCZNIE tym samym obiektem JSON.`;
+
+const digits = s => (s.match(/\d+/g) || []).join(' ');
+const sameFacts = (a, b) => typeof b === 'string' && b && digits(a) === digits(b) && Math.abs(b.length - a.length) <= Math.max(12, a.length * 0.2);
+
+/** Drugie czytanie. Poprawkę przyjmujemy tylko wtedy, gdy liczby zostały te same, a zdanie ma podobną długość. */
+export async function proofread(env, model, o, log = () => {}) {
+  try {
+    const messages = [{ role: 'system', content: PROOF_PROMPT }, { role: 'user', content: JSON.stringify(o) }];
+    const out = await env.AI.run(model.id, { messages, max_tokens: 2500, temperature: 0, chat_template_kwargs: { enable_thinking: false } });
+    let raw = out?.response ?? out?.choices?.[0]?.message?.content ?? '';
+    if (typeof raw !== 'string') raw = JSON.stringify(raw);
+    const fixed = parseSummary(raw);
+    if (!fixed || fixed.zmiany.length !== o.zmiany.length || fixed.pytania.length !== o.pytania.length) return o;
+    const pick = (a, b) => (sameFacts(a, b) ? b : a);
+    log('korekta', 'OK');
+    return tidySummary({
+      czego: pick(o.czego, fixed.czego),
+      kogo: pick(o.kogo, fixed.kogo),
+      zmiany: o.zmiany.map((z, i) => pick(z, fixed.zmiany[i])),
+      pytania: o.pytania.map((p, i) => ({ q: pick(p.q, fixed.pytania[i].q), a: pick(p.a, fixed.pytania[i].a) })),
+    });
+  } catch (e) {
+    log('korekta BŁĄD', String(e && e.message || e));
+    return o;
+  }
+}
+
+/** „1 500 000 tys. zł” → „1,5 mld zł”. Liczy kod, nie model; kwoty, których nie da się skrócić dokładnie, zostają. */
+export function readableAmounts(o) {
+  const short = s => s.replace(AMOUNT, (all, int, frac, unit, money) => {
+    const v = amountValue(int, frac, unit) / 100;
+    if (!money || v < 1e6) return all;
+    const [scale, name] = v >= 1e9 ? [1e9, 'mld'] : [1e6, 'mln'];
+    return Number.isInteger(v / (scale / 1e3)) ? `${String(v / scale).replace('.', ',')} ${name}${money.replace(/^\s*/, ' ')}` : all;
+  });
+  return { ...o, czego: short(o.czego), kogo: short(o.kogo), zmiany: o.zmiany.map(short), pytania: o.pytania.map(p => ({ q: short(p.q), a: short(p.a) })) };
+}
+
+const fixTypos = s => (typeof s === 'string'
+  ? s.replace(/niepóźniej/g, 'nie później').replace(/niewcześniej/g, 'nie wcześniej').replace(/środkach ochronie roślin/g, 'środkach ochrony roślin').replace(/nauczyciel(e|i) początkow(i|ych)/g, (_, a, b) => `nauczyciel${a} początkując${b === 'i' ? 'y' : 'ych'}`)
+  : s);
 const cap = s => (typeof s === 'string' && s ? s.charAt(0).toLocaleUpperCase('pl-PL') + s.slice(1) : s);
 const asQuestion = s => (s && !/[?？]$/.test(s) ? `${s}?` : s);
 export function tidySummary(o) {
   return {
-    czego: cap(o.czego),
-    kogo: cap(o.kogo),
-    zmiany: Array.isArray(o.zmiany) ? o.zmiany.map(cap) : o.zmiany,
+    czego: cap(fixTypos(o.czego)),
+    kogo: cap(fixTypos(o.kogo)),
+    zmiany: Array.isArray(o.zmiany) ? o.zmiany.map(z => cap(fixTypos(z))) : o.zmiany,
     pytania: Array.isArray(o.pytania)
-      ? o.pytania.filter(p => p?.q && p?.a && !/nie wynika z tekstu/i.test(p.a)).map(p => ({ q: asQuestion(cap(p.q)), a: cap(p.a) }))
+      ? o.pytania.filter(p => p?.q && p?.a && !/nie wynika z tekstu/i.test(p.a)).map(p => ({ q: asQuestion(cap(fixTypos(p.q))), a: cap(fixTypos(p.a)) }))
       : [],
   };
 }
@@ -562,6 +648,7 @@ export function pickUpcoming(items, today) {
       promulgation: a.promulgation,
       announcementDate: a.announcementDate,
       entryIntoForce: a.entryIntoForce,
+      ...(a.comments ? { comments: a.comments } : {}),
       releasedBy: a.releasedBy,
       keywords: Array.isArray(a.keywords) ? a.keywords.slice(0, 8) : undefined,
     }));

@@ -3,7 +3,7 @@ import { ChevronRightIcon } from 'lucide-react';
 import { LegalAct } from '../types/LegalAct';
 import { TopicIcon } from '../lib/topicIcon';
 import { isConsolidated } from '../../shared/status.js';
-import { CATEGORY_META, Highlight, dayHeading, daysFromToday, effectiveLabel, fmt, publishedLabel } from '../lib/text';
+import { CATEGORY_META, Highlight, dayHeading, daysFromToday, effectiveLabel, fmt, otherDates, publishedLabel } from '../lib/text';
 
 interface Props {
   acts: LegalAct[];
@@ -105,6 +105,7 @@ function ActRow({ act: a, search, groupBy, onOpen }: { act: LegalAct; search: st
               ? `${a.dead ? 'w życie weszło' : 'w życie od'} ${fmt(a.effectiveDate)}`
               : effectiveLabel(a.effectiveDate)
           ),
+          !a.dead && otherDates(a),
         ]} />
       </div>
       <ChevronRightIcon className="w-5 h-5 text-gray-300 dark:text-[#55635c] flex-shrink-0 mt-2" />

@@ -8,7 +8,7 @@
 // Działa w Kalendarzu Google, Apple i Outlooku.
 
 import {
-  CHEV, LANDING, SITE, actItem, actPath, actUrl, category, clip, dni, esc, fetchAct, fetchEffective, fetchRecent, fetchUpcoming, fmtDate, fmtNum,
+  CHEV, LANDING, SITE, actItem, actPath, actUrl, category, clip, dni, entryStages, esc, fetchAct, fetchEffective, fetchRecent, fetchUpcoming, fmtDate, fmtNum,
   issuingBody, matchesTopic, notFound, page, plural, send, serverError, shortTitle, signature, todayPl, topicsOf, vacatioDays,
 } from './_lib.js';
 
@@ -32,29 +32,36 @@ const nextDay = iso => new Date(Date.parse(`${iso.slice(0, 10)}T12:00:00Z`) + 86
 
 export function buildIcs(a, now = new Date()) {
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
-  const summary = `Wchodzi w życie: ${clip(shortTitle(a.title), 120)}`;
+  const name = clip(shortTitle(a.title), 120);
   const desc = `${a.title}\n\n${signature(a)}\nSzczegóły i tekst aktu: ${actUrl(a)}\n\nZmiennikPrawny – informacje nie są poradą prawną.`;
+  // Termin główny i osobno każdy etap, jeśli część przepisów wchodzi w życie kiedy indziej
+  const events = [
+    { uid: 'wejscie', date: a.entryIntoForce, summary: `Wchodzi w życie: ${name}`, desc },
+    ...entryStages(a).stages.map(s => ({ uid: `etap-${ymd(s.date)}`, date: s.date, summary: `Wchodzi w życie część przepisów: ${name}`, desc: `Przepisy: ${s.what}\n\n${desc}` })),
+  ];
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
     'PRODID:-//ZmiennikPrawny//Akty prawne//PL',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    'BEGIN:VEVENT',
-    `UID:DU-${a.year}-${a.pos}-wejscie@zmiennikprawny.pl`,
-    `DTSTAMP:${stamp}`,
-    `DTSTART;VALUE=DATE:${ymd(a.entryIntoForce)}`,
-    `DTEND;VALUE=DATE:${ymd(nextDay(a.entryIntoForce))}`,
-    `SUMMARY:${icsText(summary)}`,
-    `DESCRIPTION:${icsText(desc)}`,
-    `URL:${actUrl(a)}`,
-    'TRANSP:TRANSPARENT',
-    'BEGIN:VALARM',
-    'ACTION:DISPLAY',
-    `DESCRIPTION:${icsText(`Jutro wchodzi w życie ${signature(a)}`)}`,
-    'TRIGGER:-PT15H',
-    'END:VALARM',
-    'END:VEVENT',
+    ...events.flatMap(e => [
+      'BEGIN:VEVENT',
+      `UID:DU-${a.year}-${a.pos}-${e.uid}@zmiennikprawny.pl`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART;VALUE=DATE:${ymd(e.date)}`,
+      `DTEND;VALUE=DATE:${ymd(nextDay(e.date))}`,
+      `SUMMARY:${icsText(e.summary)}`,
+      `DESCRIPTION:${icsText(e.desc)}`,
+      `URL:${actUrl(a)}`,
+      'TRANSP:TRANSPARENT',
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      `DESCRIPTION:${icsText(`Jutro: ${e.summary.replace(/: .*/, '').replace(/^W/, 'w')}, ${signature(a)}`)}`,
+      'TRIGGER:-PT15H',
+      'END:VALARM',
+      'END:VEVENT',
+    ]),
     'END:VCALENDAR',
   ];
   return `${lines.map(fold).join('\r\n')}\r\n`;

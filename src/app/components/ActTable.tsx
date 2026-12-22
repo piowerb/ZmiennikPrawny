@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowDownIcon, ArrowUpIcon, FileTextIcon } from 'lucide-react';
 import { LegalAct } from '../types/LegalAct';
-import { CATEGORY_META, Highlight, daysFromToday, effectiveShort, fmt } from '../lib/text';
+import { CATEGORY_META, Highlight, daysFromToday, effectiveShort, fmt, otherDates } from '../lib/text';
 
 // Widok tabeli (tylko komputer): dużo aktów naraz, sortowanie po kolumnach.
 type Column = 'position' | 'category' | 'title' | 'published' | 'effective';
@@ -94,6 +94,7 @@ export function ActTable({ acts, search, order, heading, onOpen }: Props) {
                 <td className={`${td} tabular-nums text-gray-600 dark:text-[#b4beb8]`}>
                   {a.effectiveDate ? fmt(a.effectiveDate) : 'brak danych'}
                   {note && <span className={`block text-xs mt-0.5 ${a.dead ? '' : 'font-medium text-[#005130] dark:text-[#6fd3a2]'}`}>{note}</span>}
+                  {!a.dead && otherDates(a) && <span className="block text-xs mt-0.5">{otherDates(a)}</span>}
                 </td>
                 <td className={td}>
                   {a.pdfUrl && <a href={a.pdfUrl} target="_blank" rel="noopener noreferrer" aria-label={`PDF: ${a.journalNumber}`}
