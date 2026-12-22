@@ -5,7 +5,7 @@
 import {
   CHEV, SITE, LANDING, MONTHS, actPath, actUrl, appUrl, category, clip, daysBetween, effectiveText, esc, fetchAct,
   fetchCachedSummary, fmtDate, fmtNum, icon, isapUrl, issuingBody, notFound, page, pdfUrl, send, serverError, shortTitle,
-  genderEnding, isDead, isPending, signature, slugify, todayPl, topicsOf, STANDARD_GAP,
+  deadText, genderEnding, isConsolidated, isDead, isPending, signature, slugify, todayPl, topicsOf, STANDARD_GAP,
 } from './_lib.js';
 
 const ELI_ID = /^DU\/(\d{4})\/(\d{1,5})$/;
@@ -36,6 +36,20 @@ export default async function handler(req, res) {
 
   return send(res, 200, render(a, { today, ageDays, upcoming, aiPossible, summary, titles }), 'text/html',
     ageDays <= 30 || upcoming ? 3600 : 86400);
+}
+
+/**
+ * Nazwa aktu do tytułu strony. Przy tekstach jednolitych najważniejsza jest nazwa ustawy, a w pełnym tytule stoi
+ * na samym końcu: „Obwieszczenie Marszałka Sejmu… w sprawie ogłoszenia jednolitego tekstu ustawy - Kodeks cywilny”
+ * → „Kodeks cywilny (tekst jednolity)”.
+ */
+export function searchName(a) {
+  const m = String(a.title || '').match(/(?:jednolitego tekstu|tekstu jednolitego) (ustawy|rozporządzenia)\s+(.+)$/i);
+  if (!m) return clip(shortTitle(a.title), 78);
+  const rest = m[2].replace(/^z dnia \d{1,2} \S+ \d{4} r\.\s*/, '');
+  const named = rest.match(/^[-–]\s*(.+)$/);
+  const name = named ? named[1] : `${m[1].toLowerCase() === 'ustawy' ? 'Ustawa' : 'Rozporządzenie'} ${rest}`;
+  return `${clip(shortTitle(name), 62)} (tekst jednolity)`;
 }
 
 /** Akty powiązane, które pokazujemy na stronie (z odnośników ISAP). */
@@ -89,7 +103,9 @@ export function render(a, { today = todayPl(), ageDays = 9999, upcoming = false,
   const prints = (Array.isArray(a.prints) ? a.prints : []).filter(p => /^https:\/\/www\.sejm\.gov\.pl\//.test(p?.link || '')).slice(0, 2);
 
   // Opis do Google: najpierw to, czego ludzie szukają – kiedy wchodzi w życie i czego dotyczy
-  const effSentence = dead
+  const effSentence = dead && isConsolidated(a)
+    ? 'Ten tekst jednolity nie jest już aktualny.'
+    : dead
     ? `Akt już nie obowiązuje${a.status ? ` (${a.status})` : ''}.`
     : a.entryIntoForce
     ? (a.entryIntoForce >= today ? `Wchodzi w życie ${fmtDate(a.entryIntoForce)} r.` : `Obowiązuje od ${fmtDate(a.entryIntoForce)} r.`)
@@ -97,7 +113,7 @@ export function render(a, { today = todayPl(), ageDays = 9999, upcoming = false,
   const about = summary?.czego || [cat.label, body ? `– ${body}` : '', topics.length ? `. Tematy: ${topics.slice(0, 3).join(', ')}` : ''].join(' ');
   const description = clip(`${sig}. ${effSentence} ${about}`.replace(/\s+/g, ' ').replace(/\s\./g, '.').trim(), 158);
   // Sygnatura na początku: tak ludzie szukają aktów („dz.u. 2026 poz. 1678”), a Google ucina koniec długich tytułów
-  const title = `${sig} – ${clip(shortTitle(a.title), 78)}`;
+  const title = `${sig} – ${searchName(a)}`;
 
   const lead = `${cat.label} ${published ? `ogłoszon${genderEnding(cat.label)} w Dzienniku Ustaw ${fmtDate(published)} r.` : 'z Dziennika Ustaw'} jako ${sig}.${pending ? ' Jeszcze nie obowiązuje.' : a.status ? ` Status w ISAP: ${a.status}.` : ''}`;
   const when = whenAnswer(a, cat, published, today);
@@ -150,7 +166,7 @@ export function render(a, { today = todayPl(), ageDays = 9999, upcoming = false,
   ];
 
   const relNew = published && ageDays <= 60 ? (ageDays === 0 ? 'dziś' : ageDays === 1 ? 'wczoraj' : `${ageDays} dni temu`) : '';
-  const effRel = dead ? 'już nie obowiązuje' : a.entryIntoForce ? (a.entryIntoForce >= today ? eff.replace(/^wchodzi w życie /, '') : 'obowiązuje') : '';
+  const effRel = dead ? deadText(a) : a.entryIntoForce ? (a.entryIntoForce >= today ? eff.replace(/^wchodzi w życie /, '') : 'obowiązuje') : '';
   const sub = items => items.length ? `<ul class="list">${items.join('')}</ul>` : '';
   const refRow = (r, label) => {
     const [, y, p] = r.id.match(ELI_ID);
@@ -231,7 +247,8 @@ export function whenAnswer(a, cat, published, today = todayPl()) {
   const who = cat.id === 'inne' ? 'Akt' : cat.label;
   // Obwieszczenie (np. tekst jednolity) nie zmienia prawa, więc nie ma własnego „wejścia w życie”
   if (cat.id === 'obwieszczenie') {
-    const tj = /jednolitego tekstu|tekstu jednolitego/i.test(a.title || '');
+    const tj = isConsolidated(a);
+    if (tj && isDead(a)) return 'Ten tekst jednolity nie jest już aktualny. Nie oznacza to, że sama ustawa przestała obowiązywać – aktualny tekst znajdziesz w ISAP.';
     return `${tj ? 'To obwieszczenie ogłasza tekst jednolity, czyli aktualną wersję aktu ze wszystkimi dotychczasowymi zmianami.' : 'Obwieszczenie samo nie wprowadza nowych przepisów – ogłasza np. tekst jednolity albo informację.'} Nie ma więc własnej daty wejścia w życie${e ? ` (ISAP podaje dla niego datę ${fmtDate(e)} r.)` : ''}.`;
   }
   if (isDead(a)) return `${who} już nie obowiązuje${a.status ? ` (status w ISAP: ${a.status})` : ''}.${e ? ` ${weszlo(cat)} w życie ${fmtDate(e)} r.` : ''}`;

@@ -99,8 +99,8 @@ export function category(type = '', title = '') {
 // Organ wydający: najpierw z tytułu aktu, releasedBy z API tylko zapasowo (src/shared/organ.js)
 import { bodyFromTitle, issuingBody, prettifyBody } from '../src/shared/organ.js';
 export { bodyFromTitle, issuingBody, prettifyBody };
-import { isDead, isPending, statusText } from '../src/shared/status.js';
-export { isDead, isPending, statusText };
+import { deadText, isConsolidated, isDead, isPending, statusText } from '../src/shared/status.js';
+export { deadText, isConsolidated, isDead, isPending, statusText };
 
 const SWAP = {
   'energetyczna gospodarka': 'gospodarka energetyczna', 'finansowa gospodarka': 'gospodarka finansowa',
@@ -180,6 +180,8 @@ export function effectiveText(iso, today = todayPl()) {
 }
 
 export const MONTHS = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
+/** „w grudniu”, „w listopadzie” */
+export const MONTHS_LOC = ['styczniu', 'lutym', 'marcu', 'kwietniu', 'maju', 'czerwcu', 'lipcu', 'sierpniu', 'wrześniu', 'październiku', 'listopadzie', 'grudniu'];
 export const MONTHS_GEN = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
 
 export function plural(n, one, few, many) {
@@ -453,7 +455,7 @@ export function actItem(a, today = todayPl()) {
   const cat = category(a.type, a.title);
   const pub = a.promulgation;
   const isNew = pub && daysBetween(pub, today) <= 7;
-  const eff = isDead(a) ? 'już nie obowiązuje' : a.entryIntoForce ? effectiveText(a.entryIntoForce, today) : null;
+  const eff = isDead(a) ? deadText(a) : a.entryIntoForce ? effectiveText(a.entryIntoForce, today) : null;
   const topic = topicsOf(a)[0];
   return `<li><a href="${actPath(a)}"><span class="c"><span class="pills"><span class="pill ${cat.cls}">${esc(cat.label)}</span>${isNew ? '<span class="pill n">Nowy</span>' : ''}${topic ? `<span class="pill plain">${esc(topic)}</span>` : ''}</span><span class="t">${esc(a.title)}</span><span class="m"><b>${esc(signature(a))}</b>${eff ? `<i></i>${esc(eff)}` : ''}</span></span>${CHEV}</a></li>`;
 }

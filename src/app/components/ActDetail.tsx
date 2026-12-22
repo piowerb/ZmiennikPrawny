@@ -4,7 +4,7 @@ import { canShare, shareOrCopy } from '../lib/share';
 import { LegalAct } from '../types/LegalAct';
 import { TopicIcon } from '../lib/topicIcon';
 import { AiSummary } from './AiSummary';
-import { CATEGORY_META, Highlight, daysFromToday, effectiveShort, fmt, publishedLabel } from '../lib/text';
+import { CATEGORY_META, Highlight, daysFromToday, effectiveShort, fmt, publishedFull } from '../lib/text';
 
 interface Props {
   act: LegalAct;
@@ -62,7 +62,7 @@ export function ActDetail({ act: a, search, onTag, onBody }: Props) {
 
       <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Info label="Sygnatura" value={a.journalNumber} />
-        <Info label="Publikacja" value={a.publicationKnown ? `${fmt(a.publicationDate)} (${publishedLabel(a.publicationDate)})` : 'brak danych w ISAP'} />
+        <Info label="Publikacja" value={a.publicationKnown ? publishedFull(a.publicationDate) : 'brak danych w ISAP'} />
         <Info
           label="Wejście w życie"
           value={a.effectiveDate ? `${fmt(a.effectiveDate)} (${a.dead ? 'już nie obowiązuje' : effectiveShort(a.effectiveDate)})` : 'brak danych w ISAP'}

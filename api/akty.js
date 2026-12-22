@@ -4,7 +4,7 @@
 //   /akty/temat/podatki – nowe akty na dany temat (ostatnie 90 dni)
 
 import {
-  LANDING, MONTHS, MONTHS_GEN, SITE, actItem, esc, fetchRecent, fetchYear, fmtDate, hasTopicSlug, notFound, page,
+  LANDING, MONTHS, MONTHS_LOC, SITE, actItem, esc, fetchRecent, fetchYear, fmtDate, hasTopicSlug, notFound, page,
   plural, send, serverError, slugify, sortActs, todayPl, topicsOf,
 } from './_lib.js';
 
@@ -115,7 +115,7 @@ async function monthPage(res, year, month) {
 <p class="lead">${partial
     ? `Lista nie jest pełna: przy ${noDate} z ${cur.length} aktów z rocznika ${year} API Sejmu nie podaje daty ogłoszenia, więc nie wiadomo, w którym miesiącu je ogłoszono. Na liście ${plural(acts.length, 'jest', 'są', 'jest')} ${acts.length} ${plural(acts.length, 'akt', 'akty', 'aktów')} z tego miesiąca. Pozostałe znajdziesz po tytule albo numerze w <a href="${SITE}/">wyszukiwarce aplikacji</a>.`
     : acts.length
-    ? `W ${MONTHS_GEN[month - 1].replace(/a$/, 'u').replace(/^lutego$/, 'lutym')} ${year} r. ogłoszono ${acts.length} ${plural(acts.length, 'akt', 'akty', 'aktów')}: ${kinds}.`
+    ? `W ${MONTHS_LOC[month - 1]} ${year} r. ogłoszono ${acts.length} ${plural(acts.length, 'akt', 'akty', 'aktów')}: ${kinds}.`
     : 'W tym miesiącu nie ogłoszono jeszcze żadnego aktu.'} Kliknij akt, żeby zobaczyć daty, tematy i tekst.</p>
 ${groupByDay(acts, today)}
 <h2>Inne miesiące</h2>

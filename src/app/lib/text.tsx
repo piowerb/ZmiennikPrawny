@@ -19,6 +19,10 @@ export const publishedLabel = (iso: string) => {
   return `${dni(d)} temu`;
 };
 
+/** Data ogłoszenia; „X dni temu” tylko przy świeżych aktach („22863 dni temu” nic nie mówi). */
+export const publishedFull = (iso: string) =>
+  -daysFromToday(iso) > 60 ? fmt(iso) : `${fmt(iso)} (${publishedLabel(iso)})`;
+
 export const effectiveLabel = (iso: string) => {
   const d = daysFromToday(iso);
   if (d === 0) return 'wchodzi w życie dziś';
