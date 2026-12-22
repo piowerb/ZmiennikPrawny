@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BellIcon, BellRingIcon, CalendarPlusIcon, CheckIcon, CopyIcon, ExternalLinkIcon, FileTextIcon, LinkIcon, Share2Icon } from 'lucide-react';
+import { BellIcon, BellRingIcon, CalendarPlusIcon, CheckIcon, ChevronRightIcon, CopyIcon, ExternalLinkIcon, FileTextIcon, LinkIcon, Share2Icon } from 'lucide-react';
 import { canShare, shareOrCopy } from '../lib/share';
 import { LegalAct } from '../types/LegalAct';
 import { TopicIcon } from '../lib/topicIcon';
@@ -82,6 +82,18 @@ export function ActDetail({ act: a, search, topics, pushOn, onToggleTopic, onTag
           </dd>
         </div>
       </dl>
+
+      {a.newer && (
+        <a href={`#/DU/${a.newer.year}/${a.newer.pos}`} className="flex items-center gap-3 p-3 sm:p-4 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 hover:border-amber-400 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200 dark:hover:border-amber-700 transition-colors">
+          <span className="flex-1 text-sm">
+            <span className="block font-semibold">
+              {a.newer.kind === 'consolidated' ? 'Najnowszy tekst jednolity' : 'Ustawa, której dotyczył ten tekst'}: Dz.U. {a.newer.year} poz.&nbsp;{a.newer.pos}
+            </span>
+            {a.newer.kind === 'consolidated' ? 'Tu widzisz pierwotną wersję, bez późniejszych zmian.' : 'Ten tekst jednolity jest już nieaktualny. Nowszy znajdziesz przy ustawie.'}
+          </span>
+          <ChevronRightIcon className="w-5 h-5 shrink-0" aria-hidden />
+        </a>
+      )}
 
       <AiSummary key={a.id} act={a} />
 

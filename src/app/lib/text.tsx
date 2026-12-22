@@ -126,9 +126,12 @@ export const matches = (a: LegalAct, query: string) => {
 // Znaki specjalne (np. "(", "+", "?") trzeba zabezpieczyć, inaczej RegExp rzuca błąd
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/** Twarda spacja w dacie, żeby samo „r.” nie zaczynało wiersza. */
+const keepYear = (t: string) => t.replace(/(\d{4}) (?=r\.)/g, '$1\u00a0');
+
 export function Highlight({ text, query }: { text: string; query: string }) {
   const terms = searchTerms(query).map(fold).filter(Boolean);
-  if (!terms.length || fold(text).length !== text.length) return <>{text}</>;
+  if (!terms.length || fold(text).length !== text.length) return <>{keepYear(text)}</>;
   // Szukamy w wersji bez polskich znaków, a tniemy oryginał – długości są te same
   const re = new RegExp(terms.map(escapeRegExp).join('|'), 'g');
   const parts: { t: string; hit: boolean }[] = [];
@@ -149,7 +152,7 @@ export function Highlight({ text, query }: { text: string; query: string }) {
             {p.t}
           </mark>
         ) : (
-          <span key={i}>{p.t}</span>
+          <span key={i}>{keepYear(p.t)}</span>
         ),
       )}
     </>

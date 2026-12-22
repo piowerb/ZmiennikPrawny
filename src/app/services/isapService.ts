@@ -2,7 +2,7 @@ import { LegalAct, LegalActCategory } from '../types/LegalAct';
 import { naturalKeyword } from '../lib/keywords';
 import { searchTerms } from '../lib/text';
 import { issuingBody as organOf } from '../../shared/organ.js';
-import { isDead, statusText } from '../../shared/status.js';
+import { isDead, newerText, statusText } from '../../shared/status.js';
 
 const API = 'https://api.sejm.gov.pl/eli/acts';
 const DAYS_BACK = 30;
@@ -30,6 +30,7 @@ interface ApiAct {
   inForce?: string;
   releasedBy?: string[];
   keywords?: string[];
+  references?: Record<string, { id: string }[]>;
 }
 
 // Kategoria z pola `type` (np. "Rozporządzenie", "Obwieszczenie"), a nie z tytułu
@@ -72,6 +73,7 @@ const convert = (a: ApiAct): LegalAct => {
     isNew: days <= 7,
     status: (isDead(a) ? statusText(a, todayPl()) : a.status) || undefined,
     dead: isDead(a),
+    newer: (newerText(a) as LegalAct['newer'] | null) ?? undefined,
   };
 };
 
@@ -94,7 +96,7 @@ export async function fetchRecentLegalActs(): Promise<LegalAct[]> {
 
 /**
  * Akty, które dopiero wejdą w życie – także opublikowane dawno (długie vacatio legis).
- * Listę składa Worker, bo API Sejmu nie filtruje po dacie wejścia w życie.
+ * Listę składa Worker, bo API Sejmu nie wyszukuje po zakresie dat wejścia w życie.
  */
 export async function fetchUpcomingActs(): Promise<LegalAct[]> {
   const ctrl = new AbortController();

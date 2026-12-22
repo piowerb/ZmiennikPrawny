@@ -5,11 +5,12 @@
 import {
   CHEV, SITE, LANDING, MONTHS, actPath, actUrl, appUrl, category, clip, daysBetween, effectiveText, esc, fetchAct,
   fetchCachedSummary, fmtDate, fmtNum, icon, isapUrl, issuingBody, notFound, page, pdfUrl, send, serverError, shortTitle,
-  deadText, genderEnding, isConsolidated, isDead, isPending, signature, slugify, todayPl, topicsOf, STANDARD_GAP,
+  deadText, genderEnding, isConsolidated, isDead, isPending, newerText, signature, slugify, todayPl, topicsOf, STANDARD_GAP,
 } from './_lib.js';
 
 const ELI_ID = /^DU\/(\d{4})\/(\d{1,5})$/;
-const MAX_AGE_AI_DAYS = 90; // jak w Workerze: wyjaśnienia tylko dla świeżych albo nadchodzących aktów
+const MAX_AGE_AI_DAYS = 90; // jak w Workerze: nowe wyjaśnienia tylko dla świeżych albo nadchodzących aktów
+const KEPT_AI_DAYS = 270;   // gotowe zostają w pamięci Workera 180 dni od powstania, więc pytamy o nie dłużej
 
 export default async function handler(req, res) {
   const year = Number(req.query.year);
@@ -32,7 +33,7 @@ export default async function handler(req, res) {
   const ageDays = published ? daysBetween(published, today) : 9999;
   const upcoming = !!a.entryIntoForce && a.entryIntoForce >= today;
   const aiPossible = ageDays <= MAX_AGE_AI_DAYS || upcoming;
-  const [summary, titles] = await Promise.all([aiPossible ? fetchCachedSummary(eli) : null, fetchTitles(relatedIds(a))]);
+  const [summary, titles] = await Promise.all([aiPossible || ageDays <= KEPT_AI_DAYS ? fetchCachedSummary(eli) : null, fetchTitles(relatedIds(a))]);
 
   return send(res, 200, render(a, { today, ageDays, upcoming, aiPossible, summary, titles }), 'text/html',
     ageDays <= 30 || upcoming ? 3600 : 86400);
@@ -115,6 +116,10 @@ export function render(a, { today = todayPl(), ageDays = 9999, upcoming = false,
   // Sygnatura na początku: tak ludzie szukają aktów („dz.u. 2026 poz. 1678”), a Google ucina koniec długich tytułów
   const title = `${sig} – ${searchName(a)}`;
 
+  const newer = newerText(a);
+  const newerBox = newer ? `
+<p class="lead" style="border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:12px 14px"><a href="/akt/${newer.year}/${newer.pos}" style="font-weight:600">${newer.kind === 'consolidated' ? 'Najnowszy tekst jednolity' : 'Ustawa, której dotyczył ten tekst'}: Dz.U. ${newer.year} poz.&nbsp;${newer.pos}</a><br>${newer.kind === 'consolidated' ? 'Tu widzisz pierwotną wersję, bez późniejszych zmian.' : 'Ten tekst jednolity jest już nieaktualny. Nowszy znajdziesz przy ustawie.'}</p>` : '';
+
   const lead = `${cat.label} ${published ? `ogłoszon${genderEnding(cat.label)} w Dzienniku Ustaw ${fmtDate(published)} r.` : 'z Dziennika Ustaw'} jako ${sig}.${pending ? ' Jeszcze nie obowiązuje.' : a.status ? ` Status w ISAP: ${a.status}.` : ''}`;
   const when = whenAnswer(a, cat, published, today);
 
@@ -176,7 +181,7 @@ export function render(a, { today = todayPl(), ageDays = 9999, upcoming = false,
 
   const html = `
 <div class="pills"><span class="pill ${cat.cls}">${esc(cat.label)}</span>${isNew ? '<span class="pill n">Nowy</span>' : ''}${upcoming ? '<span class="pill n">Wkrótce w życie</span>' : ''}</div>
-<h1>${esc(a.title)}</h1>
+<h1>${esc(a.title).replace(/(\d{4}) (?=r\.)/g, '$1&nbsp;')}</h1>
 
 <dl class="facts">
 ${fact('Sygnatura', esc(sig))}
@@ -184,7 +189,7 @@ ${fact('Publikacja', published ? fmtNum(published) : 'brak danych', relNew)}
 ${fact('Wejście w życie', a.entryIntoForce ? fmtNum(a.entryIntoForce) : 'brak danych w ISAP', esc(effRel))}
 ${fact('Organ wydający', body ? esc(body) : 'brak danych')}
 </dl>
-
+${newerBox}
 <section><h2>Kiedy wchodzi w życie?</h2><p class="lead">${esc(when)}</p>${a.entryIntoForce && !dead && cat.id !== 'obwieszczenie' ? '<p class="note-s" style="margin-top:6px">Część przepisów może wchodzić w życie w innych terminach – szczegóły są w przepisach końcowych aktu.</p>' : ''}${published && published >= '2000' && a.entryIntoForce && (cat.id === 'ustawa' || cat.id === 'rozporzadzenie') ? `<p class="note-s" style="margin-top:6px">Jak często akty wchodzą w życie szybciej niż po 14 dniach: <a href="/vacatio-legis/${published.slice(0, 4)}/${published.slice(5, 7)}">monitor vacatio legis</a>.</p>` : ''}</section>
 
 <div><h2>Rodzaj i status</h2><p class="lead">${esc(lead)}</p></div>

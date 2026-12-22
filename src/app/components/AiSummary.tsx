@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CheckIcon, ChevronDownIcon, ExternalLinkIcon, SparklesIcon } from 'lucide-react';
 import { LegalAct } from '../types/LegalAct';
+import { daysFromToday } from '../lib/text';
 
 /** Adres Cloudflare Workera z podsumowaniami AI (worker/zp-ai-worker.js). */
 const AI_URL = 'https://ai.zmiennikprawny.pl';
@@ -15,6 +16,7 @@ interface Summary {
 }
 
 type State =
+  | { kind: 'old' }
   | { kind: 'idle' }
   | { kind: 'loading' }
   | { kind: 'done'; data: Summary }
@@ -96,9 +98,28 @@ const reportHref = (act: LegalAct) => {
   return `mai${'lto'}:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 };
 
+// Te same zasady co w Workerze (MAX_DAYS, PINNED)
+const MAX_DAYS = 90;
+const KEPT_DAYS = 270;
+const EXAMPLE = 'DU/2026/1530';
+const age = (a: LegalAct) => -daysFromToday(a.publicationDate);
+const canExplain = (a: LegalAct) =>
+  a.id === EXAMPLE || age(a) <= MAX_DAYS || (!!a.effectiveDate && daysFromToday(a.effectiveDate) >= 0);
+
 export function AiSummary({ act }: { act: LegalAct }) {
-  const [state, setState] = useState<State>({ kind: 'idle' });
+  const [state, setState] = useState<State>({ kind: canExplain(act) ? 'idle' : 'old' });
   const eli = `DU/${act.year}/${act.position}`;
+
+  // Wyjaśnienie zrobione, gdy akt był świeży, zostaje w pamięci Workera jeszcze przez kilka miesięcy
+  useEffect(() => {
+    if (canExplain(act) || age(act) > KEPT_DAYS) return;
+    let active = true;
+    fetch(`${AI_URL}/summary?eli=${encodeURIComponent(eli)}&cached=1`)
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => { if (active && data?.czego) setState({ kind: 'done', data }); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [eli]);
 
   const load = async () => {
     setState({ kind: 'loading' });
@@ -141,6 +162,12 @@ export function AiSummary({ act }: { act: LegalAct }) {
             <SparklesIcon className="w-5 h-5" aria-hidden /> Wyjaśnij prostym językiem
           </button>
         </div>
+      )}
+
+      {state.kind === 'old' && (
+        <p className="text-sm text-gray-700 dark:text-[#c9d1cc]">
+          Wyjaśnienia robimy dla aktów z ostatnich 90 dni i tych, które dopiero wejdą w życie. Starsze akty były często zmieniane, więc streszczenie pierwotnego tekstu mogłoby wprowadzać w błąd.
+        </p>
       )}
 
       {state.kind === 'loading' && <AiLoading />}

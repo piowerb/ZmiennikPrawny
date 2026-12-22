@@ -104,8 +104,8 @@ export function category(type = '', title = '') {
 
 // Organ wydający: najpierw z tytułu aktu, releasedBy z API tylko zapasowo (src/shared/organ.js)
 import { issuingBody } from '../src/shared/organ.js';
-import { deadText, isConsolidated, isDead, isPending } from '../src/shared/status.js';
-export { deadText, isConsolidated, isDead, isPending, issuingBody };
+import { deadText, isConsolidated, isDead, isPending, newerText } from '../src/shared/status.js';
+export { deadText, isConsolidated, isDead, isPending, issuingBody, newerText };
 
 const SWAP = {
   'energetyczna gospodarka': 'gospodarka energetyczna', 'finansowa gospodarka': 'gospodarka finansowa',

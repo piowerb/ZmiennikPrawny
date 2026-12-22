@@ -279,7 +279,7 @@ Aplikacja ──► ai.zmiennikprawny.pl/summary?eli=DU/2026/1530
 - **Każda zmiana i odpowiedź ma przepis** – np. „(art. 2)” albo „(§ 3)”, żeby łatwo sprawdzić ją w źródle.
 - **Bez zgadywania** – model ma nie dopowiadać, czego dotyczy przepis, i oddawać warunki słowami aktu. Przy nowelizacjach Kodeksu spółek handlowych i Kodeksu cywilnego dostaje dodatkowo spis, które artykuły dotyczą czego (np. art. 300⁹⁵ to prosta spółka akcyjna), bo sama nowelizacja tego nie mówi.
 - **Zastrzeżenie przy każdym podsumowaniu** – to pomoc, a nie porada prawna.
-- **Limity** – tylko akty z ostatnich 90 dni albo te, które dopiero wejdą w życie (wyjątek: przykładowy akt ze strony zmiennikprawny.pl), maks. 150 nowych podsumowań dziennie i maks. 20 na osobę (gotowe się nie liczą, a adres IP nie jest zapisywany); działa na darmowym planie Cloudflare, bez ryzyka kosztów.
+- **Limity** – tylko akty z ostatnich 90 dni albo te, które dopiero wejdą w życie (wyjątek: przykładowy akt ze strony zmiennikprawny.pl); przy starszych ustawach aplikacja kieruje do najnowszego tekstu jednolitego, bo streszczenie pierwotnej wersji mogłoby wprowadzać w błąd; maks. 150 nowych podsumowań dziennie i maks. 20 na osobę (gotowe się nie liczą, a adres IP nie jest zapisywany); działa na darmowym planie Cloudflare, bez ryzyka kosztów.
 
 ## Projekty ustaw
 

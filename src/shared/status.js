@@ -24,3 +24,18 @@ export function statusText(a, today) {
   if (isDead(a) && isConsolidated(a)) return deadText(a);
   return a?.status || '';
 }
+
+const DU = /^DU\/(\d{4})\/(\d{1,5})$/;
+const refs = (a, name) => (a?.references?.[name] || []).map(r => DU.exec(r?.id || '')).filter(Boolean)
+  .map(m => ({ year: Number(m[1]), pos: Number(m[2]) }));
+
+/**
+ * Gdzie szukać obowiązującej treści, gdy ktoś trafił na stary tekst:
+ * przy ustawie – najnowszy tekst jednolity, przy nieaktualnym tekście jednolitym – ustawa, której dotyczył.
+ */
+export function newerText(a) {
+  const latest = refs(a, 'Inf. o tekście jednolitym').sort((x, y) => y.year - x.year || y.pos - x.pos)[0];
+  if (latest && !isDead(a)) return { ...latest, kind: 'consolidated' };
+  const base = isDead(a) && isConsolidated(a) && refs(a, 'Tekst jednolity dla aktu')[0];
+  return base ? { ...base, kind: 'base' } : null;
+}
