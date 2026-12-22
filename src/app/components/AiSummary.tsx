@@ -32,7 +32,7 @@ const ERRORS: Record<string, string> = {
   bad_output: 'Nie udało się przygotować podsumowania tego aktu. Spróbuj ponownie później.',
 };
 
-// Co dzieje się po kolei przy pierwszym wyjaśnieniu (orientacyjne czasy z pomiarów: zwykle 5–20 s).
+// Co dzieje się po kolei przy pierwszym wyjaśnieniu (orientacyjne czasy z pomiarów: zwykle 10–30 s, długie ustawy do minuty).
 const STEPS = [
   { from: 0, label: 'Pobieram oficjalny tekst aktu' },
   { from: 2, label: 'Czytam przepisy' },
@@ -82,8 +82,8 @@ function AiLoading() {
         <div className="zp-shimmer h-3 rounded w-10/12" />
       </div>
       <p className="text-sm text-gray-600 dark:text-[#b4beb8]">
-        {sec < 20
-          ? 'Zwykle zajmuje to 5–20 sekund.'
+        {sec < 30
+          ? 'Zwykle zajmuje to 10–30 sekund, przy długiej ustawie do minuty.'
           : 'Jeszcze chwilka – kończę pisać wyjaśnienie.'}
       </p>
     </div>
