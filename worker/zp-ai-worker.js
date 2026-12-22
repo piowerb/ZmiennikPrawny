@@ -316,6 +316,9 @@ const PROJ_WINDOW_DAYS = 120;        // projekty z ruchem w ostatnich 120 dniach
 const PROJ_DETAILS_PER_RUN = 40;     // 1 + 2 + 40 = 43 < 50
 const PROJ_REFRESH_MS = 60 * 60 * 1000;
 const PROJ_REFILL_MS = 60 * 1000;    // dociąganie brakujących szczegółów co minutę
+// Podpis Prezydenta, weto, skierowanie do TK czy stanowisko Senatu nie zmieniają pola changeDate w API Sejmu,
+// więc uchwalone ustawy sprawdzamy ponownie co jakiś czas, nawet gdy changeDate jest takie samo.
+const PROJ_RECHECK_MS = { president: 55 * 60 * 1000, signed: 6 * 3600 * 1000, senate: 6 * 3600 * 1000, tribunal: 12 * 3600 * 1000, veto: 24 * 3600 * 1000 };
 let projRebuilding = false;          // blokada w obrębie jednej instancji
 
 export async function handleProjects(env, ctx, cors, json) {
@@ -394,7 +397,8 @@ async function rebuildProjects(env, prev) {
 
     const prevItems = (prev && prev.items) || {};
     const stale = cands.filter(c => !prevItems[c.key] || prevItems[c.key].changeDate !== c.changeDate);
-    const toFetch = stale.slice(0, PROJ_DETAILS_PER_RUN);
+    const recheck = dueForRecheck(cands, prevItems, Date.now());
+    const toFetch = [...stale, ...recheck].slice(0, PROJ_DETAILS_PER_RUN);
 
     const fetched = await Promise.all(toFetch.map(c =>
       fetch(`${SEJM_API}/term${c.term}/processes/${c.number}`)
@@ -407,10 +411,11 @@ async function rebuildProjects(env, prev) {
     for (const f of fetched) {
       if (!f) continue;
       const p = slimProject(f.d, f.c.term);
-      if (p) items[f.c.key] = p; else delete items[f.c.key]; // np. już opublikowany
+      if (p) items[f.c.key] = { ...p, checked: Date.now() }; else delete items[f.c.key]; // np. już opublikowany
     }
 
-    const missing = stale.length - fetched.filter(Boolean).length;
+    const staleKeys = new Set(stale.map(c => c.key));
+    const missing = stale.length - fetched.filter(f => f && staleKeys.has(f.c.key)).length;
     const blob = {
       v: 2,
       updated: new Date().toISOString(),
@@ -424,6 +429,18 @@ async function rebuildProjects(env, prev) {
   } finally {
     projRebuilding = false;
   }
+}
+
+/** Uchwalone ustawy bez zmiany changeDate, których etap trzeba sprawdzić ponownie – najpierw te u Prezydenta. */
+export function dueForRecheck(cands, prevItems, now) {
+  return cands
+    .filter(c => {
+      const p = prevItems[c.key];
+      const every = p && PROJ_RECHECK_MS[p.phase];
+      return every && p.changeDate === c.changeDate && now - (p.checked || 0) >= every;
+    })
+    .sort((a, b) => (PROJ_RECHECK_MS[prevItems[a.key].phase] - PROJ_RECHECK_MS[prevItems[b.key].phase])
+      || ((prevItems[a.key].checked || 0) - (prevItems[b.key].checked || 0)));
 }
 
 /**
@@ -492,7 +509,7 @@ export function slimProject(d, term = PROJ_TERM_FALLBACK) {
 const PHASE_ORDER = { signed: 0, president: 1, senate: 2, sejm: 3, veto: 4, tribunal: 5 };
 
 function publicView(blob) {
-  const projects = Object.values(blob.items || {}).sort((a, b) =>
+  const projects = Object.values(blob.items || {}).map(({ checked, ...p }) => p).sort((a, b) =>
     (PHASE_ORDER[a.phase] - PHASE_ORDER[b.phase]) ||
     String(b.lastDate || '').localeCompare(String(a.lastDate || '')) ||
     ((b.term || 0) - (a.term || 0)) ||
