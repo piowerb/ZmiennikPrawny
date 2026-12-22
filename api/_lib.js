@@ -368,8 +368,6 @@ export function page({ title, description, path, body, jsonLd = [], robots = 'in
 <link rel="alternate" type="application/rss+xml" title="ZmiennikPrawny – nowe akty z Dziennika Ustaw" href="${SITE}/rss">
 <meta name="theme-color" content="#005130">
 <style>${CSS}${css}</style>
-<link rel="stylesheet" href="/wyglad.css">
-<script src="/wyglad.js"></script>
 ${ld}
 </head>
 <body>

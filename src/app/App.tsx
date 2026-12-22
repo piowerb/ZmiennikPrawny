@@ -94,15 +94,11 @@ export default function App() {
   const [dark, setDark] = useState<boolean>(() =>
     load('zp:theme', typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') === 'dark',
   );
-  // Wygląd nowoczesny/klasyczny (wybór zapisuje też /wyglad.js z adresu ?motyw=). Klasyczny tylko na komputerze:
-  // na węższym ekranie zawsze nowoczesny i bez przełącznika.
-  const [classic, setClassic] = useState<boolean>(() => load('zp:wyglad', 'nowoczesny') === 'klasyczny');
+  // Szeroki ekran (komputer): tylko tam jest widok tabeli
   const [wide, setWide] = useState<boolean>(() => typeof matchMedia === 'undefined' || matchMedia('(min-width: 900px)').matches);
   // Lista albo tabela (tabela tylko na szerokim ekranie) – wybór zostaje w przeglądarce
   const [tableView, setTableView] = useState<boolean>(() => load('zp:widok', 'lista') === 'tabela');
   const chooseView = (t: boolean) => { save('zp:widok', t ? 'tabela' : 'lista'); setTableView(t); };
-  // Na razie ukryte: tylko przeglądarka otwarta z ?motyw-test=1 (flagę zapisuje /wyglad.js)
-  const lookTest = load('zp:wyglad-test', false) === true;
   const [push, setPush] = useState<PushState | 'loading'>('loading');
   const [pushBusy, setPushBusy] = useState(false);
   const [pushError, setPushError] = useState(false);
@@ -122,15 +118,6 @@ export default function App() {
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
   }, []);
-  useEffect(() => {
-    document.documentElement.classList.toggle('klasyczny', lookTest && classic && wide);
-  }, [lookTest, classic, wide]);
-  const setLook = (c: boolean) => {
-    save('zp:wyglad', c ? 'klasyczny' : 'nowoczesny');
-    setClassic(c);
-    // Przełącznik jest w stopce, a nowy wygląd najlepiej widać od góry
-    requestAnimationFrame(() => { mainRef.current?.scrollTo({ top: 0, behavior: 'instant' }); window.scrollTo({ top: 0, behavior: 'instant' }); });
-  };
 
   // Motyw jasny/ciemny
   useEffect(() => {
@@ -406,7 +393,7 @@ export default function App() {
               </button>
             )}
             {/* Nazwa zawsze obok logo – w szczegółach aktu na telefonie mniejsza, żeby zmieściła się obok „Wstecz” */}
-            <a href="https://zmiennikprawny.pl" className={`zp-brand flex items-center min-w-0 rounded-xl ${isDetail ? 'gap-2 sm:gap-3' : 'gap-1.5 min-[360px]:gap-2 min-[390px]:gap-3'}`} aria-label="ZmiennikPrawny – strona projektu" title="Strona projektu zmiennikprawny.pl">
+            <a href="https://zmiennikprawny.pl" className={`flex items-center min-w-0 rounded-xl ${isDetail ? 'gap-2 sm:gap-3' : 'gap-1.5 min-[360px]:gap-2 min-[390px]:gap-3'}`} aria-label="ZmiennikPrawny – strona projektu" title="Strona projektu zmiennikprawny.pl">
               <img src={logo} alt="" className={`rounded-xl shadow-sm flex-shrink-0 ${isDetail ? 'w-8 h-8 sm:w-10 sm:h-10' : 'w-8 h-8 min-[360px]:w-9 min-[360px]:h-9 min-[390px]:w-10 min-[390px]:h-10'}`} />
               <span className={`font-bold tracking-tight truncate ${isDetail ? 'text-base sm:text-xl' : 'text-[15px] min-[340px]:text-base min-[360px]:text-lg min-[390px]:text-xl'}`}>ZmiennikPrawny</span>
             </a>
@@ -448,7 +435,7 @@ export default function App() {
                     className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-200 bg-white placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#005130] dark:bg-[#121916] dark:border-[#26302b] dark:focus:ring-[#6fd3a2]"
                   />
                 </div>
-                <div role="tablist" className="zp-tabs grid grid-cols-2 min-[360px]:flex gap-1 p-1 rounded-xl bg-gray-100 dark:bg-[#151d19]">
+                <div role="tablist" className="grid grid-cols-2 min-[360px]:flex gap-1 p-1 rounded-xl bg-gray-100 dark:bg-[#151d19]">
                   {tabs.map(t => (
                     <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
                       className={`relative flex-auto min-h-[40px] px-2 rounded-lg text-[13px] sm:text-sm font-medium whitespace-nowrap transition-colors ${tab === t.id ? 'bg-white shadow-sm text-[#005130] dark:bg-[#0e1311] dark:text-[#6fd3a2]' : 'text-gray-600 dark:text-[#9aa59f]'}`}>
@@ -459,7 +446,7 @@ export default function App() {
                 </div>
                 {/* Na telefonie filtry w dwóch kolumnach (bez pustych miejsc), od sm w jednym rzędzie.
                     Przy nieparzystej liczbie etapów „Wszystkie” zajmuje cały pierwszy rząd. */}
-                <div className="zp-filters grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                   {tab === 'projects'
                     ? phaseFilters.map((f, i) => {
                       const ic = f.id === 'all' ? ALL_ICON : PHASE_ICON[f.id];
@@ -629,13 +616,6 @@ export default function App() {
                 <GithubIcon className="w-3.5 h-3.5" aria-hidden />Kod na GitHubie
               </a>
             </div>
-            {lookTest && wide && <div className="wyglad-row">
-              <span id="wyglad-l">Wygląd:</span>
-              <div className="wyglad-sw" role="group" aria-labelledby="wyglad-l">
-                <button type="button" aria-pressed={!classic} onClick={() => setLook(false)}>Nowoczesny</button>
-                <button type="button" aria-pressed={classic} onClick={() => setLook(true)}>Klasyczny</button>
-              </div>
-            </div>}
           </footer>
         </div>
       </main>

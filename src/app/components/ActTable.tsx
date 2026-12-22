@@ -58,7 +58,7 @@ export function ActTable({ acts, search, order, heading, onOpen }: Props) {
   return (
     <section aria-label={heading ?? 'Tabela aktów'} className="px-4 pb-2">
       {heading && <h2 className="pt-6 pb-2 text-sm font-semibold text-gray-700 dark:text-[#c9d1cc]">{heading} <span className="font-normal text-gray-500 dark:text-[#9aa59f]">· {acts.length}</span></h2>}
-      <table className="zp-table w-full table-fixed border-separate border-spacing-0 text-left text-sm">
+      <table className="w-full table-fixed border-separate border-spacing-0 text-left text-sm">
         <thead>
           <tr>
             {COLUMNS.map(c => {

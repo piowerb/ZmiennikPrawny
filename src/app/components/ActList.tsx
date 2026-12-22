@@ -67,7 +67,7 @@ function ActRow({ act: a, search, groupBy, onOpen }: { act: LegalAct; search: st
   return (
     <button
       onClick={() => onOpen(a)}
-      className="zp-act w-full px-4 py-4 text-left flex items-start gap-3 hover:bg-gray-50 dark:hover:bg-[#151d19] transition-colors"
+      className="w-full px-4 py-4 text-left flex items-start gap-3 hover:bg-gray-50 dark:hover:bg-[#151d19] transition-colors"
     >
       <div className="flex-1 min-w-0">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -85,7 +85,7 @@ function ActRow({ act: a, search, groupBy, onOpen }: { act: LegalAct; search: st
             </span>
           )}
         </div>
-        <h3 className="zp-act-t font-semibold mt-1.5 leading-snug text-gray-900 dark:text-[#e8ece9]">
+        <h3 className="font-semibold mt-1.5 leading-snug text-gray-900 dark:text-[#e8ece9]">
           <Highlight text={a.title} query={search} />
         </h3>
         <p className="text-sm text-gray-500 dark:text-[#9aa59f] mt-1.5">
