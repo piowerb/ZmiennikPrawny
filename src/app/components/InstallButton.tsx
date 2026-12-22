@@ -78,7 +78,7 @@ export function InstallButton() {
         type="button"
         onClick={onClick}
         aria-expanded={deferred ? undefined : hint}
-        className="inline-flex items-center gap-1.5 min-h-[36px] rounded-full text-xs border border-gray-200 dark:border-[#26302b] px-3.5 font-medium text-gray-600 dark:text-[#9aa59f] hover:text-gray-900 hover:border-gray-300 dark:hover:text-[#e8ece9] dark:hover:border-[#3a4640]"
+        className="inline-flex items-center gap-1.5 min-h-[36px] rounded-full text-xs border border-gray-200 dark:border-[#3a4640] px-3.5 font-medium text-gray-600 dark:text-[#b4beb8] hover:text-gray-900 hover:border-gray-300 dark:hover:text-[#f0f3f1] dark:hover:border-[#55635c]"
       >
         <Icon className="w-3.5 h-3.5" aria-hidden />{label}
       </button>

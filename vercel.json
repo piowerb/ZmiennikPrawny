@@ -144,6 +144,10 @@
       "destination": "/api/sitemap"
     },
     {
+      "source": "/nowe.json",
+      "destination": "/api/nowe"
+    },
+    {
       "source": "/rss",
       "destination": "/api/rss"
     },

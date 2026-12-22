@@ -57,7 +57,7 @@ export function ActTable({ acts, search, order, heading, onOpen }: Props) {
 
   return (
     <section aria-label={heading ?? 'Tabela aktów'} className="px-4 pb-2">
-      {heading && <h2 className="pt-6 pb-2 text-sm font-semibold text-gray-700 dark:text-[#c9d1cc]">{heading} <span className="font-normal text-gray-500 dark:text-[#9aa59f]">· {acts.length}</span></h2>}
+      {heading && <h2 className="pt-6 pb-2 text-sm font-semibold text-gray-700 dark:text-[#d8dfda]">{heading} <span className="font-normal text-gray-500 dark:text-[#b4beb8]">· {acts.length}</span></h2>}
       <table className="w-full table-fixed border-separate border-spacing-0 text-left text-sm">
         <thead>
           <tr>
@@ -65,7 +65,7 @@ export function ActTable({ acts, search, order, heading, onOpen }: Props) {
               const on = sort.col === c.id;
               return (
                 <th key={c.id} scope="col" aria-sort={on ? (sort.asc ? 'ascending' : 'descending') : 'none'}
-                  className={`${c.cls} sticky top-0 z-10 p-0 font-semibold bg-gray-50 border-y border-gray-200 text-gray-600 dark:bg-[#121916] dark:border-[#26302b] dark:text-[#9aa59f]`}>
+                  className={`${c.cls} sticky top-0 z-10 p-0 font-semibold bg-gray-50 border-y border-gray-200 text-gray-600 dark:bg-[#1c2320] dark:border-[#3a4640] dark:text-[#b4beb8]`}>
                   <button type="button" onClick={() => toggle(c.id)}
                     className={`w-full min-h-[40px] px-3 flex items-center gap-1 text-left text-[13px] hover:text-[#005130] dark:hover:text-[#6fd3a2] ${on ? 'text-[#005130] dark:text-[#6fd3a2]' : ''}`}>
                     {c.label}
@@ -74,30 +74,30 @@ export function ActTable({ acts, search, order, heading, onOpen }: Props) {
                 </th>
               );
             })}
-            <th scope="col" className="w-[60px] sticky top-0 z-10 px-3 text-[13px] font-semibold bg-gray-50 border-y border-gray-200 text-gray-600 dark:bg-[#121916] dark:border-[#26302b] dark:text-[#9aa59f]">PDF</th>
+            <th scope="col" className="w-[60px] sticky top-0 z-10 px-3 text-[13px] font-semibold bg-gray-50 border-y border-gray-200 text-gray-600 dark:bg-[#1c2320] dark:border-[#3a4640] dark:text-[#b4beb8]">PDF</th>
           </tr>
         </thead>
         <tbody>
           {rows.map(a => {
-            const td = 'px-3 py-2.5 align-top border-b border-gray-200 dark:border-[#26302b]';
+            const td = 'px-3 py-2.5 align-top border-b border-gray-200 dark:border-[#3a4640]';
             const note = !a.effectiveDate ? '' : a.dead ? 'już nie obowiązuje' : daysFromToday(a.effectiveDate) >= 0 ? effectiveShort(a.effectiveDate) : '';
             return (
               <tr key={a.id} onClick={e => { if (!(e.target as HTMLElement).closest('a') && !window.getSelection()?.toString()) onOpen(a); }}
-                className="cursor-pointer hover:bg-gray-50 dark:hover:bg-[#151d19]">
-                <td className={`${td} whitespace-nowrap tabular-nums text-gray-600 dark:text-[#9aa59f]`}>{a.year} poz. <span className="font-medium text-gray-900 dark:text-[#e8ece9]">{a.position}</span></td>
+                className="cursor-pointer hover:bg-gray-50 dark:hover:bg-[#202825]">
+                <td className={`${td} whitespace-nowrap tabular-nums text-gray-600 dark:text-[#b4beb8]`}>{a.year} poz. <span className="font-medium text-gray-900 dark:text-[#f0f3f1]">{a.position}</span></td>
                 <td className={td}><span className={`inline-block text-xs px-2 py-0.5 rounded-full font-medium ${CATEGORY_META[a.category].cls}`}>{CATEGORY_META[a.category].label}</span></td>
                 <td className={`${td} leading-snug`}>
                   <a href={`#/${a.id}`} onClick={e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); onOpen(a); }}
-                    className="font-medium text-gray-900 hover:text-[#005130] hover:underline underline-offset-2 dark:text-[#e8ece9] dark:hover:text-[#6fd3a2]"><Highlight text={a.title} query={search} /></a>
+                    className="font-medium text-gray-900 hover:text-[#005130] hover:underline underline-offset-2 dark:text-[#f0f3f1] dark:hover:text-[#6fd3a2]"><Highlight text={a.title} query={search} /></a>
                 </td>
-                <td className={`${td} whitespace-nowrap tabular-nums text-gray-600 dark:text-[#9aa59f]`}>{a.publicationKnown ? fmt(a.publicationDate) : 'brak danych'}</td>
-                <td className={`${td} tabular-nums text-gray-600 dark:text-[#9aa59f]`}>
+                <td className={`${td} whitespace-nowrap tabular-nums text-gray-600 dark:text-[#b4beb8]`}>{a.publicationKnown ? fmt(a.publicationDate) : 'brak danych'}</td>
+                <td className={`${td} tabular-nums text-gray-600 dark:text-[#b4beb8]`}>
                   {a.effectiveDate ? fmt(a.effectiveDate) : 'brak danych'}
                   {note && <span className={`block text-xs mt-0.5 ${a.dead ? '' : 'font-medium text-[#005130] dark:text-[#6fd3a2]'}`}>{note}</span>}
                 </td>
                 <td className={td}>
                   {a.pdfUrl && <a href={a.pdfUrl} target="_blank" rel="noopener noreferrer" aria-label={`PDF: ${a.journalNumber}`}
-                    className="inline-grid place-items-center w-9 h-9 -my-2 -ml-1 rounded-lg text-[#005130] hover:bg-[#e6f4ed] dark:text-[#6fd3a2] dark:hover:bg-[#143323]"><FileTextIcon className="w-[18px] h-[18px]" aria-hidden /></a>}
+                    className="inline-grid place-items-center w-9 h-9 -my-2 -ml-1 rounded-lg text-[#005130] hover:bg-[#e6f4ed] dark:text-[#6fd3a2] dark:hover:bg-[#1d4631]"><FileTextIcon className="w-[18px] h-[18px]" aria-hidden /></a>}
                 </td>
               </tr>
             );

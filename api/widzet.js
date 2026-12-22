@@ -19,7 +19,7 @@ export default async function handler(req, res) {
   }
 
   const scheme = motyw === 'jasny' ? 'light' : motyw === 'ciemny' ? 'dark' : 'light dark';
-  const dark = `--bg:#121916;--ink:#e8ece9;--muted:#9aa59f;--line:#26302b;--green:#6fd3a2`;
+  const dark = `--bg:#1c2320;--ink:#f0f3f1;--muted:#b4beb8;--line:#3a4640;--green:#6fd3a2`;
   const html = `<!DOCTYPE html>
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">

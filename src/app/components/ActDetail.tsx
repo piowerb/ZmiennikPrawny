@@ -51,18 +51,18 @@ export function ActDetail({ act: a, search, topics, pushOn, onToggleTopic, onTag
   };
 
   const secondaryBtn =
-    'flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl border border-gray-200 text-sm font-medium text-gray-800 hover:border-[#005130] hover:text-[#005130] dark:border-[#26302b] dark:text-[#e8ece9] dark:hover:border-[#6fd3a2] dark:hover:text-[#6fd3a2] transition-colors';
+    'flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl border border-gray-200 text-sm font-medium text-gray-800 hover:border-[#005130] hover:text-[#005130] dark:border-[#3a4640] dark:text-[#f0f3f1] dark:hover:border-[#6fd3a2] dark:hover:text-[#6fd3a2] transition-colors';
 
   return (
     <article className="p-5 space-y-5">
       <div className="flex flex-wrap items-center gap-1.5">
         <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${cat.cls}`}>{cat.label}</span>
         {a.isNew && (
-          <span className="text-xs px-2.5 py-1 rounded-full font-medium bg-[#e6f4ed] text-[#005130] dark:bg-[#143323] dark:text-[#6fd3a2]">Nowy</span>
+          <span className="text-xs px-2.5 py-1 rounded-full font-medium bg-[#e6f4ed] text-[#005130] dark:bg-[#1d4631] dark:text-[#6fd3a2]">Nowy</span>
         )}
       </div>
 
-      <h1 className="text-lg sm:text-2xl font-bold leading-snug text-gray-900 dark:text-[#e8ece9]">
+      <h1 className="text-lg sm:text-2xl font-bold leading-snug text-gray-900 dark:text-[#f0f3f1]">
         <Highlight text={a.title} query={search} />
       </h1>
 
@@ -73,8 +73,8 @@ export function ActDetail({ act: a, search, topics, pushOn, onToggleTopic, onTag
           label="Wejście w życie"
           value={a.effectiveDate ? `${fmt(a.effectiveDate)} (${a.dead ? 'już nie obowiązuje' : effectiveShort(a.effectiveDate)})` : 'brak danych w ISAP'}
         />
-        <div className="p-3 sm:p-4 rounded-xl bg-gray-50 dark:bg-[#151d19]">
-          <dt className="text-xs text-gray-500 dark:text-[#9aa59f] mb-1">Organ wydający</dt>
+        <div className="p-3 sm:p-4 rounded-xl bg-gray-50 dark:bg-[#202825]">
+          <dt className="text-xs text-gray-500 dark:text-[#b4beb8] mb-1">Organ wydający</dt>
           <dd className="text-sm sm:text-base">
             <button onClick={() => onBody(a.issuingBody)} className="text-sm sm:text-base font-semibold text-left text-[#005130] dark:text-[#6fd3a2] hover:underline underline-offset-2" title="Pokaż wszystkie akty tego organu">
               {a.issuingBody}
@@ -99,26 +99,26 @@ export function ActDetail({ act: a, search, topics, pushOn, onToggleTopic, onTag
 
       {tags.length > 0 && (
         <div>
-          <h2 className="text-sm font-semibold text-gray-500 dark:text-[#9aa59f]">Tematy</h2>
-          <p className="text-xs mt-0.5 mb-2 text-gray-500 dark:text-[#9aa59f]">Dzwonek dodaje temat do obserwowanych.</p>
+          <h2 className="text-sm font-semibold text-gray-500 dark:text-[#b4beb8]">Tematy</h2>
+          <p className="text-xs mt-0.5 mb-2 text-gray-500 dark:text-[#b4beb8]">Dzwonek dodaje temat do obserwowanych.</p>
           <div className="flex flex-wrap gap-2">
             {tags.map(t => {
               const on = topics.includes(t.toLowerCase());
               return (
-                <span key={t} className="inline-flex items-stretch rounded-full bg-[#e6f4ed] text-[#005130] dark:bg-[#143323] dark:text-[#6fd3a2]">
-                  <button onClick={() => onTag(t)} className="inline-flex items-center gap-1.5 min-h-[40px] pl-3 pr-2 rounded-l-full text-sm hover:bg-[#d3ecdf] dark:hover:bg-[#1a4430]" title="Pokaż akty z tym tematem">
+                <span key={t} className="inline-flex items-stretch rounded-full bg-[#e6f4ed] text-[#005130] dark:bg-[#1d4631] dark:text-[#6fd3a2]">
+                  <button onClick={() => onTag(t)} className="inline-flex items-center gap-1.5 min-h-[40px] pl-3 pr-2 rounded-l-full text-sm hover:bg-[#d3ecdf] dark:hover:bg-[#25573e]" title="Pokaż akty z tym tematem">
                     <TopicIcon topic={t} />
                     {t}
                   </button>
                   <button onClick={() => onToggleTopic(t)} aria-pressed={on} aria-label={`Obserwuj temat: ${t}`} title={on ? 'Przestań obserwować' : 'Obserwuj ten temat'}
-                    className={`grid place-items-center w-10 rounded-r-full border-l border-white dark:border-[#0e1311] ${on ? 'bg-[#005130] text-white dark:bg-[#1f7a52]' : 'hover:bg-[#d3ecdf] dark:hover:bg-[#1a4430]'}`}>
+                    className={`grid place-items-center w-10 rounded-r-full border-l border-white dark:border-[#151a18] ${on ? 'bg-[#005130] text-white dark:bg-[#1f7a52]' : 'hover:bg-[#d3ecdf] dark:hover:bg-[#25573e]'}`}>
                     {on ? <BellRingIcon className="w-4 h-4" aria-hidden /> : <BellIcon className="w-4 h-4" aria-hidden />}
                   </button>
                 </span>
               );
             })}
           </div>
-          <p role="status" className="text-sm text-gray-600 dark:text-[#9aa59f]">
+          <p role="status" className="text-sm text-gray-600 dark:text-[#b4beb8]">
             {watching && (
               <span className="block mt-2">
                 Obserwujesz: {watching}.{' '}
@@ -130,8 +130,8 @@ export function ActDetail({ act: a, search, topics, pushOn, onToggleTopic, onTag
       )}
 
       <div>
-        <h2 className="text-sm font-semibold text-gray-500 dark:text-[#9aa59f] mb-1">Rodzaj i status</h2>
-        <p className="text-gray-800 dark:text-[#c9d1cc]">{a.summary}</p>
+        <h2 className="text-sm font-semibold text-gray-500 dark:text-[#b4beb8] mb-1">Rodzaj i status</h2>
+        <p className="text-gray-800 dark:text-[#d8dfda]">{a.summary}</p>
       </div>
 
       <div className="space-y-2 pt-1">
@@ -165,9 +165,9 @@ export function ActDetail({ act: a, search, topics, pushOn, onToggleTopic, onTag
 
 function Info({ label, value }: { label: string; value: string }) {
   return (
-    <div className="p-3 sm:p-4 rounded-xl bg-gray-50 dark:bg-[#151d19]">
-      <dt className="text-xs text-gray-500 dark:text-[#9aa59f] mb-1">{label}</dt>
-      <dd className="text-sm sm:text-base font-semibold text-gray-900 dark:text-[#e8ece9]">{value}</dd>
+    <div className="p-3 sm:p-4 rounded-xl bg-gray-50 dark:bg-[#202825]">
+      <dt className="text-xs text-gray-500 dark:text-[#b4beb8] mb-1">{label}</dt>
+      <dd className="text-sm sm:text-base font-semibold text-gray-900 dark:text-[#f0f3f1]">{value}</dd>
     </div>
   );
 }

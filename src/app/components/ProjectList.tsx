@@ -25,12 +25,12 @@ export function ProjectList({ projects, search, onOpen, empty }: Props) {
         const meta = PHASE_META[g.phase];
         return (
           <section key={g.phase} aria-label={meta.label}>
-            <h2 className="sticky top-0 z-10 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500 bg-gray-50/95 backdrop-blur border-y border-gray-200 dark:bg-[#121916]/95 dark:text-[#9aa59f] dark:border-[#26302b]">
+            <h2 className="sticky top-0 z-10 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500 bg-gray-50/95 backdrop-blur border-y border-gray-200 dark:bg-[#1c2320]/95 dark:text-[#b4beb8] dark:border-[#3a4640]">
               {meta.label}
               <span className="ml-2 font-normal normal-case tracking-normal">· {g.items.length}</span>
               <span className="block font-normal normal-case tracking-normal text-[11px] mt-0.5">{meta.hint}</span>
             </h2>
-            <ul className="divide-y divide-gray-200 dark:divide-[#26302b]">
+            <ul className="divide-y divide-gray-200 dark:divide-[#3a4640]">
               {g.items.map(p => (
                 <li key={`${termOf(p)}/${p.number}`}>
                   <ProjectRow project={p} search={search} onOpen={onOpen} />
@@ -52,7 +52,7 @@ export function ProjectBadges({ project: p }: { project: Project }) {
       <span className={`${badge} ${meta.cls}`}>{meta.chip}</span>
       {p.urgent && <span className={`${badge} bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200`}>Pilny</span>}
       {p.eu && <span className={`${badge} bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200`} title="Projekt wykonuje prawo Unii Europejskiej">Prawo UE</span>}
-      {p.author && <span className="text-xs text-gray-500 dark:text-[#9aa59f] ml-1">{p.author}</span>}
+      {p.author && <span className="text-xs text-gray-500 dark:text-[#b4beb8] ml-1">{p.author}</span>}
     </>
   );
 }
@@ -61,21 +61,21 @@ function ProjectRow({ project: p, search, onOpen }: { project: Project; search: 
   return (
     <button
       onClick={() => onOpen(p)}
-      className="w-full px-4 py-4 text-left flex items-start gap-3 hover:bg-gray-50 dark:hover:bg-[#151d19] transition-colors"
+      className="w-full px-4 py-4 text-left flex items-start gap-3 hover:bg-gray-50 dark:hover:bg-[#202825] transition-colors"
     >
       <div className="flex-1 min-w-0">
         <div className="flex flex-wrap items-center gap-1.5">
           <ProjectBadges project={p} />
         </div>
-        <h3 className="font-semibold mt-1.5 leading-snug text-gray-900 dark:text-[#e8ece9]">
+        <h3 className="font-semibold mt-1.5 leading-snug text-gray-900 dark:text-[#f0f3f1]">
           <Highlight text={p.title} query={search} />
         </h3>
         <MetaLine items={[
-          <span className="font-medium text-gray-700 dark:text-[#c9d1cc]">Druk nr {p.number}</span>,
+          <span className="font-medium text-gray-700 dark:text-[#d8dfda]">Druk nr {p.number}</span>,
           p.lastStage && `${p.lastStage}${p.lastDate ? `, ${fmt(p.lastDate)}` : ''}`,
         ]} />
       </div>
-      <ChevronRightIcon className="w-5 h-5 text-gray-300 dark:text-[#3a4640] flex-shrink-0 mt-2" />
+      <ChevronRightIcon className="w-5 h-5 text-gray-300 dark:text-[#55635c] flex-shrink-0 mt-2" />
     </button>
   );
 }

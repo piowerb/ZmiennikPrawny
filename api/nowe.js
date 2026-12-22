@@ -1,0 +1,23 @@
+// Lista z ostatnich 30 dni dla aplikacji: /nowe.json
+// To samo, co w API Sejmu, ale bez zbędnych pól i z pamięci CDN, więc pierwszy ekran nie czeka na serwer Sejmu.
+// Aplikacja i tak dociąga potem świeżą listę prosto z API (src/app/services/isapService.ts).
+
+import { fetchRecent, send } from './_lib.js';
+
+const FIELDS = ['ELI', 'year', 'pos', 'title', 'type', 'status', 'promulgation', 'announcementDate', 'entryIntoForce', 'inForce', 'releasedBy', 'keywords'];
+const REFS = ['Inf. o tekście jednolitym', 'Tekst jednolity dla aktu'];
+
+const pick = (source, keys) => Object.fromEntries(keys.filter(k => source?.[k] !== undefined).map(k => [k, source[k]]));
+
+export default async function handler(req, res) {
+  try {
+    const items = (await fetchRecent(30)).map(a => {
+      const references = pick(a.references, REFS);
+      return { ...pick(a, FIELDS), ...(Object.keys(references).length ? { references } : {}) };
+    });
+    return send(res, 200, JSON.stringify({ items }), 'application/json', 600);
+  } catch (e) {
+    console.error(e);
+    return send(res, 503, '{"items":[]}', 'application/json');
+  }
+}

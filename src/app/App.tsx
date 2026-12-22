@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { ArrowLeftIcon, BanIcon, Building2Icon, CircleCheckIcon, FileTextIcon, GavelIcon, GithubIcon, GraduationCapIcon, LandmarkIcon, LayersIcon, MegaphoneIcon, MoonIcon, RefreshCwIcon, ScaleIcon, SearchIcon, ShieldIcon, FilePenLineIcon, SunIcon, XIcon } from 'lucide-react';
-import { fetchActByEli, fetchRecentLegalActs, fetchUpcomingActs, parseSignature, searchAllActs } from './services/isapService';
+import { fetchActByEli, fetchQuickList, fetchRecentLegalActs, fetchUpcomingActs, parseSignature, searchAllActs } from './services/isapService';
 import { LegalAct, LegalActCategory } from './types/LegalAct';
 import { ActList, EmptyState, ListSkeleton } from './components/ActList';
 import { ActTable } from './components/ActTable';
@@ -27,21 +27,21 @@ type Refine = { kind: 'tag' | 'body'; value: string } | null;
 
 // Ikony w kolorach etykiet z listy (Ustawa – bursztyn, Rozporządzenie – błękit, Obwieszczenie – fiolet)
 const FILTERS: { id: 'all' | LegalActCategory; label: string; icon: typeof ScaleIcon; iconCls: string }[] = [
-  { id: 'all', label: 'Wszystkie', icon: LayersIcon, iconCls: 'text-gray-500 dark:text-[#9aa59f]' },
+  { id: 'all', label: 'Wszystkie', icon: LayersIcon, iconCls: 'text-gray-500 dark:text-[#b4beb8]' },
   { id: 'ustawa', label: 'Ustawy', icon: ScaleIcon, iconCls: 'text-amber-700 dark:text-amber-300' },
   { id: 'rozporzadzenie', label: 'Rozporządzenia', icon: FileTextIcon, iconCls: 'text-sky-700 dark:text-sky-300' },
   { id: 'ogloszenie', label: 'Obwieszczenia', icon: MegaphoneIcon, iconCls: 'text-violet-700 dark:text-violet-300' },
 ];
 
 // Ikony etapów projektów w kolorach etykiet etapów z listy
-const ALL_ICON = { icon: LayersIcon, cls: 'text-gray-500 dark:text-[#9aa59f]' };
+const ALL_ICON = { icon: LayersIcon, cls: 'text-gray-500 dark:text-[#b4beb8]' };
 const PHASE_ICON: Record<ProjectPhase, { icon: typeof ScaleIcon; cls: string }> = {
   signed: { icon: CircleCheckIcon, cls: 'text-[#005130] dark:text-[#6fd3a2]' },
   president: { icon: FilePenLineIcon, cls: 'text-amber-700 dark:text-amber-300' },
   senate: { icon: Building2Icon, cls: 'text-violet-700 dark:text-violet-300' },
   sejm: { icon: LandmarkIcon, cls: 'text-sky-700 dark:text-sky-300' },
   veto: { icon: BanIcon, cls: 'text-red-700 dark:text-red-300' },
-  tribunal: { icon: GavelIcon, cls: 'text-gray-500 dark:text-[#9aa59f]' },
+  tribunal: { icon: GavelIcon, cls: 'text-gray-500 dark:text-[#b4beb8]' },
 };
 const SOON_DAYS = 14;
 const ELI_HASH = /^#\/(DU\/\d{4}\/\d+)$/;
@@ -119,24 +119,34 @@ export default function App() {
   // Motyw jasny/ciemny
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0e1311' : '#005130');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#151a18' : '#005130');
   }, [dark]);
 
-  const loadData = async () => {
+  const loadData = async (start = false) => {
     setLoading(true);
     setError(false);
     // W tle, bez czekania – gdy Worker nie odpowie, „Wkrótce” korzysta z aktów z ostatnich 30 dni.
     fetchUpcomingActs().then(setUpcoming).catch(e => console.warn('Wkrótce: brak listy z Workera', e));
+    // Na start szybka lista z pamięci CDN, a zaraz po niej świeża z API Sejmu. Czekamy na szybką najwyżej 1,5 s.
+    let shown = false;
+    let fresh = false;
+    const quick = start
+      ? fetchQuickList().then(list => { if (list.length && !fresh) { setActs(list); setLoading(false); shown = true; } }).catch(() => {})
+      : Promise.resolve();
+    await Promise.race([quick, new Promise(r => setTimeout(r, 1500))]);
     try {
-      setActs(await fetchRecentLegalActs());
+      const list = await fetchRecentLegalActs();
+      fresh = true;
+      setActs(prev => (JSON.stringify(prev) === JSON.stringify(list) ? prev : list));
       save('zp:lastVisit', Date.now());
     } catch (e) {
       console.error(e);
-      setError(true);
+      await quick;
+      if (!shown) setError(true);
     }
     setLoading(false);
   };
-  useEffect(() => { loadData(); }, []);
+  useEffect(() => { loadData(true); }, []);
 
   // Powiadomienia push: stan przy starcie i wysyłanie zmienionych tematów na serwer
   useEffect(() => { getPushState().then(setPush).catch(() => setPush('unsupported')); }, []);
@@ -366,7 +376,7 @@ export default function App() {
   ];
 
   const pill = (active: boolean) => `inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 min-h-[40px] rounded-full text-sm whitespace-nowrap transition-colors ${
-    active ? 'bg-[#005130] text-white dark:bg-[#1f7a52]' : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-[#1a221e] dark:text-[#c9d1cc] dark:hover:bg-[#222c27]'}`;
+    active ? 'bg-[#005130] text-white dark:bg-[#1f7a52]' : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-[#29322d] dark:text-[#d8dfda] dark:hover:bg-[#333e38]'}`;
 
   // Tabela potrzebuje więcej miejsca niż lista; szczegóły aktu i projekty zostają w wąskiej kolumnie
   const table = tableView && wide && tab !== 'projects' && !learn && !selected && !selectedProject;
@@ -374,12 +384,12 @@ export default function App() {
   const view = { table, search, onOpen: openAct };
 
   return (
-    <div className="h-screen flex flex-col bg-white text-gray-900 dark:bg-[#0e1311] dark:text-[#e8ece9]">
-      <header className="border-b border-gray-200 dark:border-[#26302b] safe-area-top">
+    <div className="h-screen flex flex-col bg-white text-gray-900 dark:bg-[#151a18] dark:text-[#f0f3f1]">
+      <header className="border-b border-gray-200 dark:border-[#3a4640] safe-area-top">
         <div className={`${contentWidth} mx-auto w-full flex items-center justify-between gap-2 px-4 pb-3`}>
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             {isDetail && (
-              <button onClick={closeAct} aria-label="Wstecz" className="flex items-center gap-1.5 min-h-[44px] min-w-[44px] pr-2 sm:pr-3 sm:mr-1 border-r border-gray-200 dark:border-[#26302b] text-[#005130] dark:text-[#6fd3a2] font-medium">
+              <button onClick={closeAct} aria-label="Wstecz" className="flex items-center gap-1.5 min-h-[44px] min-w-[44px] pr-2 sm:pr-3 sm:mr-1 border-r border-gray-200 dark:border-[#3a4640] text-[#005130] dark:text-[#6fd3a2] font-medium">
                 <ArrowLeftIcon className="w-5 h-5 shrink-0" /><span className="hidden min-[360px]:inline">Wstecz</span>
               </button>
             )}
@@ -392,15 +402,15 @@ export default function App() {
           {/* Na liście: egzamin, motyw i odświeżanie; w szczegółach zostaje sam motyw. Poniżej 360 px napis „Egzamin” zastępuje ikona */}
           <div className="flex items-center min-[430px]:gap-1">
             {!isDetail && (
-              <button onClick={openLearn} aria-label="Egzamin na aplikację" title="Egzamin na aplikację – 450 pytań testowych" className="h-10 min-w-10 min-[390px]:h-11 min-[390px]:min-w-11 inline-flex items-center justify-center gap-1.5 min-[360px]:px-1 min-[390px]:px-1.5 sm:px-3 rounded-full text-[13px] sm:text-sm font-medium text-gray-600 hover:bg-gray-100 dark:text-[#9aa59f] dark:hover:bg-[#1a221e]">
+              <button onClick={openLearn} aria-label="Egzamin na aplikację" title="Egzamin na aplikację – 450 pytań testowych" className="h-10 min-w-10 min-[390px]:h-11 min-[390px]:min-w-11 inline-flex items-center justify-center gap-1.5 min-[360px]:px-1 min-[390px]:px-1.5 sm:px-3 rounded-full text-[13px] sm:text-sm font-medium text-gray-600 hover:bg-gray-100 dark:text-[#b4beb8] dark:hover:bg-[#29322d]">
                 <GraduationCapIcon className="w-5 h-5 shrink-0 min-[360px]:hidden sm:block" aria-hidden /><span className="hidden min-[360px]:inline">Egzamin</span>
               </button>
             )}
-            <button onClick={toggleDark} aria-label={dark ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'} className="w-10 h-10 min-[390px]:w-11 min-[390px]:h-11 grid place-items-center rounded-full text-gray-600 hover:bg-gray-100 dark:text-[#9aa59f] dark:hover:bg-[#1a221e]">
+            <button onClick={toggleDark} aria-label={dark ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'} className="w-10 h-10 min-[390px]:w-11 min-[390px]:h-11 grid place-items-center rounded-full text-gray-600 hover:bg-gray-100 dark:text-[#b4beb8] dark:hover:bg-[#29322d]">
               {dark ? <SunIcon className="w-5 h-5" /> : <MoonIcon className="w-5 h-5" />}
             </button>
             {!isDetail && (
-              <button onClick={tab === 'projects' ? loadProjects : loadData} disabled={busy} aria-label="Odśwież" className="w-10 h-10 min-[390px]:w-11 min-[390px]:h-11 grid place-items-center rounded-full text-gray-600 hover:bg-gray-100 dark:text-[#9aa59f] dark:hover:bg-[#1a221e]">
+              <button onClick={() => (tab === 'projects' ? loadProjects() : loadData())} disabled={busy} aria-label="Odśwież" className="w-10 h-10 min-[390px]:w-11 min-[390px]:h-11 grid place-items-center rounded-full text-gray-600 hover:bg-gray-100 dark:text-[#b4beb8] dark:hover:bg-[#29322d]">
                 <RefreshCwIcon className={`w-5 h-5 ${busy ? 'animate-spin' : ''}`} />
               </button>
             )}
@@ -427,13 +437,13 @@ export default function App() {
                     placeholder={tab === 'projects' ? 'Szukaj projektów i druków…' : 'Szukaj aktów i tematów…'}
                     value={search}
                     onChange={e => setSearch(e.target.value)}
-                    className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-200 bg-white placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#005130] dark:bg-[#121916] dark:border-[#26302b] dark:focus:ring-[#6fd3a2]"
+                    className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-200 bg-white placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#005130] dark:bg-[#1c2320] dark:border-[#3a4640] dark:focus:ring-[#6fd3a2]"
                   />
                 </div>
-                <div role="tablist" className="grid grid-cols-2 min-[360px]:flex gap-1 p-1 rounded-xl bg-gray-100 dark:bg-[#151d19]">
+                <div role="tablist" className="grid grid-cols-2 min-[360px]:flex gap-1 p-1 rounded-xl bg-gray-100 dark:bg-[#202825]">
                   {tabs.map(t => (
                     <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-                      className={`relative flex-auto min-h-[40px] px-2 rounded-lg text-[13px] sm:text-sm font-medium whitespace-nowrap transition-colors ${tab === t.id ? 'bg-white shadow-sm text-[#005130] dark:bg-[#0e1311] dark:text-[#6fd3a2]' : 'text-gray-600 dark:text-[#9aa59f]'}`}>
+                      className={`relative flex-auto min-h-[40px] px-2 rounded-lg text-[13px] sm:text-sm font-medium whitespace-nowrap transition-colors ${tab === t.id ? 'bg-white shadow-sm text-[#005130] dark:bg-[#3a4640] dark:text-[#6fd3a2]' : 'text-gray-600 dark:text-[#b4beb8]'}`}>
                       {t.label}{t.count !== undefined && <span className="ml-1 opacity-90 hidden sm:inline">{t.count}</span>}
                       {t.dot && <span className="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-red-500" aria-label="nowe akty" />}
                     </button>
@@ -460,10 +470,10 @@ export default function App() {
                       </button>
                     ))}
                   {wide && tab !== 'projects' && (
-                    <div role="group" aria-label="Widok aktów" className="ml-auto flex gap-1 p-1 rounded-full bg-gray-100 dark:bg-[#151d19]">
+                    <div role="group" aria-label="Widok aktów" className="ml-auto flex gap-1 p-1 rounded-full bg-gray-100 dark:bg-[#202825]">
                       {([[false, 'Lista'], [true, 'Tabela']] as const).map(([t, label]) => (
                         <button key={label} type="button" aria-pressed={tableView === t} onClick={() => chooseView(t)}
-                          className={`min-h-[32px] px-3 rounded-full text-sm transition-colors ${tableView === t ? 'bg-white shadow-sm font-medium text-[#005130] dark:bg-[#0e1311] dark:text-[#6fd3a2]' : 'text-gray-600 dark:text-[#9aa59f]'}`}>
+                          className={`min-h-[32px] px-3 rounded-full text-sm transition-colors ${tableView === t ? 'bg-white shadow-sm font-medium text-[#005130] dark:bg-[#3a4640] dark:text-[#6fd3a2]' : 'text-gray-600 dark:text-[#b4beb8]'}`}>
                           {label}
                         </button>
                       ))}
@@ -472,8 +482,8 @@ export default function App() {
                 </div>
                 {refine && tab !== 'projects' && (
                   <div className="flex items-center gap-2 text-sm">
-                    <span className="text-gray-500 dark:text-[#9aa59f]">{refine.kind === 'tag' ? 'Temat:' : 'Organ:'}</span>
-                    <span className="inline-flex items-center gap-1.5 pl-3 pr-1 min-h-[36px] rounded-full bg-[#e6f4ed] text-[#005130] dark:bg-[#143323] dark:text-[#6fd3a2]">
+                    <span className="text-gray-500 dark:text-[#b4beb8]">{refine.kind === 'tag' ? 'Temat:' : 'Organ:'}</span>
+                    <span className="inline-flex items-center gap-1.5 pl-3 pr-1 min-h-[36px] rounded-full bg-[#e6f4ed] text-[#005130] dark:bg-[#1d4631] dark:text-[#6fd3a2]">
                       {refine.kind === 'tag' && <TopicIcon topic={refine.value} />}
                       {refine.value}
                       <button onClick={() => setRefine(null)} aria-label="Usuń filtr" className="w-8 h-8 grid place-items-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"><XIcon className="w-3.5 h-3.5" /></button>
@@ -499,14 +509,14 @@ export default function App() {
 
               {tab === 'projects' ? (
                 <>
-                  <p className="px-4 pb-3 text-xs text-gray-500 dark:text-[#9aa59f]">
+                  <p className="px-4 pb-3 text-xs text-gray-500 dark:text-[#b4beb8]">
                     Projekty ustaw, nad którymi trwają prace (ruch w ostatnich 120 dniach). Dane: API Sejmu RP
                     {projUpdated ? `, aktualizacja ${new Date(projUpdated).toLocaleString('pl-PL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}` : ''}.
                   </p>
                   {projState === 'error' ? (
                     <div className="p-8 text-center">
                       <p className="font-medium text-red-600 dark:text-red-400">Nie udało się pobrać projektów ustaw</p>
-                      <p className="text-sm mt-1 text-gray-500 dark:text-[#9aa59f]">Sprawdź połączenie z internetem i spróbuj ponownie.</p>
+                      <p className="text-sm mt-1 text-gray-500 dark:text-[#b4beb8]">Sprawdź połączenie z internetem i spróbuj ponownie.</p>
                       <button onClick={loadProjects} className="mt-4 px-4 min-h-[44px] rounded-xl text-sm text-white bg-[#005130] dark:bg-[#1f7a52]">Spróbuj ponownie</button>
                     </div>
                   ) : projState !== 'done' ? <ListSkeleton /> : (
@@ -517,8 +527,8 @@ export default function App() {
               ) : loading ? <ListSkeleton /> : error ? (
                 <div className="p-8 text-center">
                   <p className="font-medium text-red-600 dark:text-red-400">Błąd pobierania danych</p>
-                  <p className="text-sm mt-1 text-gray-500 dark:text-[#9aa59f]">Sprawdź połączenie z internetem i spróbuj ponownie.</p>
-                  <button onClick={loadData} className="mt-4 px-4 min-h-[44px] rounded-xl text-sm text-white bg-[#005130] dark:bg-[#1f7a52]">Spróbuj ponownie</button>
+                  <p className="text-sm mt-1 text-gray-500 dark:text-[#b4beb8]">Sprawdź połączenie z internetem i spróbuj ponownie.</p>
+                  <button onClick={() => loadData()} className="mt-4 px-4 min-h-[44px] rounded-xl text-sm text-white bg-[#005130] dark:bg-[#1f7a52]">Spróbuj ponownie</button>
                 </div>
               ) : tab === 'latest' ? (
                 !archiveEligible ? (
@@ -529,13 +539,13 @@ export default function App() {
                     {base.length > 0 && <ActsView {...view} acts={base} groupBy="published" heading="Z ostatnich 30 dni" empty={{ title: '', text: '' }} />}
                     {archivePending ? (
                       <>
-                        <p className="px-4 py-3 text-sm text-gray-500 dark:text-[#9aa59f]">
+                        <p className="px-4 py-3 text-sm text-gray-500 dark:text-[#b4beb8]">
                           {base.length === 0 && <>W ostatnich 30 dniach nic nie pasuje. </>}Szukam w całym Dzienniku Ustaw…
                         </p>
                         {base.length === 0 && <ListSkeleton />}
                       </>
                     ) : archive?.state === 'error' ? (
-                      <div className="px-4 py-6 text-center text-sm text-gray-500 dark:text-[#9aa59f]">
+                      <div className="px-4 py-6 text-center text-sm text-gray-500 dark:text-[#b4beb8]">
                         Nie udało się przeszukać starszych aktów.{' '}
                         <button onClick={() => setArchiveRetry(n => n + 1)} className="font-medium text-[#005130] underline underline-offset-2 dark:text-[#6fd3a2]">Spróbuj ponownie</button>
                       </div>
@@ -543,7 +553,7 @@ export default function App() {
                       <>
                         <ActsView {...view} acts={archiveShown} groupBy="none" heading="W całym Dzienniku Ustaw" empty={{ title: '', text: '' }} />
                         {archive && archive.total > archive.acts.length && (
-                          <p className="px-4 py-4 text-sm text-gray-500 dark:text-[#9aa59f] border-t border-gray-200 dark:border-[#26302b]">
+                          <p className="px-4 py-4 text-sm text-gray-500 dark:text-[#b4beb8] border-t border-gray-200 dark:border-[#3a4640]">
                             Pokazuję {archive.acts.length} najnowszych z {archive.total}. Dopisz więcej słów z tytułu albo wpisz sygnaturę, np. „2024 poz. 1061”.
                           </p>
                         )}
@@ -555,7 +565,7 @@ export default function App() {
                           : 'Żaden akt w Dzienniku Ustaw nie ma tej frazy w tytule. Spróbuj krótszej albo innej frazy.'}
                         action={{ label: 'Wyczyść wyszukiwanie', onClick: () => setSearch('') }} />
                     ) : typedWithoutDiacritics && archive?.acts.length === 0 && (
-                      <p className="px-4 py-4 text-sm text-gray-500 dark:text-[#9aa59f] border-t border-gray-200 dark:border-[#26302b]">
+                      <p className="px-4 py-4 text-sm text-gray-500 dark:text-[#b4beb8] border-t border-gray-200 dark:border-[#3a4640]">
                         Starsze akty wyszukuję dokładnie tak, jak wpisujesz. Wpisz frazę z polskimi znakami, a znajdę też starsze.
                       </p>
                     )}
@@ -568,7 +578,7 @@ export default function App() {
                     ? { title: 'Nic pasującego nie wchodzi w życie w ciągu 14 dni', text: query ? `Starsze akty z frazą „${query}” znajdziesz w zakładce Najnowsze.` : 'Spróbuj zmienić filtry.', action: query ? { label: 'Szukaj w Najnowszych', onClick: () => setTab('latest') } : { label: 'Wyczyść filtry', onClick: () => { setRefine(null); setFilter('all'); } } }
                     : { title: 'Nic nie wchodzi w życie w ciągu 14 dni', text: 'Gdy pojawi się taki akt, zobaczysz go tutaj.' }} />
                 {soon.length > 0 && (
-                  <p className="px-4 py-4 text-sm text-gray-500 dark:text-[#9aa59f] border-t border-gray-200 dark:border-[#26302b]">
+                  <p className="px-4 py-4 text-sm text-gray-500 dark:text-[#b4beb8] border-t border-gray-200 dark:border-[#3a4640]">
                     Chcesz to mieć w swoim kalendarzu? <a href="/kalendarz" className="font-medium text-[#005130] dark:text-[#6fd3a2] underline-offset-2 hover:underline">Dodaj kalendarz wejść w życie</a> do Google, Apple albo Outlooka.
                   </p>
                 )}
@@ -583,14 +593,14 @@ export default function App() {
           )}
 
           {/* Stopka: dwie etykiety, jedno zdanie zastrzeżenia i rząd linków – wszystko wyśrodkowane */}
-          <footer className="mt-8 border-t border-gray-200 dark:border-[#26302b] px-4 pt-7 pb-[calc(2.5rem+env(safe-area-inset-bottom))] text-center text-xs text-gray-500 dark:text-[#7f8a84]">
+          <footer className="mt-8 border-t border-gray-200 dark:border-[#3a4640] px-4 pt-7 pb-[calc(2.5rem+env(safe-area-inset-bottom))] text-center text-xs text-gray-500 dark:text-[#a3ada7]">
             <div className="flex flex-wrap justify-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 dark:bg-[#1a221e] px-3 py-1.5 font-medium text-gray-600 dark:text-[#9aa59f]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 dark:bg-[#29322d] px-3 py-1.5 font-medium text-gray-600 dark:text-[#b4beb8]">
                 {learn
                   ? <><GraduationCapIcon className="w-3.5 h-3.5" aria-hidden />Oficjalne pytania z gov.pl</>
                   : <><LandmarkIcon className="w-3.5 h-3.5" aria-hidden />Oficjalne dane z API Sejmu RP</>}
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 dark:bg-[#1a221e] px-3 py-1.5 font-medium text-gray-600 dark:text-[#9aa59f]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 dark:bg-[#29322d] px-3 py-1.5 font-medium text-gray-600 dark:text-[#b4beb8]">
                 <ShieldIcon className="w-3.5 h-3.5" aria-hidden />Bez konta i ciasteczek
               </span>
             </div>
@@ -604,10 +614,10 @@ export default function App() {
               <a href="/vacatio-legis" className="inline-flex items-center min-h-[40px] px-2 hover:underline underline-offset-2">Vacatio legis</a>
             </nav>
             <div className="mt-1 flex flex-wrap justify-center items-center gap-x-3">
-              <a href="https://zmiennikprawny.pl/prywatnosc" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#e8ece9]">Prywatność</a>
-              <a href="https://zmiennikprawny.pl/regulamin" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#e8ece9]">Regulamin</a>
-              <a href="https://zmiennikprawny.pl" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#e8ece9]">zmiennikprawny.pl</a>
-              <a href="https://github.com/piowerb/ZmiennikPrawny" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#e8ece9]">
+              <a href="https://zmiennikprawny.pl/prywatnosc" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#f0f3f1]">Prywatność</a>
+              <a href="https://zmiennikprawny.pl/regulamin" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#f0f3f1]">Regulamin</a>
+              <a href="https://zmiennikprawny.pl" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#f0f3f1]">zmiennikprawny.pl</a>
+              <a href="https://github.com/piowerb/ZmiennikPrawny" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#f0f3f1]">
                 <GithubIcon className="w-3.5 h-3.5" aria-hidden />Kod na GitHubie
               </a>
             </div>

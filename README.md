@@ -218,6 +218,7 @@ api/                            # funkcje serwerowe Vercel – publiczne strony 
 ├── akt.js                      # /akt/2026/1586 – strona aktu
 ├── akty.js                     # /akty, /akty/2026/12, /akty/temat/podatki – listy aktów
 ├── sitemap.js                  # /sitemap-akty.xml
+├── nowe.js                     # /nowe.json – szybka lista na start aplikacji (pamięć CDN)
 ├── rss.js                      # /rss?temat=…&rodzaj=…
 ├── ics.js                      # /akt/2026/1586/kalendarz.ics, /kalendarz, /kalendarz/2027-01-01 i /kalendarz.ics (subskrypcja)
 ├── vacatio.js                  # /vacatio-legis… – monitor vacatio legis i dane CSV
@@ -240,6 +241,7 @@ docs/                           # zrzuty ekranu do README
 Aplikacja korzysta z publicznego API Sejmu RP w standardzie ELI (European Legislation Identifier).
 
 - Zapytanie używane w aplikacji: `https://api.sejm.gov.pl/eli/acts/search?publisher=DU&pubDateFrom={data}` – akty z ostatnich 30 dni, razem z datą wejścia w życie, organem wydającym i słowami kluczowymi
+- Na start aplikacja pokazuje tę samą listę z `/nowe.json` (pamięć CDN, ok. 18 KB), a zaraz potem dociąga świeżą z API
 - Wyszukiwanie w całym Dzienniku Ustaw: `https://api.sejm.gov.pl/eli/acts/search?publisher=DU&title={fraza}&limit=20` (od 3 znaków, po chwili od ostatniego naciśnięcia klawisza)
 - Akty opublikowane wcześniej, które dopiero wejdą w życie, przygotowuje Worker (`https://ai.zmiennikprawny.pl/upcoming`, opis niżej)
 - Strony aktów (`/akt/…`), archiwum i mapa witryny korzystają dodatkowo z listy rocznika: `https://api.sejm.gov.pl/eli/acts/DU/{rok}` i szczegółów aktu: `https://api.sejm.gov.pl/eli/acts/DU/{rok}/{pozycja}` (akty zmienione, podstawa prawna, druki sejmowe)

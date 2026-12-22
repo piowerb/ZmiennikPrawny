@@ -77,21 +77,24 @@ const convert = (a: ApiAct): LegalAct => {
   };
 };
 
+const toList = (data: { items?: ApiAct[] }): LegalAct[] =>
+  (Array.isArray(data.items) ? data.items : [])
+    .map(convert)
+    .sort((a, b) => new Date(b.publicationDate).getTime() - new Date(a.publicationDate).getTime() || b.position - a.position);
+
+/** Akty z ostatnich 30 dni prosto z API Sejmu. */
 export async function fetchRecentLegalActs(): Promise<LegalAct[]> {
-  // Jedno zapytanie o akty z ostatnich 30 dni (działa też na przełomie roku).
-  // Zwraca ok. 200 KB zamiast ~800 KB całego rocznika.
   const from = new Date(Date.now() - DAYS_BACK * 86400000).toISOString().slice(0, 10);
   const res = await fetch(own(`${API}/search?publisher=DU&pubDateFrom=${from}&limit=500`));
   if (!res.ok) throw new Error(`API Sejmu: HTTP ${res.status}`);
-  const data = await res.json();
-  const items: ApiAct[] = Array.isArray(data.items) ? data.items : [];
+  return toList(await res.json());
+}
 
-  return items
-    .map(convert)
-    .sort((a, b) => {
-      const diff = new Date(b.publicationDate).getTime() - new Date(a.publicationDate).getTime();
-      return diff !== 0 ? diff : b.position - a.position;
-    });
+/** Ta sama lista z pamięci CDN (api/nowe.js): szybka, ale może być sprzed kilku godzin. */
+export async function fetchQuickList(): Promise<LegalAct[]> {
+  const res = await fetch('/nowe.json');
+  if (!res.ok) throw new Error(`Szybka lista: HTTP ${res.status}`);
+  return toList(await res.json());
 }
 
 /**

@@ -4,7 +4,7 @@ import { load, save } from '../lib/storage';
 
 // Przyciski „Wyjaśnij z…” – ten sam wygląd co „Zapytaj ChatGPT / Google AI” w wyjaśnieniu aktu
 const askBtn =
-  'flex items-center justify-center gap-2 min-h-[44px] px-3 rounded-xl border border-gray-200 bg-white text-sm font-medium text-gray-800 hover:border-[#005130] hover:text-[#005130] dark:bg-transparent dark:border-[#26302b] dark:text-[#e8ece9] dark:hover:border-[#6fd3a2] dark:hover:text-[#6fd3a2] transition-colors';
+  'flex items-center justify-center gap-2 min-h-[44px] px-3 rounded-xl border border-gray-200 bg-white text-sm font-medium text-gray-800 hover:border-[#005130] hover:text-[#005130] dark:bg-transparent dark:border-[#3a4640] dark:text-[#f0f3f1] dark:hover:border-[#6fd3a2] dark:hover:text-[#6fd3a2] transition-colors';
 
 // Nauka: pytania z egzaminów wstępnych na aplikację adwokacką i radcowską.
 // Dane: public/nauka/aplikacja-adwokacka-radcowska.json – przygotowane z zestawów pytań
@@ -125,7 +125,7 @@ function Confetti() {
 }
 
 const chip = (active: boolean) => `inline-flex items-center justify-center px-3.5 min-h-[40px] rounded-full text-sm whitespace-nowrap transition-colors ${
-  active ? 'bg-[#005130] text-white dark:bg-[#1f7a52]' : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-[#1a221e] dark:text-[#c9d1cc] dark:hover:bg-[#222c27]'}`;
+  active ? 'bg-[#005130] text-white dark:bg-[#1f7a52]' : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-[#29322d] dark:text-[#d8dfda] dark:hover:bg-[#333e38]'}`;
 // Ten sam wygląd, ale na całą szerokość komórki siatki; długa nazwa na bardzo wąskim ekranie łamie się na dwie linijki
 const gridChip = (active: boolean) => chip(active).replace('px-3.5', 'w-full gap-1.5 px-2 text-left leading-tight').replace('text-sm', 'text-[13px] min-[375px]:text-sm').replace('whitespace-nowrap', 'py-1.5');
 // Ikonki dziedzin – te same co przy tematach aktów (praca → teczka, administracja → urząd, spółki → sklep, sądy i zawody → waga)
@@ -154,7 +154,7 @@ function DomainChip({ id, label, active, onClick, share }: { id: string; label: 
       <span>{DOMAIN_SHORT[id] ?? label}</span>
       {/* Cienka kreska u dołu: ile pytań z tej dziedziny już opanowane */}
       {pct !== null && (
-        <span className={`absolute left-4 right-4 bottom-1 h-[3px] rounded-full overflow-hidden ${active ? 'bg-white/25' : 'bg-gray-200 dark:bg-[#26302b]'}`} aria-hidden>
+        <span className={`absolute left-4 right-4 bottom-1 h-[3px] rounded-full overflow-hidden ${active ? 'bg-white/25' : 'bg-gray-200 dark:bg-[#3a4640]'}`} aria-hidden>
           <span className={`block h-full w-full rounded-full origin-left zp-grow transition-transform duration-500 ${active ? 'bg-white' : 'bg-[#1f7a52] dark:bg-[#6fd3a2]'}`}
             style={{ transform: `scaleX(${share})` }} />
         </span>
@@ -163,7 +163,7 @@ function DomainChip({ id, label, active, onClick, share }: { id: string; label: 
   );
 }
 const primaryBtn = 'inline-flex items-center justify-center gap-2 px-5 min-h-[48px] rounded-xl font-medium text-white bg-[#005130] hover:bg-[#00633b] disabled:opacity-40 dark:bg-[#1f7a52] dark:hover:bg-[#23885c]';
-const secondaryBtn = 'inline-flex items-center justify-center gap-2 px-4 min-h-[44px] rounded-xl text-sm font-medium border border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-40 dark:border-[#26302b] dark:text-[#c9d1cc] dark:hover:bg-[#1a221e]';
+const secondaryBtn = 'inline-flex items-center justify-center gap-2 px-4 min-h-[44px] rounded-xl text-sm font-medium border border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-40 dark:border-[#3a4640] dark:text-[#d8dfda] dark:hover:bg-[#29322d]';
 
 export function Learn() {
   const [bank, setBank] = useState<Bank | null>(null);
@@ -271,13 +271,13 @@ export function Learn() {
   if (failed) return (
     <div className="p-8 text-center">
       <p className="font-medium text-red-600 dark:text-red-400">Nie udało się wczytać pytań</p>
-      <p className="text-sm mt-1 text-gray-500 dark:text-[#9aa59f]">Sprawdź połączenie z internetem i spróbuj ponownie.</p>
+      <p className="text-sm mt-1 text-gray-500 dark:text-[#b4beb8]">Sprawdź połączenie z internetem i spróbuj ponownie.</p>
       <button onClick={fetchBank} className={`${primaryBtn} mt-4`}>Spróbuj ponownie</button>
     </div>
   );
   if (!bank) return (
     <div className="p-4 space-y-3" aria-busy>
-      {[0, 1, 2].map(i => <div key={i} className="h-20 rounded-2xl bg-gray-100 dark:bg-[#151d19] animate-pulse" />)}
+      {[0, 1, 2].map(i => <div key={i} className="h-20 rounded-2xl bg-gray-100 dark:bg-[#202825] animate-pulse" />)}
     </div>
   );
 
@@ -296,26 +296,26 @@ export function Learn() {
       ) : (
         <>
           {/* Karta startowa: postęp (pierścień), dzisiejszy cel, seria dni i jeden duży przycisk do nauki */}
-          <section className="rounded-3xl border border-[#cfe6da] bg-[#f4faf6] p-5 sm:p-6 dark:border-[#1f3a2c] dark:bg-[#10201a]">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e6f4ed] px-2.5 py-1 text-xs font-semibold text-[#005130] dark:bg-[#143323] dark:text-[#6fd3a2]">
+          <section className="rounded-3xl border border-[#cfe6da] bg-[#f4faf6] p-5 sm:p-6 dark:border-[#2f5140] dark:bg-[#1a2a22]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#e6f4ed] px-2.5 py-1 text-xs font-semibold text-[#005130] dark:bg-[#1d4631] dark:text-[#6fd3a2]">
               <GraduationCapIcon className="w-3.5 h-3.5" aria-hidden />Nauka do egzaminu
             </span>
             <h1 className="mt-3 text-[22px] sm:text-2xl font-bold tracking-tight leading-tight text-balance">{bank.title.replace('Egzamin wstępny na', 'Testy na')}</h1>
-            <p className="mt-1.5 text-sm text-gray-600 dark:text-[#9aa59f] text-pretty">
+            <p className="mt-1.5 text-sm text-gray-600 dark:text-[#b4beb8] text-pretty">
               {bank.questions.length} oficjalnych pytań z egzaminów <span className="whitespace-nowrap">{bank.exams[bank.exams.length - 1].id}–{bank.exams[0].id}</span>, z odpowiedzią i podstawą prawną.
             </p>
 
             <div className="mt-5 flex items-center gap-4">
               <Ring value={masteredAll / bank.questions.length} />
               <div className="min-w-0">
-                <p className="text-sm text-gray-600 dark:text-[#9aa59f]"><b className="text-lg text-gray-900 dark:text-[#e8ece9] tabular-nums">{masteredAll}</b> z {bank.questions.length} opanowanych</p>
+                <p className="text-sm text-gray-600 dark:text-[#b4beb8]"><b className="text-lg text-gray-900 dark:text-[#f0f3f1] tabular-nums">{masteredAll}</b> z {bank.questions.length} opanowanych</p>
                 <div className="mt-2 flex flex-wrap gap-1.5 text-[13px]">
-                  <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 ${today >= DAILY_GOAL ? 'bg-[#005130] text-white dark:bg-[#1f7a52]' : 'bg-white text-gray-700 border border-[#dcebe2] dark:bg-[#151d19] dark:border-[#26302b] dark:text-[#c9d1cc]'}`}>
+                  <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 ${today >= DAILY_GOAL ? 'bg-[#005130] text-white dark:bg-[#1f7a52]' : 'bg-white text-gray-700 border border-[#dcebe2] dark:bg-[#202825] dark:border-[#3a4640] dark:text-[#d8dfda]'}`}>
                     {today >= DAILY_GOAL ? <CircleCheckIcon className="w-3.5 h-3.5" aria-hidden /> : <ListChecksIcon className="w-3.5 h-3.5" aria-hidden />}
                     {today >= DAILY_GOAL ? 'Cel na dziś osiągnięty' : <>Dziś <b className="tabular-nums">{today}/{DAILY_GOAL}</b></>}
                   </span>
                   {streak >= 2 && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#dcebe2] px-2.5 py-1 text-gray-700 dark:bg-[#151d19] dark:border-[#26302b] dark:text-[#c9d1cc]">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#dcebe2] px-2.5 py-1 text-gray-700 dark:bg-[#202825] dark:border-[#3a4640] dark:text-[#d8dfda]">
                       <CalendarCheckIcon className="w-3.5 h-3.5" aria-hidden /><b>{streak}</b> {plural(streak, 'dzień', 'dni', 'dni')} z rzędu
                     </span>
                   )}
@@ -336,11 +336,11 @@ export function Learn() {
 
           {/* Zakres pytań do szybkiej serii */}
           <section className="mt-6" aria-labelledby="zakres">
-            <h2 id="zakres" className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-[#9aa59f]">Zakres pytań</h2>
-            <div role="group" aria-label="Egzamin" className="mt-2 grid grid-cols-4 gap-1 rounded-xl bg-gray-100 p-1 dark:bg-[#151d19]">
+            <h2 id="zakres" className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-[#b4beb8]">Zakres pytań</h2>
+            <div role="group" aria-label="Egzamin" className="mt-2 grid grid-cols-4 gap-1 rounded-xl bg-gray-100 p-1 dark:bg-[#202825]">
               {[{ id: 'all', label: 'Wszystkie' }, ...bank.exams.map(x => ({ id: x.id, label: x.id }))].map(x => (
                 <button key={x.id} onClick={() => setExam(x.id)} aria-pressed={exam === x.id}
-                  className={`min-h-[38px] rounded-lg text-sm font-medium transition-colors ${exam === x.id ? 'bg-white text-[#005130] shadow-sm dark:bg-[#26302b] dark:text-[#6fd3a2]' : 'text-gray-600 hover:text-gray-900 dark:text-[#9aa59f] dark:hover:text-[#e8ece9]'}`}>
+                  className={`min-h-[38px] rounded-lg text-sm font-medium transition-colors ${exam === x.id ? 'bg-white text-[#005130] shadow-sm dark:bg-[#3a4640] dark:text-[#6fd3a2]' : 'text-gray-600 hover:text-gray-900 dark:text-[#b4beb8] dark:hover:text-[#f0f3f1]'}`}>
                   {x.label}
                 </button>
               ))}
@@ -354,7 +354,7 @@ export function Learn() {
 
           {/* Pozostałe tryby */}
           <section className="mt-6" aria-labelledby="tryby">
-            <h2 id="tryby" className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-[#9aa59f]">Inne tryby</h2>
+            <h2 id="tryby" className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-[#b4beb8]">Inne tryby</h2>
             <div className="mt-2 grid gap-2.5 sm:grid-cols-2">
               <ModeCard icon={TimerIcon} title={`Egzamin próbny ${examYear ?? ''}`} text={`150 pytań, ${EXAM_MINUTES} minut, wynik na końcu`}
                 meta={domain === 'all' ? `Próg zaliczenia: ${PASS} z 150` : `Wszystkie dziedziny · próg ${PASS} z 150`} onClick={() => start('exam')} />
@@ -364,10 +364,10 @@ export function Learn() {
             </div>
           </section>
 
-          <div className="mt-6 pt-4 border-t border-gray-200 dark:border-[#26302b] text-xs leading-relaxed text-gray-500 dark:text-[#7f8a84] space-y-1.5">
+          <div className="mt-6 pt-4 border-t border-gray-200 dark:border-[#3a4640] text-xs leading-relaxed text-gray-500 dark:text-[#a3ada7] space-y-1.5">
             {progress.done > 0 && (
               <p className="flex flex-wrap items-center justify-between gap-2">
-                <span>Wszystkich odpowiedzi: <b className="text-gray-700 dark:text-[#c9d1cc]">{progress.done}</b> · poprawnych <b className="text-gray-700 dark:text-[#c9d1cc]">{Math.round(progress.correct / progress.done * 100)}%</b></span>
+                <span>Wszystkich odpowiedzi: <b className="text-gray-700 dark:text-[#d8dfda]">{progress.done}</b> · poprawnych <b className="text-gray-700 dark:text-[#d8dfda]">{Math.round(progress.correct / progress.done * 100)}%</b></span>
                 <button onClick={() => updateProgress(() => EMPTY_PROGRESS)} className="text-xs underline underline-offset-2 min-h-[32px]">Wyzeruj postępy</button>
               </p>
             )}
@@ -386,14 +386,14 @@ function ModeCard({ icon: Icon, title, text, meta, onClick, disabled }: {
 }) {
   return (
     <button onClick={onClick} disabled={disabled}
-      className="group flex items-center gap-3 text-left rounded-2xl border border-gray-200 bg-white p-3.5 min-h-[44px] transition-colors hover:border-[#005130] hover:bg-[#f4faf6] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-gray-200 disabled:hover:bg-white dark:border-[#26302b] dark:bg-transparent dark:hover:border-[#1f7a52] dark:hover:bg-[#10201a] dark:disabled:hover:border-[#26302b] dark:disabled:hover:bg-transparent">
-      <span className="w-11 h-11 shrink-0 grid place-items-center rounded-xl bg-[#e6f4ed] text-[#005130] dark:bg-[#143323] dark:text-[#6fd3a2]"><Icon className="w-5 h-5" aria-hidden /></span>
+      className="group flex items-center gap-3 text-left rounded-2xl border border-gray-200 bg-white p-3.5 min-h-[44px] transition-colors hover:border-[#005130] hover:bg-[#f4faf6] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-gray-200 disabled:hover:bg-white dark:border-[#3a4640] dark:bg-transparent dark:hover:border-[#1f7a52] dark:hover:bg-[#1a2a22] dark:disabled:hover:border-[#3a4640] dark:disabled:hover:bg-transparent">
+      <span className="w-11 h-11 shrink-0 grid place-items-center rounded-xl bg-[#e6f4ed] text-[#005130] dark:bg-[#1d4631] dark:text-[#6fd3a2]"><Icon className="w-5 h-5" aria-hidden /></span>
       <span className="flex-1 min-w-0">
         <span className="block font-semibold leading-snug">{title}</span>
-        <span className="block text-[13px] text-gray-600 dark:text-[#9aa59f] leading-snug">{text}</span>
+        <span className="block text-[13px] text-gray-600 dark:text-[#b4beb8] leading-snug">{text}</span>
         <span className="block mt-0.5 text-xs font-medium text-[#005130] dark:text-[#6fd3a2]">{meta}</span>
       </span>
-      {!disabled && <ChevronRightIcon className="w-4 h-4 shrink-0 text-gray-400 group-hover:text-[#005130] group-hover:translate-x-0.5 transition dark:text-[#5f6b65] dark:group-hover:text-[#6fd3a2]" aria-hidden />}
+      {!disabled && <ChevronRightIcon className="w-4 h-4 shrink-0 text-gray-400 group-hover:text-[#005130] group-hover:translate-x-0.5 transition dark:text-[#8f9a94] dark:group-hover:text-[#6fd3a2]" aria-hidden />}
     </button>
   );
 }
@@ -405,7 +405,7 @@ function Ring({ value }: { value: number }) {
   return (
     <div className="relative w-[84px] h-[84px] shrink-0" role="img" aria-label={`Opanowane ${pct}% pytań`}>
       <svg viewBox="0 0 84 84" className="w-full h-full -rotate-90" aria-hidden>
-        <circle cx="42" cy="42" r={r} fill="none" strokeWidth="8" className="stroke-[#dcebe2] dark:stroke-[#1f2a24]" />
+        <circle cx="42" cy="42" r={r} fill="none" strokeWidth="8" className="stroke-[#dcebe2] dark:stroke-[#2f3a35]" />
         <circle cx="42" cy="42" r={r} fill="none" strokeWidth="8" strokeLinecap="round" className="stroke-[#005130] dark:stroke-[#6fd3a2] zp-ring transition-[stroke-dashoffset] duration-700"
           style={{ strokeDasharray: c, strokeDashoffset: c * (1 - v), ['--c' as string]: c } as CSSProperties} />
       </svg>
@@ -475,22 +475,22 @@ function Quiz({ run, setRun, examMeta, domainLabel, onAnswer, onFinish, onQuit }
     <div ref={rootRef} className="scroll-mt-4">
       <div className="flex items-center justify-between gap-3">
         {/* W egzaminie „Zakończ” pokazuje wynik zamiast wyrzucać odpowiedzi */}
-        <button onClick={() => (isExam && answeredCount > 0 ? onFinish(run) : onQuit())} className="inline-flex items-center gap-1 min-h-[40px] text-sm text-gray-600 dark:text-[#9aa59f]">
+        <button onClick={() => (isExam && answeredCount > 0 ? onFinish(run) : onQuit())} className="inline-flex items-center gap-1 min-h-[40px] text-sm text-gray-600 dark:text-[#b4beb8]">
           <XIcon className="w-4 h-4" />Zakończ
         </button>
-        <span className="inline-flex items-center gap-1.5 text-sm font-medium leading-none tabular-nums text-gray-700 dark:text-[#c9d1cc]">
+        <span className="inline-flex items-center gap-1.5 text-sm font-medium leading-none tabular-nums text-gray-700 dark:text-[#d8dfda]">
           {isExam && <TimerIcon className="w-4 h-4 flex-shrink-0" aria-hidden />}
           <span>{isExam ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : run.mode === 'review' ? 'Powtórka' : 'Seria'}</span>
-          <span className="text-gray-400 dark:text-[#5f6b65]" aria-hidden>·</span>
+          <span className="text-gray-400 dark:text-[#8f9a94]" aria-hidden>·</span>
           <span>{run.index + 1}/{run.items.length}</span>
         </span>
       </div>
-      <div className="mt-2 h-1.5 rounded-full bg-gray-100 dark:bg-[#1a221e] overflow-hidden" aria-hidden>
+      <div className="mt-2 h-1.5 rounded-full bg-gray-100 dark:bg-[#29322d] overflow-hidden" aria-hidden>
         <div className="h-full rounded-full bg-[#005130] dark:bg-[#6fd3a2] transition-[width] duration-300"
           style={{ width: `${((isExam ? answeredCount : run.index + (revealed ? 1 : 0)) / run.items.length) * 100}%` }} />
       </div>
 
-      <p className="mt-5 text-xs text-gray-500 dark:text-[#9aa59f]">Egzamin {q.e} · pytanie {q.n} · {domainLabel(q.d)}</p>
+      <p className="mt-5 text-xs text-gray-500 dark:text-[#b4beb8]">Egzamin {q.e} · pytanie {q.n} · {domainLabel(q.d)}</p>
       <h2 className="mt-1.5 text-[17px] sm:text-lg font-semibold leading-snug text-pretty">{q.q}</h2>
 
       <div className="mt-4 space-y-2.5" role="radiogroup" aria-label="Odpowiedzi">
@@ -500,18 +500,18 @@ function Quiz({ run, setRun, examMeta, domainLabel, onAnswer, onFinish, onQuit }
           return (
             <button key={i} role="radio" aria-checked={isChosen} onClick={() => choose(i)} disabled={revealed}
               className={`w-full flex items-start gap-3 text-left rounded-xl border p-3.5 min-h-[52px] transition-colors ${{
-                idle: 'border-gray-200 hover:border-[#005130] hover:bg-[#f4faf6] dark:border-[#26302b] dark:hover:border-[#1f7a52] dark:hover:bg-[#10201a]',
-                sel: 'border-[#005130] bg-[#e6f4ed] dark:border-[#6fd3a2] dark:bg-[#143323]',
-                ok: 'border-[#1f7a52] bg-[#e6f4ed] dark:border-[#6fd3a2] dark:bg-[#143323]',
+                idle: 'border-gray-200 hover:border-[#005130] hover:bg-[#f4faf6] dark:border-[#3a4640] dark:hover:border-[#1f7a52] dark:hover:bg-[#1a2a22]',
+                sel: 'border-[#005130] bg-[#e6f4ed] dark:border-[#6fd3a2] dark:bg-[#1d4631]',
+                ok: 'border-[#1f7a52] bg-[#e6f4ed] dark:border-[#6fd3a2] dark:bg-[#1d4631]',
                 bad: 'border-red-400 bg-red-50 dark:border-red-400/60 dark:bg-red-950/40',
-                dim: 'border-gray-200 opacity-60 dark:border-[#26302b]',
+                dim: 'border-gray-200 opacity-60 dark:border-[#3a4640]',
               }[state]}`}>
               <span className={`w-7 h-7 shrink-0 grid place-items-center rounded-full text-sm font-semibold ${{
-                idle: 'bg-gray-100 text-gray-700 dark:bg-[#1a221e] dark:text-[#c9d1cc]',
+                idle: 'bg-gray-100 text-gray-700 dark:bg-[#29322d] dark:text-[#d8dfda]',
                 sel: 'bg-[#005130] text-white dark:bg-[#1f7a52]',
                 ok: 'bg-[#005130] text-white dark:bg-[#1f7a52]',
                 bad: 'bg-red-600 text-white',
-                dim: 'bg-gray-100 text-gray-500 dark:bg-[#1a221e]',
+                dim: 'bg-gray-100 text-gray-500 dark:bg-[#29322d]',
               }[state]}`}>
                 {state === 'ok' ? <CheckIcon className="w-4 h-4 zp-pop" strokeWidth={3} /> : state === 'bad' ? <XIcon className="w-4 h-4 zp-pop" strokeWidth={3} /> : LETTERS[i]}
               </span>
@@ -522,12 +522,12 @@ function Quiz({ run, setRun, examMeta, domainLabel, onAnswer, onFinish, onQuit }
       </div>
 
       {revealed && (
-        <div className="mt-4 rounded-2xl border border-[#cfe6da] bg-[#f4faf6] p-4 dark:border-[#1f3a2c] dark:bg-[#10201a]" aria-live="polite">
+        <div className="mt-4 rounded-2xl border border-[#cfe6da] bg-[#f4faf6] p-4 dark:border-[#2f5140] dark:bg-[#1a2a22]" aria-live="polite">
           <p className={`font-semibold ${chosen === q.a ? 'text-[#005130] dark:text-[#6fd3a2]' : 'text-red-700 dark:text-red-300'}`}>
             {chosen === q.a ? 'Dobrze!' : `Poprawna odpowiedź: ${LETTERS[q.a]}`}
           </p>
-          <p className="mt-1.5 text-sm text-gray-700 dark:text-[#c9d1cc]"><span className="text-gray-500 dark:text-[#9aa59f]">Podstawa prawna: </span>{q.b}</p>
-          <p className="mt-1 text-xs text-gray-500 dark:text-[#9aa59f]">Stan prawny na dzień egzaminu{meta ? ` (${fmtDate(meta.date)})` : ''}.</p>
+          <p className="mt-1.5 text-sm text-gray-700 dark:text-[#d8dfda]"><span className="text-gray-500 dark:text-[#b4beb8]">Podstawa prawna: </span>{q.b}</p>
+          <p className="mt-1 text-xs text-gray-500 dark:text-[#b4beb8]">Stan prawny na dzień egzaminu{meta ? ` (${fmtDate(meta.date)})` : ''}.</p>
           <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
             <a href={`https://chatgpt.com/?q=${ask}`} target="_blank" rel="noopener noreferrer" className={askBtn}>
               Wyjaśnij z ChatGPT<ExternalLinkIcon className="w-4 h-4" aria-hidden />
@@ -550,7 +550,7 @@ function Quiz({ run, setRun, examMeta, domainLabel, onAnswer, onFinish, onQuit }
       </div>
       {isExam && !last && (
         <div className="mt-3 text-right">
-          <button onClick={() => onFinish(run)} className="text-sm text-gray-500 underline underline-offset-2 dark:text-[#9aa59f] min-h-[40px]">
+          <button onClick={() => onFinish(run)} className="text-sm text-gray-500 underline underline-offset-2 dark:text-[#b4beb8] min-h-[40px]">
             Zakończ test teraz ({answeredCount}/{run.items.length} odpowiedzi)
           </button>
         </div>
@@ -582,21 +582,21 @@ function Result({ run, examMeta, progress, before, onRetryWrong, onMenu }: {
 
   return (
     <div>
-      <div className="rounded-2xl border border-gray-200 dark:border-[#26302b] p-5 text-center">
-        <p className="text-sm text-gray-500 dark:text-[#9aa59f]">{isExam ? `Egzamin próbny ${run.examId}` : run.mode === 'review' ? 'Powtórka' : 'Szybka seria'}</p>
-        <p className="mt-1 text-4xl font-bold tracking-tight tabular-nums" aria-label={`${correct} z ${total}`}>{shown}<span className="text-gray-400 dark:text-[#5f6b65]">/{total}</span></p>
-        <p className="mt-1 text-sm text-gray-600 dark:text-[#9aa59f]">{pct}% poprawnych odpowiedzi{skipped > 0 ? ` · bez odpowiedzi: ${skipped}` : ''}</p>
+      <div className="rounded-2xl border border-gray-200 dark:border-[#3a4640] p-5 text-center">
+        <p className="text-sm text-gray-500 dark:text-[#b4beb8]">{isExam ? `Egzamin próbny ${run.examId}` : run.mode === 'review' ? 'Powtórka' : 'Szybka seria'}</p>
+        <p className="mt-1 text-4xl font-bold tracking-tight tabular-nums" aria-label={`${correct} z ${total}`}>{shown}<span className="text-gray-400 dark:text-[#8f9a94]">/{total}</span></p>
+        <p className="mt-1 text-sm text-gray-600 dark:text-[#b4beb8]">{pct}% poprawnych odpowiedzi{skipped > 0 ? ` · bez odpowiedzi: ${skipped}` : ''}</p>
         {isExam && (
-          <p className={`mt-3 inline-block rounded-full px-3 py-1 text-sm font-medium ${passed ? 'bg-[#e6f4ed] text-[#005130] dark:bg-[#143323] dark:text-[#6fd3a2]' : 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300'}`}>
+          <p className={`mt-3 inline-block rounded-full px-3 py-1 text-sm font-medium ${passed ? 'bg-[#e6f4ed] text-[#005130] dark:bg-[#1d4631] dark:text-[#6fd3a2]' : 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300'}`}>
             {passed ? 'Zdane – próg to 100 punktów' : `Do zaliczenia zabrakło ${PASS - correct} ${plural(PASS - correct, 'punktu', 'punktów', 'punktów')}`}
           </p>
         )}
         {passed && <Confetti />}
         {(gained > 0 || goalReached || streak >= 2) && (
           <ul className="mt-4 flex flex-wrap justify-center gap-2 text-sm">
-            {gained > 0 && <li className="zp-pop inline-flex items-center gap-1.5 rounded-full bg-[#e6f4ed] px-3 py-1 text-[#005130] dark:bg-[#143323] dark:text-[#6fd3a2]"><CheckIcon className="w-4 h-4" aria-hidden />+{gained} {plural(gained, 'opanowane pytanie', 'opanowane pytania', 'opanowanych pytań')}</li>}
-            {goalReached && <li className="zp-pop inline-flex items-center gap-1.5 rounded-full bg-[#e6f4ed] px-3 py-1 text-[#005130] dark:bg-[#143323] dark:text-[#6fd3a2]"><CircleCheckIcon className="w-4 h-4" aria-hidden />Cel na dziś osiągnięty</li>}
-            {streak >= 2 && <li className="zp-pop inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 text-gray-700 dark:bg-[#1a221e] dark:text-[#c9d1cc]"><CalendarCheckIcon className="w-4 h-4" aria-hidden />{streak} {plural(streak, 'dzień', 'dni', 'dni')} z rzędu</li>}
+            {gained > 0 && <li className="zp-pop inline-flex items-center gap-1.5 rounded-full bg-[#e6f4ed] px-3 py-1 text-[#005130] dark:bg-[#1d4631] dark:text-[#6fd3a2]"><CheckIcon className="w-4 h-4" aria-hidden />+{gained} {plural(gained, 'opanowane pytanie', 'opanowane pytania', 'opanowanych pytań')}</li>}
+            {goalReached && <li className="zp-pop inline-flex items-center gap-1.5 rounded-full bg-[#e6f4ed] px-3 py-1 text-[#005130] dark:bg-[#1d4631] dark:text-[#6fd3a2]"><CircleCheckIcon className="w-4 h-4" aria-hidden />Cel na dziś osiągnięty</li>}
+            {streak >= 2 && <li className="zp-pop inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1 text-gray-700 dark:bg-[#29322d] dark:text-[#d8dfda]"><CalendarCheckIcon className="w-4 h-4" aria-hidden />{streak} {plural(streak, 'dzień', 'dni', 'dni')} z rzędu</li>}
           </ul>
         )}
         <div className="mt-5 flex flex-wrap justify-center gap-2">
@@ -613,12 +613,12 @@ function Result({ run, examMeta, progress, before, onRetryWrong, onMenu }: {
               const a = run.answers[run.items.indexOf(q)];
               const meta = examMeta(q.e);
               return (
-                <li key={q.id} className="rounded-xl border border-gray-200 dark:border-[#26302b] p-4 text-sm">
-                  <p className="text-xs text-gray-500 dark:text-[#9aa59f]">Egzamin {q.e} · pytanie {q.n}</p>
+                <li key={q.id} className="rounded-xl border border-gray-200 dark:border-[#3a4640] p-4 text-sm">
+                  <p className="text-xs text-gray-500 dark:text-[#b4beb8]">Egzamin {q.e} · pytanie {q.n}</p>
                   <p className="mt-1 font-medium leading-snug">{q.q}</p>
                   {a !== null && a !== undefined && <p className="mt-2 text-red-700 dark:text-red-300">Twoja odpowiedź: {LETTERS[a]}. {q.o[a]}</p>}
                   <p className="mt-1 text-[#005130] dark:text-[#6fd3a2]">Poprawna: {LETTERS[q.a]}. {q.o[q.a]}</p>
-                  <p className="mt-1 text-gray-600 dark:text-[#9aa59f]">{q.b}{meta ? ` · stan prawny na ${fmtDate(meta.date)}` : ''}</p>
+                  <p className="mt-1 text-gray-600 dark:text-[#b4beb8]">{q.b}{meta ? ` · stan prawny na ${fmtDate(meta.date)}` : ''}</p>
                 </li>
               );
             })}

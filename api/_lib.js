@@ -219,7 +219,7 @@ export const icon = name => `<svg viewBox="0 0 24 24" width="18" height="18" fil
 const CSS = `
 :root{--green:#005130;--green-h:#003d24;--mint:#e6f4ed;--mint-h:#d3ecdf;--bg:#fff;--soft:#f9fafb;--ink:#111827;--ink2:#1f2937;--muted:#6b7280;--line:#e5e7eb;--chev:#d1d5db;
 --ai-bg:#f4faf6;--ai-line:#cfe6da;--sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color-scheme:light dark}
-@media (prefers-color-scheme:dark){:root{--green:#6fd3a2;--green-h:#8fe0b8;--mint:#143323;--mint-h:#1a4430;--bg:#0e1311;--soft:#151d19;--ink:#e8ece9;--ink2:#c9d1cc;--muted:#9aa59f;--line:#26302b;--chev:#3a4640;--ai-bg:#111a15;--ai-line:#1f3a2c}}
+@media (prefers-color-scheme:dark){:root{--green:#6fd3a2;--green-h:#8fe0b8;--mint:#1d4631;--mint-h:#25573e;--bg:#151a18;--soft:#202825;--ink:#f0f3f1;--ink2:#d8dfda;--muted:#b4beb8;--line:#3a4640;--chev:#55635c;--ai-bg:#1b2621;--ai-line:#2f5140}}
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{font-family:var(--sans);background:var(--bg);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
@@ -303,7 +303,7 @@ main .wrap>.day+.list,main .wrap>.list+.day{margin-top:0}
 .months a{display:inline-flex;min-height:40px;align-items:center;padding:0 14px;border-radius:999px;text-decoration:none;font-size:14px;background:#f3f4f6;color:#374151}
 .months a:hover{background:#e5e7eb}
 .months a[aria-current]{background:var(--green);color:#fff}
-@media (prefers-color-scheme:dark){.months a{background:#1a221e;color:#c9d1cc}.months a:hover{background:#222c27}.months a[aria-current]{background:#1f7a52}}
+@media (prefers-color-scheme:dark){.months a{background:#29322d;color:#d8dfda}.months a:hover{background:#333e38}.months a[aria-current]{background:#1f7a52}}
 .tl{list-style:none;border-left:2px solid var(--line);margin-left:6px}
 .tl li{position:relative;padding-left:16px}
 .tl li+li{margin-top:12px}
@@ -319,7 +319,7 @@ main .wrap>.day+.list,main .wrap>.list+.day{margin-top:0}
 .tl .why summary:hover .w{color:var(--green)}
 .tl .why .ico{display:inline-block;vertical-align:-2px;margin-left:6px;color:var(--green);opacity:.55;transition:opacity .15s}
 .tl .why summary:hover .ico,.tl .why[open] .ico{opacity:1}
-@media (prefers-color-scheme:dark){.tl li::before{border-color:#3a4640}}
+@media (prefers-color-scheme:dark){.tl li::before{border-color:#55635c}}
 .box{background:var(--ai-bg);border:1px solid var(--ai-line);border-radius:16px;padding:14px 16px;font-size:14px;color:var(--ink2)}
 .box a{color:var(--green);font-weight:500}
 .note-s{font-size:12px;color:var(--muted)}

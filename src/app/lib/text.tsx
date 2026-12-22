@@ -148,7 +148,7 @@ export function Highlight({ text, query }: { text: string; query: string }) {
     <>
       {parts.map((p, i) =>
         p.hit ? (
-          <mark key={i} className="bg-[#e6f4ed] text-[#005130] dark:bg-[#143323] dark:text-[#6fd3a2] rounded-sm px-0.5">
+          <mark key={i} className="bg-[#e6f4ed] text-[#005130] dark:bg-[#1d4631] dark:text-[#6fd3a2] rounded-sm px-0.5">
             {p.t}
           </mark>
         ) : (

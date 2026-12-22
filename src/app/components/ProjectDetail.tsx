@@ -32,7 +32,7 @@ export function ProjectDetail({ project: p, search }: { project: Project; search
   const q = encodeURIComponent(askPrompt);
 
   const secondaryBtn =
-    'flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl border border-gray-200 text-sm font-medium text-gray-800 hover:border-[#005130] hover:text-[#005130] dark:border-[#26302b] dark:text-[#e8ece9] dark:hover:border-[#6fd3a2] dark:hover:text-[#6fd3a2] transition-colors';
+    'flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl border border-gray-200 text-sm font-medium text-gray-800 hover:border-[#005130] hover:text-[#005130] dark:border-[#3a4640] dark:text-[#f0f3f1] dark:hover:border-[#6fd3a2] dark:hover:text-[#6fd3a2] transition-colors';
 
   return (
     <article className="p-5 space-y-5">
@@ -40,7 +40,7 @@ export function ProjectDetail({ project: p, search }: { project: Project; search
         <ProjectBadges project={p} />
       </div>
 
-      <h1 className="text-2xl font-bold leading-snug text-gray-900 dark:text-[#e8ece9]">
+      <h1 className="text-2xl font-bold leading-snug text-gray-900 dark:text-[#f0f3f1]">
         <Highlight text={p.title} query={search} />
       </h1>
 
@@ -53,16 +53,16 @@ export function ProjectDetail({ project: p, search }: { project: Project; search
 
       {p.description && (
         <div>
-          <h2 className="text-sm font-semibold text-gray-500 dark:text-[#9aa59f] mb-1">O czym jest projekt</h2>
-          <p className="text-gray-800 dark:text-[#c9d1cc] leading-relaxed">{capitalizeFirst(p.description)}</p>
-          <p className="text-xs mt-1.5 text-gray-500 dark:text-[#7f8a84]">Opis: Kancelaria Sejmu. Treść projektu może się jeszcze zmienić w trakcie prac.</p>
+          <h2 className="text-sm font-semibold text-gray-500 dark:text-[#b4beb8] mb-1">O czym jest projekt</h2>
+          <p className="text-gray-800 dark:text-[#d8dfda] leading-relaxed">{capitalizeFirst(p.description)}</p>
+          <p className="text-xs mt-1.5 text-gray-500 dark:text-[#a3ada7]">Opis: Kancelaria Sejmu. Treść projektu może się jeszcze zmienić w trakcie prac.</p>
         </div>
       )}
 
       {stages.length > 0 && (
         <div>
-          <h2 className="text-sm font-semibold text-gray-500 dark:text-[#9aa59f] mb-2">Przebieg prac</h2>
-          <ol className="relative border-l-2 border-gray-200 dark:border-[#26302b] ml-1.5 space-y-3">
+          <h2 className="text-sm font-semibold text-gray-500 dark:text-[#b4beb8] mb-2">Przebieg prac</h2>
+          <ol className="relative border-l-2 border-gray-200 dark:border-[#3a4640] ml-1.5 space-y-3">
             {stages.map((s, i) => {
               const info = stageInfo(s.name, s.decision);
               const hint = [info?.hint, info?.decisionHint].filter(Boolean).join(' ');
@@ -72,12 +72,12 @@ export function ProjectDetail({ project: p, search }: { project: Project; search
                   aria-hidden
                   className={`absolute -left-[7px] top-1.5 w-3 h-3 rounded-full border-2 ${i === 0
                     ? 'bg-[#005130] border-[#005130] dark:bg-[#6fd3a2] dark:border-[#6fd3a2]'
-                    : 'bg-white border-gray-300 dark:bg-[#0e1311] dark:border-[#3a4640]'}`}
+                    : 'bg-white border-gray-300 dark:bg-[#151a18] dark:border-[#55635c]'}`}
                 />
                 {(() => {
                   const head = (
                     <>
-                      <p className={`text-sm ${i === 0 ? 'font-semibold text-gray-900 dark:text-[#e8ece9]' : 'text-gray-800 dark:text-[#c9d1cc]'} ${hint ? 'group-hover:text-[#005130] dark:group-hover:text-[#6fd3a2]' : ''}`}>
+                      <p className={`text-sm ${i === 0 ? 'font-semibold text-gray-900 dark:text-[#f0f3f1]' : 'text-gray-800 dark:text-[#d8dfda]'} ${hint ? 'group-hover:text-[#005130] dark:group-hover:text-[#6fd3a2]' : ''}`}>
                         {hint ? s.name.split(' ').slice(0, -1).join(' ') + ' ' : s.name}
                         {hint && (
                           <span className="whitespace-nowrap">
@@ -86,8 +86,8 @@ export function ProjectDetail({ project: p, search }: { project: Project; search
                           </span>
                         )}
                       </p>
-                      <p className="text-xs text-gray-500 dark:text-[#9aa59f]">
-                        {info?.where && <span className="font-semibold text-gray-700 dark:text-[#c9d1cc]">{info.where} · </span>}
+                      <p className="text-xs text-gray-500 dark:text-[#b4beb8]">
+                        {info?.where && <span className="font-semibold text-gray-700 dark:text-[#d8dfda]">{info.where} · </span>}
                         {s.date ? fmt(s.date) : 'bez daty'}
                         {s.decision ? ` · ${s.decision}` : ''}
                       </p>
@@ -97,7 +97,7 @@ export function ProjectDetail({ project: p, search }: { project: Project; search
                   return hint ? (
                     <details className="group" open={i === 0}>
                       <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">{head}</summary>
-                      <p className="text-xs leading-relaxed mt-0.5 text-gray-500 dark:text-[#9aa59f]">{hint}</p>
+                      <p className="text-xs leading-relaxed mt-0.5 text-gray-500 dark:text-[#b4beb8]">{hint}</p>
                     </details>
                   ) : head;
                 })()}
@@ -105,7 +105,7 @@ export function ProjectDetail({ project: p, search }: { project: Project; search
               );
             })}
           </ol>
-          <p className="text-xs mt-2.5 text-gray-500 dark:text-[#7f8a84]">Kliknij etap, żeby zobaczyć, co oznacza. Objaśnienia są uproszczone – na podstawie Konstytucji i Regulaminu Sejmu.</p>
+          <p className="text-xs mt-2.5 text-gray-500 dark:text-[#a3ada7]">Kliknij etap, żeby zobaczyć, co oznacza. Objaśnienia są uproszczone – na podstawie Konstytucji i Regulaminu Sejmu.</p>
         </div>
       )}
 
@@ -126,8 +126,8 @@ export function ProjectDetail({ project: p, search }: { project: Project; search
         </div>
       </div>
 
-      <div className="rounded-2xl border border-[#cfe6da] bg-[#f4faf6] p-4 space-y-2 dark:border-[#1f3a2c] dark:bg-[#111a15]">
-        <p className="text-sm font-medium text-gray-700 dark:text-[#c9d1cc]">Masz pytanie do tego projektu?</p>
+      <div className="rounded-2xl border border-[#cfe6da] bg-[#f4faf6] p-4 space-y-2 dark:border-[#2f5140] dark:bg-[#1b2621]">
+        <p className="text-sm font-medium text-gray-700 dark:text-[#d8dfda]">Masz pytanie do tego projektu?</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <a href={`https://chatgpt.com/?q=${q}`} target="_blank" rel="noopener noreferrer" className={`${secondaryBtn} bg-white dark:bg-transparent`}>
             Zapytaj ChatGPT <ExternalLinkIcon className="w-4 h-4" aria-hidden />
@@ -136,7 +136,7 @@ export function ProjectDetail({ project: p, search }: { project: Project; search
             Zapytaj Google AI <ExternalLinkIcon className="w-4 h-4" aria-hidden />
           </a>
         </div>
-        <p className="text-xs text-gray-500 dark:text-[#7f8a84]">Otworzy się nowa karta z gotowym pytaniem. Google AI (tryb AI w wyszukiwarce, oparty na Gemini) odpowiada od razu, także bez logowania.</p>
+        <p className="text-xs text-gray-500 dark:text-[#a3ada7]">Otworzy się nowa karta z gotowym pytaniem. Google AI (tryb AI w wyszukiwarce, oparty na Gemini) odpowiada od razu, także bez logowania.</p>
       </div>
     </article>
   );
@@ -144,10 +144,10 @@ export function ProjectDetail({ project: p, search }: { project: Project; search
 
 function Info({ label, value, note, className = '' }: { label: string; value: string; note?: string; className?: string }) {
   return (
-    <div className={`p-4 rounded-xl bg-gray-50 dark:bg-[#151d19] ${className}`}>
-      <dt className="text-xs text-gray-500 dark:text-[#9aa59f] mb-1">{label}</dt>
-      <dd className="font-semibold text-gray-900 dark:text-[#e8ece9]">{value}</dd>
-      {note && <dd className="text-xs mt-0.5 text-gray-500 dark:text-[#9aa59f]">{note}</dd>}
+    <div className={`p-4 rounded-xl bg-gray-50 dark:bg-[#202825] ${className}`}>
+      <dt className="text-xs text-gray-500 dark:text-[#b4beb8] mb-1">{label}</dt>
+      <dd className="font-semibold text-gray-900 dark:text-[#f0f3f1]">{value}</dd>
+      {note && <dd className="text-xs mt-0.5 text-gray-500 dark:text-[#b4beb8]">{note}</dd>}
     </div>
   );
 }

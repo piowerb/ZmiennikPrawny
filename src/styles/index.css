@@ -57,7 +57,7 @@
   background-size: 200% 100%;
   animation: zp-shimmer 1.4s ease-in-out infinite;
 }
-.dark .zp-shimmer { background-image: linear-gradient(90deg, #1a2a21 0%, #24382d 50%, #1a2a21 100%); }
+.dark .zp-shimmer { background-image: linear-gradient(90deg, #24372c 0%, #30473a 50%, #24372c 100%); }
 @keyframes zp-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @media (prefers-reduced-motion: reduce) { .zp-shimmer { animation: none; } }
 

@@ -27,8 +27,8 @@
     <!-- Nazwa witryny w wynikach Google -->
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"ZmiennikPrawny","alternateName":"Zmiennik Prawny","url":"https://app.zmiennikprawny.pl/","inLanguage":"pl-PL"}</script>
 
-    <!-- Lista aktów przychodzi z API Sejmu, więc połączenie otwieramy od razu, nie czekając na skrypt -->
-    <link rel="preconnect" href="https://api.sejm.gov.pl" crossorigin />
+    <!-- Lista aktów pobiera się od razu, nie czekając na skrypt -->
+    <link rel="preload" href="/nowe.json" as="fetch" crossorigin="anonymous" />
 
     <!-- Ikony i PWA -->
     <link rel="icon" href="/favicon.ico" sizes="any" />
