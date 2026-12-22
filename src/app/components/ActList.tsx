@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { ChevronRightIcon } from 'lucide-react';
 import { LegalAct } from '../types/LegalAct';
 import { TopicIcon } from '../lib/topicIcon';
+import { isConsolidated } from '../../shared/status.js';
 import { CATEGORY_META, Highlight, dayHeading, daysFromToday, effectiveLabel, fmt, publishedLabel } from '../lib/text';
 
 interface Props {
@@ -75,6 +76,9 @@ function ActRow({ act: a, search, groupBy, onOpen }: { act: LegalAct; search: st
           <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${cat.cls}`}>{cat.label}</span>
           {groupBy === 'none' && a.status && a.status !== 'obowiązujący' && (
             <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-gray-100 text-gray-600 dark:bg-[#2f3a35] dark:text-[#b4beb8]">{a.status}</span>
+          )}
+          {groupBy === 'none' && isConsolidated(a) && !a.dead && (
+            <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-[#e6f4ed] text-[#005130] dark:bg-[#1d4631] dark:text-[#6fd3a2]">Aktualny tekst jednolity</span>
           )}
           {a.isNew && (
             <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-[#e6f4ed] text-[#005130] dark:bg-[#1d4631] dark:text-[#6fd3a2]">Nowy</span>

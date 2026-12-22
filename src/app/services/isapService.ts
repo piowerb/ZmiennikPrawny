@@ -1,8 +1,8 @@
 import { LegalAct, LegalActCategory } from '../types/LegalAct';
 import { naturalKeyword } from '../lib/keywords';
-import { searchTerms } from '../lib/text';
+import { fold, searchTerms } from '../lib/text';
 import { issuingBody as organOf } from '../../shared/organ.js';
-import { isDead, newerText, statusText } from '../../shared/status.js';
+import { isConsolidated, isDead, newerText, statusText } from '../../shared/status.js';
 
 const API = 'https://api.sejm.gov.pl/eli/acts';
 const DAYS_BACK = 30;
@@ -136,6 +136,19 @@ export const parseSignature = (query: string): { year: number; pos: number } | n
 };
 
 /**
+ * Obowiązujący tekst jednolity ustawy, której nazwę ktoś wpisał („VAT”, „kodeks pracy”). Wyniki są od najnowszych,
+ * więc bez tego ustawa ginęłaby pod swoimi nowelizacjami.
+ */
+function mainAct(acts: LegalAct[], terms: string[]): LegalAct | undefined {
+  const wanted = terms.map(fold);
+  return acts
+    .filter(a => isConsolidated(a) && !a.dead)
+    .map(a => ({ a, name: fold(a.title.split(/jednolitego tekstu ustawy\s+/i)[1] ?? '').replace(/^z dnia .+? r\.\s*/, '').replace(/^[-–]\s*/, '') }))
+    .filter(({ name }) => wanted.some(t => name.includes(t) && name.length <= t.length + 14))
+    .sort((x, y) => x.name.length - y.name.length)[0]?.a;
+}
+
+/**
  * Wyszukiwanie w całym Dzienniku Ustaw (nie tylko w ostatnich 30 dniach) – po tytule albo sygnaturze.
  * API Sejmu zwraca najnowsze akty jako pierwsze.
  */
@@ -160,5 +173,6 @@ export async function searchAllActs(query: string, signal?: AbortSignal): Promis
   const seen = new Set<string>();
   const acts = results.flatMap(r => r.items).map(convert).filter(a => !seen.has(a.id) && seen.add(a.id))
     .sort((a, b) => b.publicationDate.localeCompare(a.publicationDate) || b.position - a.position);
-  return { acts, total: results.reduce((n, r) => n + r.total, 0) };
+  const main = mainAct(acts, terms);
+  return { acts: main ? [main, ...acts.filter(a => a !== main)] : acts, total: results.reduce((n, r) => n + r.total, 0) };
 }
