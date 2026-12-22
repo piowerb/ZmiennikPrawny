@@ -8,7 +8,7 @@
 // Działa w Kalendarzu Google, Apple i Outlooku.
 
 import {
-  CHEV, LANDING, SITE, actItem, actPath, actUrl, category, clip, dni, entryStages, esc, fetchAct, fetchEffective, fetchRecent, fetchUpcoming, fmtDate, fmtNum,
+  LANDING, SITE, actItem, actPath, actUrl, category, clip, dni, entryStages, esc, fetchAct, fetchEffective, fetchRecent, fetchUpcoming, fmtDate, fmtNum,
   issuingBody, matchesTopic, notFound, page, plural, send, serverError, shortTitle, signature, todayPl, topicsOf, vacatioDays,
 } from './_lib.js';
 
@@ -217,7 +217,6 @@ async function calendarPage(req, res) {
   const google = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`;
   const filtered = !!(f.temat || f.rodzaj);
   const sel = v => (f.rodzaj === v ? ' selected' : '');
-  const field = 'width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit';
 
   // Najbliższe dni z wydarzeniami – podgląd tego, co pojawi się w kalendarzu
   const days = new Map();
@@ -226,7 +225,7 @@ async function calendarPage(req, res) {
     days.get(a.entryIntoForce).push(a);
   }
   const preview = [...days].slice(0, 6).map(([d, list]) =>
-    `<p class="day"><a href="/kalendarz/${d}">${esc(fmtDate(d))} r.</a><span> · ${list.length}</span></p><ul class="list">${list.map(a => `<li><a href="${actPath(a)}"><span class="c"><span class="pills"><span class="pill ${category(a.type, a.title).cls}">${esc(category(a.type, a.title).label)}</span></span><span class="t">${esc(a.title)}</span><span class="m"><b>${esc(signature(a))}</b></span></span>${CHEV}</a></li>`).join('')}</ul>`).join('');
+    `<p class="day"><a href="/kalendarz/${d}">${esc(fmtDate(d))} r.</a></p><ul class="list">${list.map(a => actItem(a, today, '')).join('')}</ul>`).join('');
 
   const body = `
 <h1>Kalendarz: co wchodzi w życie</h1>
@@ -234,20 +233,20 @@ async function calendarPage(req, res) {
 
 <h2>1. Wybierz, co ma pokazywać</h2>
 <form method="get" action="/kalendarz" class="facts">
-<label class="fact"><dt>Temat (opcjonalnie)</dt><dd><input name="temat" list="tematy" value="${esc(f.temat)}" placeholder="np. podatek, prawo pracy" style="${field}"></dd></label>
-<label class="fact"><dt>Rodzaj aktów</dt><dd><select name="rodzaj" style="${field}"><option value="">Ustawy i rozporządzenia</option><option value="ustawa"${sel('ustawa')}>Tylko ustawy</option><option value="rozporzadzenie"${sel('rozporzadzenie')}>Tylko rozporządzenia</option></select></dd></label>
-<div style="grid-column:1/-1"><button class="btn" type="submit" style="display:inline-flex">Pokaż kalendarz</button>${filtered ? ' <a href="/kalendarz" class="note-s" style="margin-left:8px">wyczyść</a>' : ''}</div>
+<label class="fact"><span>Temat (opcjonalnie)</span><input name="temat" list="tematy" value="${esc(f.temat)}" placeholder="np. podatek, prawo pracy"></label>
+<label class="fact"><span>Rodzaj aktów</span><select name="rodzaj"><option value="">Ustawy i rozporządzenia</option><option value="ustawa"${sel('ustawa')}>Tylko ustawy</option><option value="rozporzadzenie"${sel('rozporzadzenie')}>Tylko rozporządzenia</option></select></label>
+<div style="padding-top:14px"><button class="btn" type="submit">Pokaż kalendarz</button>${filtered ? ' <a href="/kalendarz" class="note-s" style="margin-left:8px">wyczyść</a>' : ''}</div>
 </form>
 <datalist id="tematy">${topics.map(t => `<option value="${esc(t)}">`).join('')}</datalist>
 <p class="note-s">Wszystkie ustawy i rozporządzenia to zwykle kilka aktów dziennie. Jeśli to za dużo, wybierz same ustawy albo temat.</p>
 
 <h2>2. Dodaj do kalendarza${filtered ? `: ${esc(calName(f).replace(/ \(ZmiennikPrawny\)$/, ''))}` : ''}</h2>
-<div class="btns"><div class="row">
+<div class="btns">
 <a class="btn primary" href="${esc(google)}" rel="noopener">Dodaj do Kalendarza Google</a>
 <a class="btn" href="${esc(webcal)}">Apple, Outlook i inne</a>
-</div></div>
-<p style="margin-top:12px">Adres kalendarza do wklejenia ręcznie:</p>
-<pre style="white-space:pre-wrap;word-break:break-all;margin-top:6px">${esc(httpsUrl)}</pre>
+</div>
+<p>Adres kalendarza do wklejenia ręcznie:</p>
+<pre style="margin-top:6px">${esc(httpsUrl)}</pre>
 <p class="note-s" style="margin-top:8px">Outlook w przeglądarce: Dodaj kalendarz → Subskrybuj z internetu → wklej adres. Google i Outlook odświeżają subskrybowane kalendarze co kilka godzin, czasem rzadziej, więc nowy akt może pojawić się z opóźnieniem.</p>
 
 <h2>Najbliższe w tym kalendarzu</h2>
@@ -264,7 +263,6 @@ ${next.length > 15 ? `<p class="note-s">To tylko początek – w kalendarzu jest
       : 'Kalendarz: co wchodzi w życie – ustawy i rozporządzenia w Google, Apple i Outlook | ZmiennikPrawny',
     description: 'Darmowy kalendarz do subskrypcji: ustawy i rozporządzenia z Dziennika Ustaw w dniu wejścia w życie. Działa w Kalendarzu Google, Apple i Outlooku, z filtrem tematu. Bez konta.',
     path: '/kalendarz',
-    back: { href: '/akty', label: 'Nowe akty' },
     body,
     robots: filtered ? 'noindex, follow' : 'index, follow',
   }), 'text/html', failed ? 300 : 3600);
@@ -304,8 +302,8 @@ async function dayPage(res, date) {
 <p class="lead">${n
     ? `Tego dnia w życie ${verb} ${n} ${plural(n, 'akt', 'akty', 'aktów')} z Dziennika Ustaw${kinds ? `: ${kinds}` : ''}.${date > today ? ' Lista może się jeszcze wydłużyć, gdy zostaną ogłoszone nowe akty.' : ''}`
     : 'Według danych z API Sejmu tego dnia żadna ustawa ani rozporządzenie nie zaczyna obowiązywać.'}</p>
-${groups.map(([label, list]) => `<p class="day">${label}<span> · ${list.length}</span></p><ul class="list">${list.map(a => actItem(a, today)).join('')}</ul>`).join('')}
-<div class="btns"><div class="row"><a class="btn" href="/kalendarz/${shiftDay(date, -1)}">${esc(fmtDate(shiftDay(date, -1)))}</a><a class="btn" href="/kalendarz/${shiftDay(date, 1)}">${esc(fmtDate(shiftDay(date, 1)))}</a></div></div>
+${groups.map(([label, list]) => `<p class="day">${label}</p><ul class="list">${list.map(a => actItem(a, today)).join('')}</ul>`).join('')}
+<div class="btns"><a class="btn" href="/kalendarz/${shiftDay(date, -1)}">${esc(fmtDate(shiftDay(date, -1)))}</a><a class="btn" href="/kalendarz/${shiftDay(date, 1)}">${esc(fmtDate(shiftDay(date, 1)))}</a></div>
 <div class="box">Akty mogą mieć przepisy, które zaczynają obowiązywać w innym terminie niż cały akt. Szczegóły są w przepisach końcowych. Wszystkie nadchodzące daty dodasz do <a href="/kalendarz">swojego kalendarza</a>.</div>`;
 
   return send(res, 200, page({

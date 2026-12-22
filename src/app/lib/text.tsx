@@ -1,6 +1,8 @@
 import { LegalAct, LegalActCategory } from '../types/LegalAct';
 import { otherDates as otherDatesText } from '../../shared/wejscie.js';
 
+export { listTitle } from '../../shared/tytul.js';
+
 const DAY = 86400000;
 
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
@@ -13,23 +15,25 @@ export const fmt = (iso: string) => new Date(iso).toLocaleDateString('pl-PL');
 
 const dni = (n: number) => (n === 1 ? '1 dzień' : `${n} dni`);
 
-export const publishedLabel = (iso: string) => {
-  const d = -daysFromToday(iso);
-  if (d <= 0) return 'dzisiaj';
-  if (d === 1) return 'wczoraj';
-  return `${dni(d)} temu`;
-};
+/** „18 grudnia 2026”, a bez roku: „18 grudnia” */
+export const fmtLong = (iso: string, year = true) =>
+  new Date(iso).toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', ...(year && { year: 'numeric' }) });
 
 /** Data ogłoszenia; „X dni temu” tylko przy świeżych aktach („22863 dni temu” nic nie mówi). */
-export const publishedFull = (iso: string) =>
-  -daysFromToday(iso) > 60 ? fmt(iso) : `${fmt(iso)} (${publishedLabel(iso)})`;
+export const publishedFull = (iso: string) => {
+  const d = -daysFromToday(iso);
+  return d > 60 ? fmtLong(iso) : `${fmtLong(iso)} (${d <= 0 ? 'dzisiaj' : d === 1 ? 'wczoraj' : `${dni(d)} temu`})`;
+};
 
-export const effectiveLabel = (iso: string) => {
-  const d = daysFromToday(iso);
-  if (d === 0) return 'wchodzi w życie dziś';
-  if (d === 1) return 'wchodzi w życie jutro';
-  if (d > 1) return `wchodzi w życie za ${dni(d)}`;
-  return `obowiązuje od ${fmt(iso)}`;
+/** Kolumna z datą na liście: „od 1 stycznia”, „od jutra”, „już obowiązuje”. */
+export const inForceFrom = (a: LegalAct): string => {
+  if (a.dead) return a.status ?? 'już nie obowiązuje';
+  if (!a.effectiveDate) return 'brak daty';
+  const d = daysFromToday(a.effectiveDate);
+  if (d === 0) return 'od dziś';
+  if (d === 1) return 'od jutra';
+  if (d < -60) return `od ${fmtLong(a.effectiveDate)}`;
+  return d < 0 ? 'już obowiązuje' : `od ${fmtLong(a.effectiveDate, d > 180)}`;
 };
 
 export const effectiveShort = (iso: string) => {
@@ -44,24 +48,16 @@ export const effectiveShort = (iso: string) => {
 export const otherDates = (a: LegalAct): string =>
   otherDatesText(a.entryPlan, a.effectiveDate, new Date().toLocaleDateString('sv-SE'), fmt);
 
-const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+export const capitalizeFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** Nagłówek grupy: "Dzisiaj", "Wczoraj", "Jutro" albo "Piątek, 20 listopada". */
+/** Nagłówek grupy: „Wczoraj, 21 grudnia” albo „Piątek, 18 grudnia”. */
 export const dayHeading = (iso: string) => {
-  const d = daysFromToday(iso);
-  if (d === 0) return 'Dzisiaj';
-  if (d === -1) return 'Wczoraj';
-  if (d === 1) return 'Jutro';
-  return capitalize(
-    new Date(iso).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }),
-  );
+  const day = { 0: 'Dzisiaj', '-1': 'Wczoraj', 1: 'Jutro' }[daysFromToday(iso)];
+  return `${day ?? capitalizeFirst(new Date(iso).toLocaleDateString('pl-PL', { weekday: 'long' }))}, ${fmtLong(iso, false)}`;
 };
 
-export const CATEGORY_META: Record<LegalActCategory, { label: string; cls: string }> = {
-  ustawa: { label: 'Ustawa', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200' },
-  rozporzadzenie: { label: 'Rozporządzenie', cls: 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-200' },
-  ogloszenie: { label: 'Obwieszczenie', cls: 'bg-violet-100 text-violet-800 dark:bg-violet-900/40 dark:text-violet-200' },
-  komunikat: { label: 'Inne', cls: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300' },
+export const CATEGORY: Record<LegalActCategory, string> = {
+  ustawa: 'ustawa', rozporzadzenie: 'rozporządzenie', ogloszenie: 'obwieszczenie', komunikat: 'inne',
 };
 
 // Popularne skróty aktów – „ksh” znajduje „Kodeks spółek handlowych” itd.
@@ -155,7 +151,7 @@ export function Highlight({ text, query }: { text: string; query: string }) {
     <>
       {parts.map((p, i) =>
         p.hit ? (
-          <mark key={i} className="bg-[#e6f4ed] text-[#005130] dark:bg-[#1d4631] dark:text-[#6fd3a2] rounded-sm px-0.5">
+          <mark key={i} className="bg-mint text-green rounded-sm px-0.5">
             {p.t}
           </mark>
         ) : (

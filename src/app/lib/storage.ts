@@ -15,3 +15,13 @@ export function save(key: string, value: unknown): void {
     /* brak pamięci przeglądarki – aplikacja działa dalej bez zapisu */
   }
 }
+
+/** Usuwa ustawienia, których aplikacja już nie używa (motyw i widok tabeli). */
+export function forgetOldSettings(): void {
+  try {
+    localStorage.removeItem('zp:theme');
+    localStorage.removeItem('zp:widok');
+  } catch {
+    /* jak wyżej */
+  }
+}

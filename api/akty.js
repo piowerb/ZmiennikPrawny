@@ -33,7 +33,7 @@ function groupByDay(acts, today) {
     days.get(d).push(a);
   }
   return [...days].map(([d, list]) =>
-    `<p class="day">${d ? esc(dayLabel(d)) : 'Bez daty'}<span> · ${list.length}</span></p><ul class="list">${list.map(a => actItem(a, today)).join('')}</ul>`).join('');
+    `<p class="day">${d ? esc(dayLabel(d)) : 'Bez daty'}</p><ul class="list">${list.map(a => actItem(a, today)).join('')}</ul>`).join('');
 }
 
 function monthLinks(year, current, today) {
@@ -44,7 +44,7 @@ function monthLinks(year, current, today) {
     const mm = String(m).padStart(2, '0');
     links.push(`<a href="/akty/${year}/${mm}"${current === m ? ' aria-current="page"' : ''}>${capital(MONTHS[m - 1])} ${year}</a>`);
   }
-  if (year > 1918) links.push(`<a href="/akty/${year - 1}/12">${year - 1} →</a>`);
+  if (year > 1918) links.push(`<a href="/akty/${year - 1}/12">${year - 1}</a>`);
   return `<div class="months">${links.join('')}</div>`;
 }
 
@@ -70,7 +70,7 @@ async function latestPage(res) {
   const body = `
 <h1>Nowe akty prawne z Dziennika Ustaw</h1>
 <p class="lead">W ciągu ostatnich 30 dni w Dzienniku Ustaw ogłoszono ${acts.length} ${plural(acts.length, 'akt', 'akty', 'aktów')}, w tym ${ustawy} ${plural(ustawy, 'ustawę', 'ustawy', 'ustaw')}. ${upcoming} z nich dopiero ${plural(upcoming, 'wejdzie', 'wejdą', 'wejdzie')} w życie. Lista aktualizuje się sama, na podstawie API Sejmu RP.</p>
-${topics.length ? `<h2>Najczęstsze tematy</h2><div class="tags">${topics.slice(0, 8).map(([t, n]) => `<a class="tag" href="/akty/temat/${slugify(t)}">${esc(t)} (${n})</a>`).join('')}</div>` : ''}
+${topics.length ? `<p>Najczęstsze tematy: ${topics.slice(0, 8).map(([t]) => `<a href="/akty/temat/${slugify(t)}">${esc(t)}</a>`).join(', ')}.</p>` : ''}
 ${groupByDay(acts, today)}
 <div class="box">Wolisz dostawać to na telefon? W <a href="${SITE}/">aplikacji</a> dodasz tematy i włączysz powiadomienia. Możesz też dodać <a href="/rss">kanał RSS</a>, <a href="/kalendarz">kalendarz wejść w życie</a> albo <a href="/dla-stron">widżet na swoją stronę</a>. Co dopiero nadchodzi: <a href="/projekty">projekty ustaw</a>. Ile aktów wchodzi w życie szybciej niż po 14 dniach: <a href="/vacatio-legis">monitor vacatio legis</a>.</div>
 <h2>Archiwum według miesięcy</h2>
@@ -147,9 +147,9 @@ async function topicPage(res, slug) {
 <p class="lead">${acts.length
     ? `W ostatnich 90 dniach w Dzienniku Ustaw ${plural(acts.length, 'ukazał się', 'ukazały się', 'ukazało się')} ${acts.length} ${plural(acts.length, 'akt', 'akty', 'aktów')} na temat „${esc(name)}”${upcoming.length ? `, z czego ${upcoming.length} dopiero ${plural(upcoming.length, 'wejdzie', 'wejdą', 'wejdzie')} w życie` : ''}.`
     : `W ostatnich 90 dniach nie było nowych aktów na temat „${esc(name)}”.`} Temat pochodzi ze słów kluczowych nadanych aktom w ISAP.</p>
-${upcoming.length ? `<p class="day">Wkrótce wchodzi w życie<span> · ${upcoming.length}</span></p><ul class="list">${upcoming.sort((x, y) => x.entryIntoForce.localeCompare(y.entryIntoForce)).map(a => actItem(a, today)).join('')}</ul>` : ''}
-${acts.length ? `<p class="day">Ostatnie 90 dni<span> · ${acts.length}</span></p><ul class="list">${acts.map(a => actItem(a, today)).join('')}</ul>` : ''}
-${related.length ? `<h2>Powiązane tematy</h2><div class="tags">${related.map(([t]) => `<a class="tag" href="/akty/temat/${slugify(t)}">${esc(t)}</a>`).join('')}</div>` : ''}
+${upcoming.length ? `<p class="day">Wkrótce wchodzi w życie</p><ul class="list">${upcoming.sort((x, y) => x.entryIntoForce.localeCompare(y.entryIntoForce)).map(a => actItem(a, today)).join('')}</ul>` : ''}
+${acts.length ? `<p class="day">Ostatnie 90 dni</p><ul class="list">${acts.map(a => actItem(a, today)).join('')}</ul>` : ''}
+${related.length ? `<p>Powiązane tematy: ${related.map(([t]) => `<a href="/akty/temat/${slugify(t)}">${esc(t)}</a>`).join(', ')}.</p>` : ''}
 <div class="box">Nowe akty na ten temat możesz dostawać w powiadomieniach: w <a href="${SITE}/">aplikacji</a> dodaj temat w zakładce „Obserwowane”. Jest też <a href="/rss?temat=${encodeURIComponent(name)}">kanał RSS</a> i <a href="/kalendarz?temat=${encodeURIComponent(name)}">kalendarz wejść w życie</a> dla tego tematu.</div>`;
 
   return send(res, 200, page({

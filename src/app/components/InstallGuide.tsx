@@ -211,11 +211,11 @@ export function InstallGuide({ guide }: { guide: Guide }) {
     <ol className={`mt-1 grid w-full grid-cols-3 gap-2 sm:gap-3 text-left ${tall ? 'max-w-sm' : 'max-w-xl'}`} aria-label="Jak zainstalować w Safari">
       {STEPS[guide].map((s, i) => (
         <li key={i} className="flex flex-col gap-1.5">
-          <div className={`${tall ? 'h-44' : 'h-28'} w-full overflow-hidden rounded-xl border border-gray-200 dark:border-[#3a4640] select-none`} aria-hidden>
+          <div className={`${tall ? 'h-44' : 'h-28'} w-full overflow-hidden rounded-xl border border-line select-none`} aria-hidden>
             {s.pic}
           </div>
           <span className="flex gap-1.5 leading-snug">
-            <span className="flex-none inline-flex items-center justify-center w-4 h-4 rounded-full bg-gray-200 dark:bg-[#3a4640] text-[10px] font-semibold text-gray-700 dark:text-[#d8dfda]">{i + 1}</span>
+            <span className="flex-none inline-flex items-center justify-center w-4 h-4 rounded-full bg-line text-[10px] font-semibold text-ink">{i + 1}</span>
             <span>{s.text}</span>
           </span>
         </li>

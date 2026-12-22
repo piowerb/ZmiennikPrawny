@@ -1,81 +1,63 @@
-import { ChevronRightIcon } from 'lucide-react';
-import { Project } from '../types/Project';
-import { Highlight, fmt } from '../lib/text';
-import { PHASE_META, PHASE_ORDER } from '../lib/phases';
+import { Project, ProjectPhase } from '../types/Project';
+import { Highlight, capitalizeFirst, fmtLong } from '../lib/text';
 import { termOf } from '../services/projectsService';
-import { EmptyState, MetaLine } from './ActList';
+import { Message } from './ui';
 
 interface Props {
   projects: Project[];
   search: string;
   onOpen: (p: Project) => void;
-  empty: { title: string; text: string; action?: { label: string; onClick: () => void } };
+  empty: Parameters<typeof Message>[0];
+}
+
+/** Na którym z czterech etapów jest projekt: Sejm, Senat, Prezydent, ogłoszenie. */
+const STEP: Record<ProjectPhase, number> = { sejm: 0, senate: 1, president: 2, veto: 2, tribunal: 2, signed: 3 };
+
+/** „druk nr 3407, projekt rządowy, pilny” */
+export const projectMeta = (p: Project) => [
+  `druk nr ${p.number}`, p.author && `projekt ${p.author.toLowerCase()}`, p.urgent && 'pilny', p.eu && 'wykonuje prawo UE',
+].filter(Boolean).join(', ');
+
+export const projectTitle = (title: string) => capitalizeFirst(title.replace(/^(?:\S+ )?projekt ustawy /i, '').replace(/^o zmianie /, 'zmiana ').replace(/^o /, 'o ')).replace(/ oraz niektórych innych ustaw$/, ' i innych ustaw');
+
+export function StageBar({ phase }: { phase: ProjectPhase }) {
+  return (
+    <span className="flex gap-[3px]" aria-hidden>
+      {[0, 1, 2, 3].map(i => (
+        <i key={i} className={`h-[5px] flex-1 ${i < STEP[phase] ? 'bg-green' : i > STEP[phase] ? 'bg-line' : phase === 'veto' ? 'bg-red' : 'bg-[#69b08d]'}`} />
+      ))}
+    </span>
+  );
 }
 
 export function ProjectList({ projects, search, onOpen, empty }: Props) {
-  if (projects.length === 0) return <EmptyState {...empty} />;
-
-  const groups = PHASE_ORDER
-    .map(phase => ({ phase, items: projects.filter(p => p.phase === phase) }))
-    .filter(g => g.items.length > 0);
-
-  return (
-    <div>
-      {groups.map(g => {
-        const meta = PHASE_META[g.phase];
-        return (
-          <section key={g.phase} aria-label={meta.label}>
-            <h2 className="sticky top-0 z-10 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500 bg-gray-50/95 backdrop-blur border-y border-gray-200 dark:bg-[#1c2320]/95 dark:text-[#b4beb8] dark:border-[#3a4640]">
-              {meta.label}
-              <span className="ml-2 font-normal normal-case tracking-normal">· {g.items.length}</span>
-              <span className="block font-normal normal-case tracking-normal text-[11px] mt-0.5">{meta.hint}</span>
-            </h2>
-            <ul className="divide-y divide-gray-200 dark:divide-[#3a4640]">
-              {g.items.map(p => (
-                <li key={`${termOf(p)}/${p.number}`}>
-                  <ProjectRow project={p} search={search} onOpen={onOpen} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
-    </div>
-  );
-}
-
-export function ProjectBadges({ project: p }: { project: Project }) {
-  const meta = PHASE_META[p.phase];
-  const badge = 'text-xs px-2 py-0.5 rounded-full font-medium';
+  if (projects.length === 0) return <Message {...empty} />;
   return (
     <>
-      <span className={`${badge} ${meta.cls}`}>{meta.chip}</span>
-      {p.urgent && <span className={`${badge} bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200`}>Pilny</span>}
-      {p.eu && <span className={`${badge} bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200`} title="Projekt wykonuje prawo Unii Europejskiej">Prawo UE</span>}
-      {p.author && <span className="text-xs text-gray-500 dark:text-[#b4beb8] ml-1">{p.author}</span>}
-    </>
-  );
-}
-
-function ProjectRow({ project: p, search, onOpen }: { project: Project; search: string; onOpen: Props['onOpen'] }) {
-  return (
-    <button
-      onClick={() => onOpen(p)}
-      className="w-full px-4 py-4 text-left flex items-start gap-3 hover:bg-gray-50 dark:hover:bg-[#202825] transition-colors"
-    >
-      <div className="flex-1 min-w-0">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <ProjectBadges project={p} />
-        </div>
-        <h3 className="font-semibold mt-1.5 leading-snug text-gray-900 dark:text-[#f0f3f1]">
-          <Highlight text={p.title} query={search} />
-        </h3>
-        <MetaLine items={[
-          <span className="font-medium text-gray-700 dark:text-[#d8dfda]">Druk nr {p.number}</span>,
-          p.lastStage && `${p.lastStage}${p.lastDate ? `, ${fmt(p.lastDate)}` : ''}`,
-        ]} />
+      <div className="small hidden justify-between gap-10 border-b border-ink pb-1.5 sm:flex" aria-hidden>
+        <span>Projekt</span>
+        <span className="flex w-[340px] gap-[3px]">{['Sejm', 'Senat', 'Prezydent', 'Ogłoszenie'].map(s => <span key={s} className="flex-1">{s}</span>)}</span>
       </div>
-      <ChevronRightIcon className="w-5 h-5 text-gray-300 dark:text-[#55635c] flex-shrink-0 mt-2" />
-    </button>
+      <ul className="border-t border-ink sm:border-0">
+        {projects.map(p => (
+          <li key={`${termOf(p)}/${p.number}`}>
+            <a
+              href={`#/projekt/${termOf(p)}/${p.number}`}
+              onClick={e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); onOpen(p); }}
+              className="block border-b border-line py-3.5 hover:bg-[#eef4f0] sm:-mx-2.5 sm:flex sm:gap-10 sm:px-2.5"
+            >
+              <span className="block min-w-0 flex-1 leading-[1.42] sm:leading-normal">
+                <Highlight text={projectTitle(p.title)} query={search} />
+                <span className="small block">{projectMeta(p)}</span>
+              </span>
+              <span className="mt-2 block shrink-0 sm:w-[340px]">
+                <StageBar phase={p.phase} />
+                {p.lastStage && <span className="mt-1.5 block leading-snug">{p.lastStage}{p.lastDate && <span className="small">, {fmtLong(p.lastDate, false)}</span>}</span>}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

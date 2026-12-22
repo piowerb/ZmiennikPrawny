@@ -1,6 +1,6 @@
 // /dla-stron – widżet „Nowe przepisy” i kanały RSS dla kancelarii, biur rachunkowych, kół naukowych i blogów.
 
-import { CHEV, SITE, esc, fetchRecent, page, send, slugify, topicsOf } from './_lib.js';
+import { SITE, esc, fetchRecent, page, row, send, slugify, topicsOf } from './_lib.js';
 
 export default async function handler(req, res) {
   let topics = [];
@@ -21,15 +21,15 @@ export default async function handler(req, res) {
 
 <h2>1. Wybierz, co ma pokazywać</h2>
 <form id="f" class="facts">
-<label class="fact"><dt>Temat (opcjonalnie)</dt><dd><input id="temat" list="tematy" placeholder="np. podatek, prawo pracy" style="width:100%;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit"></dd></label>
-<label class="fact"><dt>Liczba aktów</dt><dd><select id="liczba" style="font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit"><option>3</option><option selected>5</option><option>8</option><option>10</option></select></dd></label>
-<label class="fact"><dt>Motyw</dt><dd><select id="motyw" style="font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit"><option value="auto">jak w systemie</option><option value="jasny">jasny</option><option value="ciemny">ciemny</option></select></dd></label>
+<label class="fact"><span>Temat (opcjonalnie)</span><input id="temat" list="tematy" placeholder="np. podatek, prawo pracy"></label>
+<label class="fact"><span>Liczba aktów</span><select id="liczba"><option>3</option><option selected>5</option><option>8</option><option>10</option></select></label>
+<label class="fact"><span>Motyw</span><select id="motyw"><option value="auto">jak w systemie</option><option value="jasny">jasny</option><option value="ciemny">ciemny</option></select></label>
 </form>
 <datalist id="tematy">${topics.map(t => `<option value="${esc(t)}">`).join('')}</datalist>
 
 <h2>2. Skopiuj kod i wklej na stronę</h2>
 <pre id="code">${esc(snippet)}</pre>
-<div style="margin-top:10px"><button class="btn primary" id="copy" type="button" style="display:inline-flex;cursor:pointer;font:inherit;font-weight:600">Kopiuj kod</button></div>
+<div><button class="btn primary" id="copy" type="button">Kopiuj kod</button></div>
 
 <h2>Podgląd</h2>
 <iframe id="prev" src="/widzet?liczba=5" title="Podgląd widżetu" width="100%" height="500" style="border:0;max-width:480px" loading="lazy"></iframe>
@@ -37,12 +37,12 @@ export default async function handler(req, res) {
 <h2>Kanały RSS</h2>
 <p>Do czytnika RSS, Slacka, Teams albo automatyzacji (Zapier, Make, n8n):</p>
 <ul class="list">
-<li><a href="/rss"><span class="c"><span class="t">Wszystkie nowe akty</span><span class="m url">${SITE}/rss</span></span>${CHEV}</a></li>
-<li><a href="/rss?rodzaj=ustawa"><span class="c"><span class="t">Tylko ustawy</span><span class="m url">${SITE}/rss?rodzaj=ustawa</span></span>${CHEV}</a></li>
-<li><a href="/rss?rodzaj=rozporzadzenie"><span class="c"><span class="t">Tylko rozporządzenia</span><span class="m url">${SITE}/rss?rodzaj=rozporzadzenie</span></span>${CHEV}</a></li>
-${topics.slice(0, 8).map(t => `<li><a href="/rss?temat=${encodeURIComponent(t)}"><span class="c"><span class="t">Temat: ${esc(t)}</span><span class="m url">${SITE}/rss?temat=${esc(t)}</span></span>${CHEV}</a></li>`).join('')}
+${row({ href: '/rss', title: 'Wszystkie nowe akty' })}
+${row({ href: '/rss?rodzaj=ustawa', title: 'Tylko ustawy' })}
+${row({ href: '/rss?rodzaj=rozporzadzenie', title: 'Tylko rozporządzenia' })}
+${topics.slice(0, 8).map(t => row({ href: `/rss?temat=${encodeURIComponent(t)}`, title: `Temat: ${t}` })).join('')}
 </ul>
-<p style="margin-top:12px;font-size:14px;color:var(--muted)">Dowolny temat: dopisz <code>?temat=…</code>, kilka tematów oddziel przecinkiem. Strony tematów: ${topics.slice(0, 4).map(t => `<a href="/akty/temat/${slugify(t)}">${esc(t)}</a>`).join(', ')}.</p>
+<p class="small">Dowolny temat: dopisz <code>?temat=…</code>, kilka tematów oddziel przecinkiem. Strony tematów: ${topics.slice(0, 4).map(t => `<a href="/akty/temat/${slugify(t)}">${esc(t)}</a>`).join(', ')}.</p>
 
 <h2>Kalendarz wejść w życie</h2>
 <p>Ustawy i rozporządzenia w dniu wejścia w życie, w Kalendarzu Google, Apple albo Outlooku – także dla wybranego tematu: <a href="/kalendarz">dodaj kalendarz</a>.</p>
@@ -78,7 +78,6 @@ ${topics.slice(0, 8).map(t => `<li><a href="/rss?temat=${encodeURIComponent(t)}"
     title: 'Widżet „Nowe przepisy” i kanały RSS z Dziennika Ustaw | ZmiennikPrawny',
     description: 'Darmowy widżet z najnowszymi aktami prawnymi na stronę kancelarii, biura rachunkowego lub bloga oraz kanały RSS według tematów. Dane z API Sejmu RP, bez ciasteczek.',
     path: '/dla-stron',
-    back: { href: '/akty', label: 'Nowe akty' },
     body,
   }), 'text/html', 21600);
 }

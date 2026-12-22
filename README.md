@@ -118,8 +118,8 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 
 - **Najnowsze akty** – ustawy, rozporządzenia i obwieszczenia z ostatnich 30 dni, pogrupowane według dnia publikacji
 - **Wyszukiwarka** – szuka w tytule, sygnaturze, organie i tematach; trafione frazy są podświetlone. Gdy w ostatnich 30 dniach nic nie pasuje albo trzeba sięgnąć dalej, przeszukuje cały Dziennik Ustaw (po tytule albo sygnaturze, np. „2024 poz. 1061”) i pokazuje status aktu, np. „uchylony”; aktualny tekst jednolity szukanej ustawy jest na pierwszym miejscu. Rozumie popularne skróty: „ksh” znajdzie „Kodeks spółek handlowych”, podobnie KC, KPC, KK, KPK, KP, KPA, KRO, PIT, CIT, VAT, RODO i inne
-- **Filtry** – Wszystkie / Ustawy / Rozporządzenia / Obwieszczenia, z ikonami w kolorach etykiet z listy; na telefonie w układzie 2×2
-- **Lista albo tabela** – na komputerze akty można przełączyć na tabelę z sortowaniem po pozycji, rodzaju, tytule, dacie ogłoszenia i wejścia w życie oraz z linkiem do PDF; wybór zostaje w przeglądarce
+- **Filtry** – Wszystkie / Ustawy / Rozporządzenia / Obwieszczenia
+- **Czytelna lista** – numer pozycji, skrócony tytuł, rodzaj i data, od której akt obowiązuje; pełny tytuł jest na stronie aktu
 - **Wkrótce w życie** – akty, które zaczną obowiązywać w ciągu 14 dni, z odliczaniem dni – także opublikowane dawno, np. nowelizacja ogłoszona w lutym, a obowiązująca od lutego następnego roku
 - **Obserwowane tematy** – własna lista słów (zapisana w przeglądarce, bez konta) z oznaczeniem nowych aktów od ostatniej wizyty; temat można też dodać dzwonkiem w szczegółach aktu; gotowe zestawy jednym kliknięciem: Przedsiębiorca, Pracownik, Najemca i właściciel, Kierowca, Rodzic, Pacjent
 - **Powiadomienia** – po włączeniu telefon albo komputer daje znać, gdy w Dzienniku Ustaw pojawi się akt z obserwowanego tematu; kliknięcie otwiera ten akt. Dla chętnych także podsumowanie tygodnia w poniedziałek rano
@@ -129,16 +129,16 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 - **Lista na dany dzień** – np. `/kalendarz/2027-01-01`: wszystkie ustawy i rozporządzenia, które tego dnia wchodzą w życie
 - **Monitor vacatio legis** – co miesiąc: ile ustaw i rozporządzeń weszło w życie szybciej niż po standardowych 14 dniach od ogłoszenia, lista takich aktów, organy i dane CSV
 - **RSS i widżet** – kanały RSS według tematu i rodzaju aktu oraz widżet „Nowe przepisy” do wklejenia na stronę kancelarii, biura rachunkowego czy koła naukowego
-- **Klikalne tematy i organy** – jedno kliknięcie pokazuje wszystkie akty z danym tematem albo od danego organu; każdy temat ma swoją ikonkę
+- **Klikalne tematy i organy** – jedno kliknięcie pokazuje wszystkie akty z danym tematem albo od danego organu
 - **Wyjaśnienia AI** – w szczegółach aktu jedno kliknięcie daje streszczenie prostym językiem: czego dotyczy, kogo dotyczy, najważniejsze zmiany i odpowiedzi na najczęstsze pytania, każda z przepisem; daty zawsze z ISAP, nie z AI. Dla aktów z ostatnich 90 dni i tych, które dopiero wejdą w życie; pod wyjaśnieniem link „Zgłoś błąd w wyjaśnieniu” (e-mail z gotowym tematem)
 - **Projekty ustaw** – co dopiero nadchodzi: projekty pogrupowane według etapu (podpisane, u Prezydenta, w Senacie, w Sejmie, weto, Trybunał Konstytucyjny), z oznaczeniem wnioskodawcy, trybu pilnego i wdrażania prawa UE
 - **Szczegóły projektu** – opis Kancelarii Sejmu, pełny przebieg prac z datami i decyzjami, linki do sejm.gov.pl i do prac rządu w RCL, własny adres (np. `/#/projekt/10/3400`)
-- **Pytania do aktu i projektu** – przyciski „Zapytaj ChatGPT” i „Zapytaj Google AI” (tryb AI w wyszukiwarce Google, oparty na Gemini) otwierają rozmowę z gotowym pytaniem o konkretny akt albo projekt
+- **Pytania do aktu i projektu** – linki do ChatGPT i Google AI (tryb AI w wyszukiwarce Google, oparty na Gemini) otwierają rozmowę z gotowym pytaniem o konkretny akt albo projekt
 - **Wejście w życie etapami** – gdy część przepisów obowiązuje od innego dnia niż reszta aktu, aplikacja pokazuje wszystkie terminy z numerami przepisów, a plik `.ics` zawiera je jako osobne wydarzenia; terminy pochodzą z uwag ISAP
 - **Szczegóły aktu** – sygnatura, data publikacji i wejścia w życie, organ, tematy, link do PDF i do strony w ISAP, kopiowanie sygnatury i linku
 - **Linki do aktów** – każdy akt ma własny adres (np. `/#/DU/2026/1539`), działa przycisk „wstecz”; własne adresy mają też zakładki `/#/obserwowane` i `/#/projekty` oraz wyniki wyszukiwania `/#/szukaj/fraza` (z wyszukiwarki na stronie głównej)
-- **Egzamin na aplikację** – 450 oficjalnych pytań z egzaminów wstępnych na aplikację adwokacką i radcowską z lat 2024–2026: szybka seria 20 pytań, egzamin próbny (150 pytań, 150 minut, próg 100 punktów) i powtórka błędnych odpowiedzi; przy każdym pytaniu poprawna odpowiedź i podstawa prawna, postępy zapisane w przeglądarce. Wejście: przycisk „Egzamin” u góry aplikacji
-- **Tryb ciemny** – automatycznie według systemu albo ręcznie
+- **Egzamin na aplikację** – 450 oficjalnych pytań z egzaminów wstępnych na aplikację adwokacką i radcowską z lat 2024–2026: szybka seria 20 pytań, egzamin próbny (150 pytań, 150 minut, próg 100 punktów) i powtórka błędnych odpowiedzi; przy każdym pytaniu poprawna odpowiedź i podstawa prawna, postępy zapisane w przeglądarce. Wejście: „Egzamin” w menu
+- **Ten sam wygląd co strona główna** – jedna czcionka, zielony pasek z wyszukiwarką i proste listy; ekran przewija się tylko w pionie, bez przesuwania na boki i powiększania palcami
 - **PWA** – instalacja na ekranie głównym telefonu albo na komputerze (przycisk w stopce: w Chrome i Edge otwiera okno instalacji, w Safari pokazuje obrazkową instrukcję), dopasowanie do notcha i Dynamic Island
 
 ## Technologie
@@ -148,7 +148,7 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 | Interfejs | React 18 + TypeScript |
 | Style | Tailwind CSS v4 |
 | Budowanie | Vite 6 |
-| Ikony | Lucide React |
+| Ikony | Lucide React (tylko w obrazkowej instrukcji instalacji) |
 | Dane | API Sejmu RP (ELI i proces legislacyjny) |
 | AI | Cloudflare Workers AI (Gemma 4 26B, zapasowo GLM-4.7 Flash) + Workers KV |
 | Backend | Cloudflare Worker: wyjaśnienia AI, projekty ustaw, akty „Wkrótce” i powiadomienia, harmonogram (Cron Trigger) co 15 minut |
@@ -186,7 +186,7 @@ src/
 │   ├── App.tsx                 # układ, zakładki, filtry, routing (#/DU/rok/pozycja, #/projekt/kadencja/druk)
 │   ├── components/
 │   │   ├── ActList.tsx         # lista aktów pogrupowana po dniach
-│   │   ├── ActTable.tsx        # te same akty jako tabela z sortowaniem (komputer)
+│   │   ├── ui.tsx              # wspólne drobiazgi: filtry, komunikaty, pasek „Wróć”
 │   │   ├── ActDetail.tsx       # szczegóły aktu
 │   │   ├── TopicsPanel.tsx     # obserwowane tematy
 │   │   ├── AiSummary.tsx       # karta „Wyjaśnienie AI”
@@ -198,7 +198,6 @@ src/
 │   ├── lib/
 │   │   ├── text.tsx            # daty, kategorie, wyszukiwanie, podświetlanie
 │   │   ├── keywords.ts         # tematy zwykłą polszczyzną („prawo lotnicze”, nie „lotnicze prawo”)
-│   │   ├── topicIcon.tsx       # ikonki tematów
 │   │   ├── phases.ts           # etapy projektów (nazwy, kolejność, kolory)
 │   │   ├── share.ts            # udostępnianie i kopiowanie linków
 │   │   └── storage.ts          # zapis ustawień w przeglądarce
@@ -209,7 +208,7 @@ src/
 │   └── types/
 │       ├── LegalAct.ts         # typ aktu prawnego
 │       └── Project.ts          # typ projektu ustawy
-├── shared/                     # wspólne dla aplikacji i stron: organ wydający, status aktu, terminy wejścia w życie, etapy projektów
+├── shared/                     # wspólne dla aplikacji i stron: organ wydający, status aktu, terminy wejścia w życie, krótkie tytuły, etapy projektów
 ├── imports/                    # logo aplikacji
 └── styles/                     # Tailwind i własne style (jeden plik)
 public/                         # manifest PWA, ikony i sw.js (service worker powiadomień)
@@ -230,7 +229,6 @@ api/                            # funkcje serwerowe Vercel – publiczne strony 
 ├── _projekty.js                # wspólne: etapy projektów, pobieranie z API Sejmu i Workera
 ├── egzamin.js                  # /egzamin… – publiczna baza pytań egzaminacyjnych
 ├── _egzamin.js                 # wspólne: pytania (public/nauka/…json), dziedziny
-├── _icons.js                   # ikony Lucide do stron /egzamin
 ├── og.js                       # /og/… – obrazki podglądu linku (satori + resvg)
 └── _og/                        # czcionka Inter (SIL OFL) i logo do obrazków podglądu
 worker/
@@ -366,18 +364,17 @@ Wyjaśnienie AI pojawia się na stronie aktu tylko wtedy, gdy już jest w pamię
 
 ## Nauka do egzaminu
 
-Ćwiczenia przed egzaminem wstępnym na aplikację adwokacką i radcowską. Otwiera je przycisk „Egzamin” u góry aplikacji (`/#/nauka`). Te same pytania można też przeglądać na publicznych stronach [Egzamin na aplikację](https://app.zmiennikprawny.pl/egzamin).
+Ćwiczenia przed egzaminem wstępnym na aplikację adwokacką i radcowską. Otwiera je „Egzamin” w menu aplikacji (`/#/nauka`). Te same pytania można też przeglądać na publicznych stronach [Egzamin na aplikację](https://app.zmiennikprawny.pl/egzamin).
 
 <p align="center"><img src="docs/screenshot-mobile-nauka.png" width="260" alt="Nauka w aplikacji: opanowane pytania, dzienny cel i postęp w dziedzinach" /></p>
 
 - **Pytania** – 450 pytań testowych z egzaminów z lat 2024, 2025 i 2026 (po 150 z każdego roku), z odpowiedziami według oficjalnych kluczy i podstawą prawną podaną przez komisję egzaminacyjną
 - **Tryby** – szybka seria 20 losowych pytań z natychmiastową odpowiedzią (najpierw pytania jeszcze nierozwiązane, potem te z błędną odpowiedzią, a opanowane tylko na dopełnienie, więc kolejne serie się nie powtarzają), egzamin próbny z wybranego roku (150 pytań, 150 minut, wynik na końcu, próg zaliczenia 100 punktów) i powtórka pytań, na które wcześniej padła błędna odpowiedź
 - **Nawigacja** – „Poprzednie” wraca do wcześniejszego pytania (w serii tylko do podejrzenia odpowiedzi i podstawy prawnej, w egzaminie także do zmiany odpowiedzi); na komputerze klawisze A/B/C, Enter oraz strzałki ← →
-- **Filtry** – rok egzaminu i dziedzina: prawo karne, cywilne, gospodarcze, administracyjne, prawo pracy, Konstytucja z ustrojem i prawem UE oraz zawody prawnicze. Dziedziny przypisano automatycznie na podstawie podanych przepisów
-- **Wyjaśnienie** – po odpowiedzi przyciski „Wyjaśnij z ChatGPT” i „Wyjaśnij z Google AI” otwierają rozmowę z gotowym pytaniem: treścią, odpowiedziami, podstawą prawną i prośbą o sprawdzenie, czy przepis zmienił się po egzaminie
+- **Dziedziny** – serię można zacząć tylko z jednej dziedziny i roku: prawo karne, cywilne, gospodarcze, administracyjne, prawo pracy, Konstytucja z ustrojem i prawem UE oraz zawody prawnicze. Dziedziny przypisano automatycznie na podstawie podanych przepisów
+- **Wyjaśnienie** – po odpowiedzi linki do ChatGPT i Google AI otwierają rozmowę z gotowym pytaniem: treścią, odpowiedziami, podstawą prawną i prośbą o sprawdzenie, czy przepis zmienił się po egzaminie
 - **Stan prawny** – odpowiedzi odpowiadają stanowi prawnemu z dnia danego egzaminu; przy każdym pytaniu widać tę datę. Przepisy mogły się od tego czasu zmienić
 - **Postępy** – „Opanowane pytania: X z 450” (pytanie jest opanowane, gdy ostatnia odpowiedź na nie była dobra), cienki pasek postępu pod każdą dziedziną, dzienny cel 20 pytań i seria dni nauki z rzędu. Bez punktów, rankingów i kar za przerwę. Wszystko zapisuje się tylko w przeglądarce (`localStorage`), bez konta; można to wyzerować jednym przyciskiem
-- **Animacje** – krótkie i spokojne: ptaszek przy dobrej odpowiedzi, wynik odliczany od zera, wypełniające się paski i konfetti tylko po zdanym egzaminie próbnym. Przy włączonym w systemie ograniczeniu ruchu animacji nie ma
 - **Nic nie przepada** – rozpoczęta seria albo egzamin próbny (z odpowiedziami i upływającym czasem) wraca po wyjściu z Nauki, odświeżeniu strony albo zamknięciu aplikacji w tle; „Zakończ” w egzaminie pokazuje wynik zamiast wyrzucać odpowiedzi
 
 Źródło: testy i wykazy prawidłowych odpowiedzi opublikowane przez Ministerstwo Sprawiedliwości na gov.pl, na licencji [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.pl). Pytania zostały przeniesione z plików PDF do formatu JSON (`public/nauka/`) bez zmian w treści; poprawiono jedynie podział wierszy i zapis indeksów górnych w numerach przepisów (np. art. 300⁹⁵).

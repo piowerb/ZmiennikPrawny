@@ -10,8 +10,8 @@
 // w uzasadnionych przypadkach (art. 4 ust. 2), więc zestawienie pokazuje tylko, jak często się to zdarza.
 
 import {
-  LANDING, MONTHS, SITE, STANDARD_GAP, actPath, category, dni, esc, fetchPublished, fmtNum, issuingBody,
-  notFound, page, plural, send, serverError, signature, todayPl, vacatioDays,
+  LANDING, MONTHS, SITE, STANDARD_GAP, actPath, category, dni, esc, fetchPublished, fmtNum, issuingBody, listTitle,
+  notFound, page, plural, row, send, serverError, signature, todayPl, vacatioDays,
 } from './_lib.js';
 
 const MIN_YEAR = 2000;
@@ -85,17 +85,15 @@ export function toCsv(rows) {
 // ─── HTML ───────────────────────────────────────────────────────────────────
 
 const CSS = `
-.vt{width:100%;border-collapse:collapse;font-size:14px}
-.vt th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;padding:8px 10px;border-bottom:1px solid var(--line)}
-.vt td{padding:10px;border-bottom:1px solid var(--line);color:var(--ink2);vertical-align:middle}
-.vt td.n,.vt th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.vt a{color:var(--green);font-weight:500;text-decoration:none}.vt a:hover{text-decoration:underline}
-.bar{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:5px;min-width:60px}
-.bar i{display:block;height:6px;border-radius:3px;background:var(--green)}
-.tw{overflow-x:auto;border:1px solid var(--line);border-radius:16px}
-.tw .vt tr:last-child td{border-bottom:0}
-.days{flex:none;min-width:58px;text-align:center;font-size:13px;font-weight:600;border-radius:10px;padding:6px 8px;background:var(--mint);color:var(--green);margin-top:2px}
-.meth p+p{margin-top:8px}.meth p{color:var(--ink2)}
+.vt{width:100%;border-collapse:collapse}
+.vt th{text-align:left;font-weight:400;color:var(--muted);font-size:15px;padding:0 16px 6px 0;border-bottom:1px solid var(--ink);vertical-align:bottom}
+.vt td{padding:11px 16px 11px 0;border-bottom:1px solid var(--line)}
+.vt .n{text-align:right;padding-right:0;padding-left:16px;font-variant-numeric:tabular-nums}
+.bar{display:block;height:5px;background:var(--line);margin-top:6px;min-width:60px}
+.bar i{display:block;height:5px;background:var(--green)}
+.liczby{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 40px}
+.liczby dd{font-weight:700;font-size:20px}.liczby small{font-weight:400}
+.meth{max-width:820px}.meth p+p{margin-top:10px}
 @media (max-width:640px){.vt .hide-s{display:none}}
 `;
 
@@ -114,7 +112,7 @@ const METHOD = `
 
 function actRow(r) {
   const label = r.days < 0 ? 'przed' : r.days === 0 ? 'ten sam dzień' : dni(r.days);
-  return `<li><a href="${actPath(r.a)}"><span class="days">${esc(label)}</span><span class="c"><span class="t">${esc(r.a.title)}</span><span class="m"><b>${esc(signature(r.a))}</b><i></i>${esc(r.organ)}<i></i>ogłoszono ${esc(fmtNum(r.a.promulgation))}, w życie ${esc(fmtNum(r.a.entryIntoForce))}</span></span></a></li>`;
+  return row({ href: actPath(r.a), number: `${r.a.year} poz. ${r.a.pos}`, title: listTitle(r.a.title), info: label, note: `ogłoszono ${fmtNum(r.a.promulgation)}, w życie ${fmtNum(r.a.entryIntoForce)}` });
 }
 
 function monthLinks(year, current, today) {
@@ -159,7 +157,7 @@ async function overview(res, csv) {
   const last = months.find(x => !x.inProgress && x.s.total) || months[0];
   const l = last.s;
 
-  const table = `<div class="tw"><table class="vt">
+  const table = `<table class="vt">
 <thead><tr><th>Miesiąc</th><th class="n">Akty</th><th class="n">Krócej niż 14 dni</th><th class="n hide-s">W dniu ogłoszenia lub następnego</th><th class="n hide-s">Ustawy krócej</th></tr></thead>
 <tbody>${months.map(({ y, m, s, inProgress }) => `<tr>
 <td><a href="/vacatio-legis/${y}/${mm(m)}">${capital(MONTHS[m - 1])} ${y}</a>${inProgress ? ' <span class="note-s">(w toku)</span>' : ''}</td>
@@ -167,12 +165,12 @@ async function overview(res, csv) {
 <td class="n">${s.short} <span class="note-s">(${pct(s.short, s.total)}%)</span><span class="bar"><i style="width:${pct(s.short, s.total)}%"></i></span></td>
 <td class="n hide-s">${s.buckets.dzien + s.buckets.nastepny}</td>
 <td class="n hide-s">${s.ustawyShort} z ${s.ustawy}</td>
-</tr>`).join('')}</tbody></table></div>`;
+</tr>`).join('')}</tbody></table>`;
 
   const body = `
 <h1>Monitor vacatio legis</h1>
 <p class="lead">Ile czasu mija od ogłoszenia ustawy lub rozporządzenia w Dzienniku Ustaw do jego wejścia w życie. Zasadą jest co najmniej 14 dni. Zestawienie aktualizuje się samo, na podstawie danych z API Sejmu RP.</p>
-${l.total ? `<dl class="facts">
+${l.total ? `<dl class="facts liczby">
 <div class="fact"><dt>${capital(MONTHS[last.m - 1])} ${last.y}</dt><dd>${l.short} z ${l.total} aktów<small>${plural(l.short, 'wszedł', 'weszły', 'weszło')} w życie szybciej niż po 14 dniach (${pct(l.short, l.total)}%)</small></dd></div>
 <div class="fact"><dt>Ustawy krócej niż 14 dni</dt><dd>${l.ustawyShort} z ${l.ustawy}<small>rozporządzenia: ${l.rozpShort} z ${l.rozp}</small></dd></div>
 <div class="fact"><dt>W dniu ogłoszenia lub następnego dnia</dt><dd>${l.buckets.dzien + l.buckets.nastepny}<small>${pct(l.buckets.dzien + l.buckets.nastepny, l.total)}% aktów z tego miesiąca</small></dd></div>
@@ -188,7 +186,6 @@ ${METHOD}
     title: 'Monitor vacatio legis – ile czasu od ogłoszenia do wejścia w życie | ZmiennikPrawny',
     description: `Ile ustaw i rozporządzeń wchodzi w życie szybciej niż po 14 dniach od ogłoszenia. ${capital(MONTHS[last.m - 1])} ${last.y}: ${l.short} z ${l.total} aktów. Zestawienie miesięczne z danych Dziennika Ustaw, z plikiem CSV.`,
     path: '/vacatio-legis',
-    back: { href: '/akty', label: 'Nowe akty' },
     body,
     css: CSS,
     jsonLd: [
@@ -234,17 +231,17 @@ async function monthPage(res, year, month, csv) {
 <p class="lead">${s.total
     ? `W ${loc} r. w Dzienniku Ustaw ogłoszono ${s.total} ${plural(s.total, 'ustawę lub rozporządzenie', 'ustawy i rozporządzenia', 'ustaw i rozporządzeń')} z datą wejścia w życie. ${s.short} z nich (${pct(s.short, s.total)}%) ${plural(s.short, 'wszedł', 'weszły', 'weszło')} w życie szybciej niż po standardowych 14 dniach.${inProgress ? ' Miesiąc jeszcze trwa, więc liczby będą rosły.' : ''}`
     : `W ${loc} r. nie ogłoszono jeszcze żadnej ustawy ani rozporządzenia z datą wejścia w życie.`}</p>
-${s.total ? `<dl class="facts">
+${s.total ? `<dl class="facts liczby">
 <div class="fact"><dt>Ustawy krócej niż 14 dni</dt><dd>${s.ustawyShort} z ${s.ustawy}</dd></div>
 <div class="fact"><dt>Rozporządzenia krócej niż 14 dni</dt><dd>${s.rozpShort} z ${s.rozp}</dd></div>
 </dl>
-<div class="tw"><table class="vt"><thead><tr><th>Od ogłoszenia do wejścia w życie</th><th class="n">Akty</th></tr></thead>
-<tbody>${BUCKETS.filter(b => b.id !== 'przed' || s.buckets.przed).map(b => `<tr><td>${esc(b.label)}</td><td class="n">${s.buckets[b.id]}<span class="bar"><i style="width:${pct(s.buckets[b.id], s.total)}%"></i></span></td></tr>`).join('')}</tbody></table></div>` : ''}
-${shortRows.length ? `<p class="day">Krócej niż standardowe 14 dni<span> · ${shortRows.length}</span><small>Od najkrótszego terminu. Liczba to dni kalendarzowe od ogłoszenia do wejścia w życie.</small></p>
+<table class="vt"><thead><tr><th>Od ogłoszenia do wejścia w życie</th><th class="n">Akty</th></tr></thead>
+<tbody>${BUCKETS.filter(b => b.id !== 'przed' || s.buckets.przed).map(b => `<tr><td>${esc(b.label)}</td><td class="n">${s.buckets[b.id]}<span class="bar"><i style="width:${pct(s.buckets[b.id], s.total)}%"></i></span></td></tr>`).join('')}</tbody></table>` : ''}
+${shortRows.length ? `<p class="day">Krócej niż standardowe 14 dni<small>Od najkrótszego terminu. Liczba to dni kalendarzowe od ogłoszenia do wejścia w życie.</small></p>
 <ul class="list">${shortRows.map(actRow).join('')}</ul>` : ''}
 ${organs.length ? `<h2>Według organu</h2>
-<div class="tw"><table class="vt"><thead><tr><th>Organ</th><th class="n">Akty</th><th class="n">Krócej niż 14 dni</th></tr></thead>
-<tbody>${organs.map(o => `<tr><td>${esc(o.name)}</td><td class="n">${o.total}</td><td class="n">${o.short}</td></tr>`).join('')}</tbody></table></div>
+<table class="vt"><thead><tr><th>Organ</th><th class="n">Akty</th><th class="n">Krócej niż 14 dni</th></tr></thead>
+<tbody>${organs.map(o => `<tr><td>${esc(o.name)}</td><td class="n">${o.total}</td><td class="n">${o.short}</td></tr>`).join('')}</tbody></table>
 <p class="note-s">Organ według tytułu aktu. Dane do pobrania: <a href="/vacatio-legis/${year}/${mm(month)}/dane.csv">CSV z tego miesiąca</a>.</p>` : ''}
 <h2>Inne miesiące</h2>
 ${monthLinks(year, month, today)}
@@ -254,7 +251,7 @@ ${METHOD}`;
     title: `Vacatio legis – ${label}: ${s.short} z ${s.total} aktów krócej niż 14 dni | ZmiennikPrawny`,
     description: `${capital(label)}: ${s.short} z ${s.total} ustaw i rozporządzeń weszło w życie szybciej niż po 14 dniach od ogłoszenia w Dzienniku Ustaw (ustawy: ${s.ustawyShort} z ${s.ustawy}). Lista aktów, organy i dane CSV.`,
     path: `/vacatio-legis/${year}/${mm(month)}`,
-    back: { href: '/vacatio-legis', label: 'Monitor' },
+    back: { href: '/vacatio-legis', label: 'Monitor vacatio legis' },
     body,
     css: CSS,
     robots: s.total ? 'index, follow' : 'noindex, follow',

@@ -1,153 +1,97 @@
 import { useState } from 'react';
-import { CheckIcon, ExternalLinkIcon, InfoIcon, LandmarkIcon, LinkIcon, Share2Icon } from 'lucide-react';
 import { canShare, shareOrCopy } from '../lib/share';
 import { Project } from '../types/Project';
-import { Highlight, fmt } from '../lib/text';
-import { PHASE_META, capitalizeFirst } from '../lib/phases';
+import { Highlight, capitalizeFirst, fmtLong } from '../lib/text';
+import { PHASE_META } from '../lib/phases';
 import { romanTerm, sejmProcessUrl, termOf } from '../services/projectsService';
-import { ProjectBadges } from './ProjectList';
+import { StageBar } from './ProjectList';
+import { AskLinks, BackBar, Fact } from './ui';
 import { stageInfo } from '../../shared/etapy.js';
 
-export function ProjectDetail({ project: p, search }: { project: Project; search: string }) {
+export function ProjectDetail({ project: p, search, onBack }: { project: Project; search: string; onBack: () => void }) {
   const [copied, setCopied] = useState(false);
-  const meta = PHASE_META[p.phase];
   const term = termOf(p);
   const processUrl = sejmProcessUrl(p.number, term);
   const stages = [...p.stages].reverse(); // najnowszy etap na górze
+  const features = [p.author?.toLowerCase(), p.urgent && 'pilny', p.eu && 'wykonuje prawo UE'].filter(Boolean).join(', ');
 
   // Na telefonie systemowe menu udostępniania, na komputerze kopiowanie linku do publicznej strony projektu
-  const sharing = canShare();
-  const copyLink = async () => {
-    const r = await shareOrCopy({ title: `${p.title} (druk nr ${p.number})`, url: `https://app.zmiennikprawny.pl/projekt/${term}/${p.number}` });
-    if (r === 'copied') {
+  const share = async () => {
+    if (await shareOrCopy({ title: `${p.title} (druk nr ${p.number})`, url: `https://app.zmiennikprawny.pl/projekt/${term}/${p.number}` }) === 'copied') {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     }
   };
 
-  const askPrompt =
-    `Wyjaśnij prostym językiem projekt ustawy (druk sejmowy nr ${p.number}) „${p.title}”. ` +
-    `Przebieg prac: ${processUrl}. Na jakim jest etapie, co ma zmienić i kogo dotyczy? ` +
-    `Zaznacz, że to projekt i jego treść może się jeszcze zmienić.`;
-  const q = encodeURIComponent(askPrompt);
-
-  const secondaryBtn =
-    'flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl border border-gray-200 text-sm font-medium text-gray-800 hover:border-[#005130] hover:text-[#005130] dark:border-[#3a4640] dark:text-[#f0f3f1] dark:hover:border-[#6fd3a2] dark:hover:text-[#6fd3a2] transition-colors';
-
   return (
-    <article className="p-5 space-y-5">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <ProjectBadges project={p} />
-      </div>
+    <article>
+      <BackBar onBack={onBack} />
+      <div className="lg:flex lg:items-start lg:gap-[72px]">
+        <div className="min-w-0 lg:flex-1">
+          <h1 className={p.title.length > 150 ? 'h1 !text-[22px] sm:!text-[26px]' : 'h1'}><Highlight text={p.title} query={search} /></h1>
 
-      <h1 className="text-2xl font-bold leading-snug text-gray-900 dark:text-[#f0f3f1]">
-        <Highlight text={p.title} query={search} />
-      </h1>
+          <div className="mt-5 max-w-[560px]">
+            <StageBar phase={p.phase} />
+            <div className="small mt-1.5 flex gap-[3px]" aria-hidden>{['Sejm', 'Senat', 'Prezydent', 'Ogłoszenie'].map(s => <span key={s} className="flex-1">{s}</span>)}</div>
+          </div>
+          <p className="mt-3 text-lg"><b>{PHASE_META[p.phase].filter}.</b> {PHASE_META[p.phase].hint}.</p>
 
-      <dl className="grid grid-cols-2 gap-3">
-        <Info label="Etap" value={meta.label} note={meta.hint} className="col-span-2 sm:col-span-1" />
-        <Info label="Ostatnia zmiana" value={p.lastStage ?? '—'} note={p.lastDate ? fmt(p.lastDate) : undefined} className="col-span-2 sm:col-span-1" />
-        <Info label="Druk sejmowy" value={`nr ${p.number}`} note={`${romanTerm(term)} kadencja Sejmu`} />
-        <Info label="Wpłynął do Sejmu" value={p.started ? fmt(p.started) : '—'} note={p.author ? `Projekt ${p.author.toLowerCase()}` : undefined} />
-      </dl>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <a href={processUrl} target="_blank" rel="noopener noreferrer" className="btn btn-main">Przebieg prac na sejm.gov.pl</a>
+            {p.rcl && <a href={p.rcl} target="_blank" rel="noopener noreferrer" className="btn">Projekt w RCL</a>}
+            <button type="button" onClick={share} className="btn">{copied ? 'Skopiowano' : canShare() ? 'Udostępnij' : 'Kopiuj link'}</button>
+          </div>
 
-      {p.description && (
-        <div>
-          <h2 className="text-sm font-semibold text-gray-500 dark:text-[#b4beb8] mb-1">O czym jest projekt</h2>
-          <p className="text-gray-800 dark:text-[#d8dfda] leading-relaxed">{capitalizeFirst(p.description)}</p>
-          <p className="text-xs mt-1.5 text-gray-500 dark:text-[#a3ada7]">Opis: Kancelaria Sejmu. Treść projektu może się jeszcze zmienić w trakcie prac.</p>
-        </div>
-      )}
-
-      {stages.length > 0 && (
-        <div>
-          <h2 className="text-sm font-semibold text-gray-500 dark:text-[#b4beb8] mb-2">Przebieg prac</h2>
-          <ol className="relative border-l-2 border-gray-200 dark:border-[#3a4640] ml-1.5 space-y-3">
-            {stages.map((s, i) => {
-              const info = stageInfo(s.name, s.decision);
-              const hint = [info?.hint, info?.decisionHint].filter(Boolean).join(' ');
-              return (
-              <li key={i} className="pl-4 relative">
-                <span
-                  aria-hidden
-                  className={`absolute -left-[7px] top-1.5 w-3 h-3 rounded-full border-2 ${i === 0
-                    ? 'bg-[#005130] border-[#005130] dark:bg-[#6fd3a2] dark:border-[#6fd3a2]'
-                    : 'bg-white border-gray-300 dark:bg-[#151a18] dark:border-[#55635c]'}`}
-                />
-                {(() => {
-                  const head = (
-                    <>
-                      <p className={`text-sm ${i === 0 ? 'font-semibold text-gray-900 dark:text-[#f0f3f1]' : 'text-gray-800 dark:text-[#d8dfda]'} ${hint ? 'group-hover:text-[#005130] dark:group-hover:text-[#6fd3a2]' : ''}`}>
-                        {hint ? s.name.split(' ').slice(0, -1).join(' ') + ' ' : s.name}
-                        {hint && (
-                          <span className="whitespace-nowrap">
-                            {s.name.split(' ').pop()}
-                            <InfoIcon aria-hidden className="inline-block w-3.5 h-3.5 ml-1.5 -mt-0.5 text-[#005130] dark:text-[#6fd3a2] opacity-55 group-hover:opacity-100 group-open:opacity-100 transition-opacity" />
-                          </span>
-                        )}
-                      </p>
-                      <p className="text-xs text-gray-500 dark:text-[#b4beb8]">
-                        {info?.where && <span className="font-semibold text-gray-700 dark:text-[#d8dfda]">{info.where} · </span>}
-                        {s.date ? fmt(s.date) : 'bez daty'}
-                        {s.decision ? ` · ${s.decision}` : ''}
-                      </p>
-                    </>
-                  );
-                  // Kliknięcie w etap rozwija objaśnienie; najnowszy etap jest rozwinięty od razu
-                  return hint ? (
-                    <details className="group" open={i === 0}>
-                      <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">{head}</summary>
-                      <p className="text-xs leading-relaxed mt-0.5 text-gray-500 dark:text-[#b4beb8]">{hint}</p>
-                    </details>
-                  ) : head;
-                })()}
-              </li>
-              );
-            })}
-          </ol>
-          <p className="text-xs mt-2.5 text-gray-500 dark:text-[#a3ada7]">Kliknij etap, żeby zobaczyć, co oznacza. Objaśnienia są uproszczone – na podstawie Konstytucji i Regulaminu Sejmu.</p>
-        </div>
-      )}
-
-      <div className="space-y-2 pt-1">
-        <a href={processUrl} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 w-full min-h-[48px] rounded-xl font-medium text-white bg-[#005130] hover:bg-[#003d24] dark:bg-[#1f7a52] dark:hover:bg-[#25905f] shadow-sm transition-colors">
-          <LandmarkIcon className="w-5 h-5" /> Przebieg prac na sejm.gov.pl
-        </a>
-        <div className={`grid grid-cols-1 gap-2 ${p.rcl ? 'sm:grid-cols-2' : ''}`}>
-          {p.rcl && (
-            <a href={p.rcl} target="_blank" rel="noopener noreferrer" className={secondaryBtn}>
-              <ExternalLinkIcon className="w-4 h-4" /> Projekt w RCL (prace rządu)
-            </a>
+          {p.description && (
+            <section className="mt-9">
+              <h2 className="h2 rule">O czym jest projekt</h2>
+              <p className="mt-3">{capitalizeFirst(p.description)}</p>
+              <p className="small mt-2">Opis: Kancelaria Sejmu. Treść projektu może się jeszcze zmienić w trakcie prac.</p>
+            </section>
           )}
-          <button onClick={copyLink} className={secondaryBtn}>
-            {copied ? <CheckIcon className="w-4 h-4" /> : sharing ? <Share2Icon className="w-4 h-4" /> : <LinkIcon className="w-4 h-4" />}
-            {copied ? 'Skopiowano' : sharing ? 'Udostępnij' : 'Kopiuj link'}
-          </button>
-        </div>
-      </div>
 
-      <div className="rounded-2xl border border-[#cfe6da] bg-[#f4faf6] p-4 space-y-2 dark:border-[#2f5140] dark:bg-[#1b2621]">
-        <p className="text-sm font-medium text-gray-700 dark:text-[#d8dfda]">Masz pytanie do tego projektu?</p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <a href={`https://chatgpt.com/?q=${q}`} target="_blank" rel="noopener noreferrer" className={`${secondaryBtn} bg-white dark:bg-transparent`}>
-            Zapytaj ChatGPT <ExternalLinkIcon className="w-4 h-4" aria-hidden />
-          </a>
-          <a href={`https://www.google.com/search?udm=50&q=${q}`} target="_blank" rel="noopener noreferrer" className={`${secondaryBtn} bg-white dark:bg-transparent`}>
-            Zapytaj Google AI <ExternalLinkIcon className="w-4 h-4" aria-hidden />
-          </a>
+          {stages.length > 0 && (
+            <section className="mt-9">
+              <h2 className="h2 rule">Przebieg prac</h2>
+              <ol>
+                {stages.map((s, i) => {
+                  const info = stageInfo(s.name, s.decision);
+                  const hint = [info?.hint, info?.decisionHint].filter(Boolean).join(' ');
+                  return (
+                    <li key={i} className="border-b border-line py-3 sm:flex sm:gap-7">
+                      <span className="small block shrink-0 sm:w-[150px] sm:pt-0.5">{s.date ? fmtLong(s.date) : 'bez daty'}</span>
+                      <span className="block min-w-0">
+                        <span className={i === 0 ? 'font-bold' : ''}>{s.name}</span>{s.decision ? `, ${s.decision}` : ''}
+                        {hint && <span className="small block">{hint}</span>}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+              <p className="small mt-2.5">Objaśnienia są uproszczone, na podstawie Konstytucji i Regulaminu Sejmu.</p>
+            </section>
+          )}
+
+          <section className="mt-9">
+            <h2 className="h2 rule">Pytania</h2>
+            <div className="mt-3.5">
+              <AskLinks intro="Masz pytanie do tego projektu? Zapytaj w" prompt={
+                `Wyjaśnij prostym językiem projekt ustawy (druk sejmowy nr ${p.number}) „${p.title}”. ` +
+                `Przebieg prac: ${processUrl}. Na jakim jest etapie, co ma zmienić i kogo dotyczy? ` +
+                `Zaznacz, że to projekt i jego treść może się jeszcze zmienić.`} />
+            </div>
+          </section>
         </div>
-        <p className="text-xs text-gray-500 dark:text-[#a3ada7]">Otworzy się nowa karta z gotowym pytaniem. Google AI (tryb AI w wyszukiwarce, oparty na Gemini) odpowiada od razu, także bez logowania.</p>
+
+        <aside className="mt-10 lg:mt-1 lg:w-[290px] lg:shrink-0">
+          <dl className="border-t border-ink">
+            <Fact label="Druk sejmowy">nr {p.number}, {romanTerm(term)} kadencja</Fact>
+            {features && <Fact label="Projekt">{features}</Fact>}
+            {p.started && <Fact label="Wpłynął do Sejmu">{fmtLong(p.started)}</Fact>}
+            {p.lastStage && <Fact label="Ostatnia zmiana">{p.lastStage}{p.lastDate && `, ${fmtLong(p.lastDate)}`}</Fact>}
+          </dl>
+        </aside>
       </div>
     </article>
-  );
-}
-
-function Info({ label, value, note, className = '' }: { label: string; value: string; note?: string; className?: string }) {
-  return (
-    <div className={`p-4 rounded-xl bg-gray-50 dark:bg-[#202825] ${className}`}>
-      <dt className="text-xs text-gray-500 dark:text-[#b4beb8] mb-1">{label}</dt>
-      <dd className="font-semibold text-gray-900 dark:text-[#f0f3f1]">{value}</dd>
-      {note && <dd className="text-xs mt-0.5 text-gray-500 dark:text-[#b4beb8]">{note}</dd>}
-    </div>
   );
 }

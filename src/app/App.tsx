@@ -1,20 +1,18 @@
-import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
-import { ArrowLeftIcon, BanIcon, Building2Icon, CircleCheckIcon, FileTextIcon, GavelIcon, GithubIcon, GraduationCapIcon, LandmarkIcon, LayersIcon, MegaphoneIcon, MoonIcon, RefreshCwIcon, ScaleIcon, SearchIcon, ShieldIcon, FilePenLineIcon, SunIcon, XIcon } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchActByEli, fetchQuickList, fetchRecentLegalActs, fetchUpcomingActs, parseSignature, searchAllActs } from './services/isapService';
 import { LegalAct, LegalActCategory } from './types/LegalAct';
-import { ActList, EmptyState, ListSkeleton } from './components/ActList';
-import { ActTable } from './components/ActTable';
+import { ActList } from './components/ActList';
 import { ActDetail } from './components/ActDetail';
 import { TopicsPanel } from './components/TopicsPanel';
 import { daysFromToday, matches, searchTerms } from './lib/text';
 import { load, save } from './lib/storage';
-import { TopicIcon } from './lib/topicIcon';
 import { Project, ProjectPhase } from './types/Project';
 import { fetchProjects, termOf } from './services/projectsService';
 import { ProjectList } from './components/ProjectList';
 import { ProjectDetail } from './components/ProjectDetail';
 import { Learn } from './components/Learn';
 import { InstallButton } from './components/InstallButton';
+import { Filters, ListSkeleton, Message } from './components/ui';
 import { PHASE_META, PHASE_ORDER, matchesProject } from './lib/phases';
 import { PushState, disablePush, enablePush, getPushState, syncPushTopics } from './services/pushService';
 
@@ -25,23 +23,14 @@ type Tab = 'latest' | 'soon' | 'watch' | 'projects';
 type LoadState = 'idle' | 'loading' | 'error' | 'done';
 type Refine = { kind: 'tag' | 'body'; value: string } | null;
 
-// Ikony w kolorach etykiet z listy (Ustawa – bursztyn, Rozporządzenie – błękit, Obwieszczenie – fiolet)
-const FILTERS: { id: 'all' | LegalActCategory; label: string; icon: typeof ScaleIcon; iconCls: string }[] = [
-  { id: 'all', label: 'Wszystkie', icon: LayersIcon, iconCls: 'text-gray-500 dark:text-[#b4beb8]' },
-  { id: 'ustawa', label: 'Ustawy', icon: ScaleIcon, iconCls: 'text-amber-700 dark:text-amber-300' },
-  { id: 'rozporzadzenie', label: 'Rozporządzenia', icon: FileTextIcon, iconCls: 'text-sky-700 dark:text-sky-300' },
-  { id: 'ogloszenie', label: 'Obwieszczenia', icon: MegaphoneIcon, iconCls: 'text-violet-700 dark:text-violet-300' },
+const FILTERS: { id: 'all' | LegalActCategory; label: string }[] = [
+  { id: 'all', label: 'Wszystkie' },
+  { id: 'ustawa', label: 'Ustawy' },
+  { id: 'rozporzadzenie', label: 'Rozporządzenia' },
+  { id: 'ogloszenie', label: 'Obwieszczenia' },
 ];
-
-// Ikony etapów projektów w kolorach etykiet etapów z listy
-const ALL_ICON = { icon: LayersIcon, cls: 'text-gray-500 dark:text-[#b4beb8]' };
-const PHASE_ICON: Record<ProjectPhase, { icon: typeof ScaleIcon; cls: string }> = {
-  signed: { icon: CircleCheckIcon, cls: 'text-[#005130] dark:text-[#6fd3a2]' },
-  president: { icon: FilePenLineIcon, cls: 'text-amber-700 dark:text-amber-300' },
-  senate: { icon: Building2Icon, cls: 'text-violet-700 dark:text-violet-300' },
-  sejm: { icon: LandmarkIcon, cls: 'text-sky-700 dark:text-sky-300' },
-  veto: { icon: BanIcon, cls: 'text-red-700 dark:text-red-300' },
-  tribunal: { icon: GavelIcon, cls: 'text-gray-500 dark:text-[#b4beb8]' },
+const HEADINGS: Record<Tab, string> = {
+  latest: 'Nowe akty', soon: 'Wkrótce wejdą w życie', watch: 'Obserwowane tematy', projects: 'Projekty ustaw',
 };
 const SOON_DAYS = 14;
 const ELI_HASH = /^#\/(DU\/\d{4}\/\d+)$/;
@@ -88,15 +77,8 @@ export default function App() {
   const [phase, setPhase] = useState<'all' | ProjectPhase>('all');
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [learn, setLearn] = useState(false);
+  const [quiz, setQuiz] = useState(false);
   const [topics, setTopics] = useState<string[]>(() => load('zp:topics', [] as string[]));
-  const [dark, setDark] = useState<boolean>(() =>
-    load('zp:theme', typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') === 'dark',
-  );
-  // Szeroki ekran (komputer): tylko tam jest widok tabeli
-  const [wide, setWide] = useState<boolean>(() => typeof matchMedia === 'undefined' || matchMedia('(min-width: 900px)').matches);
-  // Lista albo tabela (tabela tylko na szerokim ekranie) – wybór zostaje w przeglądarce
-  const [tableView, setTableView] = useState<boolean>(() => load<string>('zp:widok', 'lista') === 'tabela');
-  const chooseView = (t: boolean) => { save('zp:widok', t ? 'tabela' : 'lista'); setTableView(t); };
   const [push, setPush] = useState<PushState | 'loading'>('loading');
   const [pushBusy, setPushBusy] = useState(false);
   const [pushError, setPushError] = useState(false);
@@ -105,23 +87,11 @@ export default function App() {
   const pushKey = (t: string[], w: boolean) => JSON.stringify({ t, w });
   const pushSynced = useRef(pushKey(topics, weekly));
   const lastVisit = useRef<number>(load('zp:lastVisit', 0));
-  const mainRef = useRef<HTMLElement>(null);
+  const mainRef = useRef<HTMLDivElement>(null);
   const listScroll = useRef(0);
   const openedFromList = useRef(false);
 
-  useEffect(() => {
-    if (typeof matchMedia === 'undefined') return;
-    const mq = matchMedia('(min-width: 900px)');
-    const onChange = () => setWide(mq.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-
-  // Motyw jasny/ciemny
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', dark);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#151a18' : '#005130');
-  }, [dark]);
+  const projPrefetched = useRef(false);
 
   const loadData = async (start = false) => {
     setLoading(true);
@@ -147,7 +117,20 @@ export default function App() {
     }
     setLoading(false);
   };
-  useEffect(() => { loadData(true); }, []);
+  useEffect(() => {
+    loadData(true);
+    // Aplikacja zostawiona w tle sama pobiera świeże dane po powrocie, jeśli minęła ponad godzina
+    let last = Date.now();
+    const onReturn = () => {
+      if (document.hidden || Date.now() - last < 3600_000) return;
+      last = Date.now();
+      loadData(true);
+      setProjState(st => (st === 'done' ? 'idle' : st));
+      projPrefetched.current = false;
+    };
+    document.addEventListener('visibilitychange', onReturn);
+    return () => document.removeEventListener('visibilitychange', onReturn);
+  }, []);
 
   // Powiadomienia push: stan przy starcie i wysyłanie zmienionych tematów na serwer
   useEffect(() => { getPushState().then(setPush).catch(() => setPush('unsupported')); }, []);
@@ -193,7 +176,6 @@ export default function App() {
 
   // Po załadowaniu aktów pobieramy projekty w tle, żeby zakładka od razu pokazywała liczbę.
   // Jeśli to się nie uda, nic nie pokazujemy – zakładka spróbuje ponownie przy otwarciu.
-  const projPrefetched = useRef(false);
   useEffect(() => {
     if (loading || projPrefetched.current || projState !== 'idle') return;
     const run = () => {
@@ -295,10 +277,14 @@ export default function App() {
     openedFromList.current = true;
     window.location.hash = `/projekt/${termOf(p)}/${p.number}`;
   };
-  const openLearn = () => {
-    if (!isDetail) listScroll.current = mainRef.current?.scrollTop ?? 0;
-    openedFromList.current = true;
-    window.location.hash = '/nauka';
+  /** Menu: zakładka albo egzamin. Otwarte szczegóły się zamykają, a lista zaczyna się od góry. */
+  const go = (id: Tab | 'learn') => {
+    openedFromList.current = false;
+    listScroll.current = 0;
+    if (id === 'learn') { window.location.hash = '/nauka'; return; }
+    setTab(id);
+    if (window.location.hash) window.location.hash = '';
+    else mainRef.current?.scrollTo(0, 0);
   };
   const closeAct = () => {
     if (openedFromList.current) { openedFromList.current = false; window.history.back(); }
@@ -316,8 +302,6 @@ export default function App() {
     const t = topic.toLowerCase();
     updateTopics(topics.includes(t) ? topics.filter(x => x !== t) : [...topics, t]);
   };
-  const toggleDark = () => { setDark(d => { save('zp:theme', d ? 'light' : 'dark'); return !d; }); };
-
   // Wspólne filtry: kategoria, wyszukiwarka, kliknięty tag/organ
   const narrow = (list: LegalAct[]) => list
     .filter(a => filter === 'all' || a.category === filter)
@@ -370,277 +354,179 @@ export default function App() {
     (lastVisit.current ? new Date(a.publicationDate).getTime() > lastVisit.current - 86400000 : a.isNew)).length, [acts, topics]);
 
   const projSearched = useMemo(() => projects.filter(p => matchesProject(p, search)), [projects, search]);
-  const projShown = useMemo(() => projSearched.filter(p => phase === 'all' || p.phase === phase), [projSearched, phase]);
+  const projShown = useMemo(() => projSearched.filter(p => phase === 'all' || p.phase === phase)
+    .sort((a, b) => (b.lastDate ?? '').localeCompare(a.lastDate ?? '')), [projSearched, phase]);
   const phaseFilters = [
-    { id: 'all' as const, label: 'Wszystkie' },
-    ...PHASE_ORDER.filter(ph => projects.some(p => p.phase === ph)).map(ph => ({ id: ph, label: PHASE_META[ph].filter })),
+    { id: 'all' as const, label: 'Wszystkie', count: projSearched.length },
+    ...PHASE_ORDER.filter(ph => projects.some(p => p.phase === ph))
+      .map(ph => ({ id: ph, label: PHASE_META[ph].filter, count: projSearched.filter(p => p.phase === ph).length })),
   ];
-  const isDetail = !!(selected || selectedProject || learn);
-  const busy = tab === 'projects' ? projState === 'loading' : loading;
+  const isDetail = !!(selected || selectedProject);
+  const clearFilters = () => { setSearch(''); setRefine(null); setFilter('all'); };
 
-  const tabs: { id: Tab; label: string; count?: number; dot?: boolean }[] = [
-    { id: 'latest', label: 'Najnowsze', count: base.length },
-    { id: 'soon', label: 'Wkrótce', count: soon.length },
-    { id: 'watch', label: 'Obserwowane', count: topics.length ? watched.length : undefined, dot: watchedNew > 0 },
-    { id: 'projects', label: 'Projekty', count: projState === 'done' ? projShown.length : undefined },
+  // Na telefonie krótsze nazwy, żeby całe menu zmieściło się w jednym rzędzie
+  const menu: { id: Tab | 'learn'; label: string; short: string; dot?: boolean }[] = [
+    { id: 'latest', label: 'Nowe akty', short: 'Nowe' },
+    { id: 'soon', label: 'Wkrótce', short: 'Wkrótce' },
+    { id: 'watch', label: 'Obserwowane', short: 'Tematy', dot: watchedNew > 0 },
+    { id: 'projects', label: 'Projekty ustaw', short: 'Projekty' },
+    { id: 'learn', label: 'Egzamin', short: 'Egzamin' },
   ];
+  const current = learn ? 'learn' : tab;
+  // W szczegółach i w trakcie testu telefon pokazuje tylko treść z paskiem „Wróć” albo „Zakończ”
+  const bare = isDetail || quiz ? 'hidden sm:block' : '';
+  const view = { search, onOpen: openAct };
 
-  const pill = (active: boolean) => `inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 min-h-[40px] rounded-full text-sm whitespace-nowrap transition-colors ${
-    active ? 'bg-[#005130] text-white dark:bg-[#1f7a52]' : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-[#29322d] dark:text-[#d8dfda] dark:hover:bg-[#333e38]'}`;
-
-  // Tabela potrzebuje więcej miejsca niż lista; szczegóły aktu i projekty zostają w wąskiej kolumnie
-  const table = tableView && wide && tab !== 'projects' && !learn && !selected && !selectedProject;
-  const contentWidth = table ? 'max-w-6xl' : 'max-w-3xl';
-  const view = { table, search, onOpen: openAct };
+  const nav = (cls: string, short: boolean) => (
+    <nav aria-label="Menu" className={cls}>
+      {menu.map(m => (
+        <button key={m.id} type="button" onClick={() => go(m.id)} aria-current={current === m.id ? 'page' : undefined} className="tab min-h-[48px] whitespace-nowrap text-green">
+          {short ? m.short : m.label}
+          {m.dot && <span className="ml-1 inline-block size-[7px] rounded-full bg-red align-super"><span className="sr-only"> – nowe akty</span></span>}
+        </button>
+      ))}
+    </nav>
+  );
 
   return (
-    <div className="h-screen flex flex-col bg-white text-gray-900 dark:bg-[#151a18] dark:text-[#f0f3f1]">
-      <header className="border-b border-gray-200 dark:border-[#3a4640] safe-area-top">
-        <div className={`${contentWidth} mx-auto w-full flex items-center justify-between gap-2 px-4 pb-3`}>
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            {isDetail && (
-              <button onClick={closeAct} aria-label="Wstecz" className="flex items-center gap-1.5 min-h-[44px] min-w-[44px] pr-2 sm:pr-3 sm:mr-1 border-r border-gray-200 dark:border-[#3a4640] text-[#005130] dark:text-[#6fd3a2] font-medium">
-                <ArrowLeftIcon className="w-5 h-5 shrink-0" /><span className="hidden min-[360px]:inline">Wstecz</span>
-              </button>
-            )}
-            {/* Nazwa zawsze obok logo – w szczegółach aktu na telefonie mniejsza, żeby zmieściła się obok „Wstecz” */}
-            <a href="https://zmiennikprawny.pl" className={`flex items-center min-w-0 rounded-xl ${isDetail ? 'gap-2 sm:gap-3' : 'gap-1.5 min-[360px]:gap-2 min-[430px]:gap-3'}`} aria-label="ZmiennikPrawny – strona projektu" title="Strona projektu zmiennikprawny.pl">
-              <img src={logo} alt="" className={`rounded-xl shadow-sm flex-shrink-0 ${isDetail ? 'w-8 h-8 sm:w-10 sm:h-10' : 'w-8 h-8 min-[360px]:w-9 min-[360px]:h-9 min-[390px]:w-10 min-[390px]:h-10'}`} />
-              <span className={`font-bold tracking-tight truncate ${isDetail ? 'text-base sm:text-xl' : 'text-[15px] min-[340px]:text-base min-[375px]:text-lg min-[430px]:text-xl'}`}>ZmiennikPrawny</span>
-            </a>
-          </div>
-          {/* Na liście: egzamin, motyw i odświeżanie; w szczegółach zostaje sam motyw. Poniżej 360 px napis „Egzamin” zastępuje ikona */}
-          <div className="flex items-center min-[430px]:gap-1">
-            {!isDetail && (
-              <button onClick={openLearn} aria-label="Egzamin na aplikację" title="Egzamin na aplikację – 450 pytań testowych" className="h-10 min-w-10 min-[390px]:h-11 min-[390px]:min-w-11 inline-flex items-center justify-center gap-1.5 min-[360px]:px-1 min-[390px]:px-1.5 sm:px-3 rounded-full text-[13px] sm:text-sm font-medium text-gray-600 hover:bg-gray-100 dark:text-[#b4beb8] dark:hover:bg-[#29322d]">
-                <GraduationCapIcon className="w-5 h-5 shrink-0 min-[360px]:hidden sm:block" aria-hidden /><span className="hidden min-[360px]:inline">Egzamin</span>
-              </button>
-            )}
-            <button onClick={toggleDark} aria-label={dark ? 'Włącz jasny motyw' : 'Włącz ciemny motyw'} className="w-10 h-10 min-[390px]:w-11 min-[390px]:h-11 grid place-items-center rounded-full text-gray-600 hover:bg-gray-100 dark:text-[#b4beb8] dark:hover:bg-[#29322d]">
-              {dark ? <SunIcon className="w-5 h-5" /> : <MoonIcon className="w-5 h-5" />}
-            </button>
-            {!isDetail && (
-              <button onClick={() => (tab === 'projects' ? loadProjects() : loadData())} disabled={busy} aria-label="Odśwież" className="w-10 h-10 min-[390px]:w-11 min-[390px]:h-11 grid place-items-center rounded-full text-gray-600 hover:bg-gray-100 dark:text-[#b4beb8] dark:hover:bg-[#29322d]">
-                <RefreshCwIcon className={`w-5 h-5 ${busy ? 'animate-spin' : ''}`} />
-              </button>
-            )}
-          </div>
+    <div ref={mainRef} className="h-full overflow-y-auto overflow-x-hidden overscroll-none">
+      <header className={`${bare} pt-[env(safe-area-inset-top)]`}>
+        <div className="wrap flex items-end justify-between gap-6">
+          <a href="https://zmiennikprawny.pl" className="flex items-center gap-2.5 py-2.5 text-[19px] font-bold sm:text-xl"><img src={logo} alt="" className="size-[34px] sm:size-9" />ZmiennikPrawny</a>
+          {nav('hidden gap-6 md:flex', false)}
         </div>
       </header>
 
-      <main ref={mainRef} className="flex-1 overflow-y-auto">
-        <div className={`${contentWidth} mx-auto w-full`}>
-          {learn ? (
-            <Learn />
-          ) : selected ? (
-            <ActDetail act={selected} search={search} topics={topics} pushOn={push === 'on'} onToggleTopic={toggleTopic} onTag={t => applyRefine('tag', t)} onBody={b => applyRefine('body', b)} />
-          ) : selectedProject ? (
-            <ProjectDetail project={selectedProject} search={search} />
-          ) : (
-            <>
-              <h1 className="sr-only">Nowe akty prawne z Dziennika Ustaw RP</h1>
-              <div className="p-4 space-y-3">
-                <div className="relative">
-                  <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                  <input
-                    type="search"
-                    placeholder={tab === 'projects' ? 'Szukaj projektów i druków…' : 'Szukaj aktów i tematów…'}
-                    value={search}
-                    onChange={e => setSearch(e.target.value)}
-                    className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-200 bg-white placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#005130] dark:bg-[#1c2320] dark:border-[#3a4640] dark:focus:ring-[#6fd3a2]"
-                  />
-                </div>
-                <div role="tablist" className="grid grid-cols-2 min-[360px]:flex gap-1 p-1 rounded-xl bg-gray-100 dark:bg-[#202825]">
-                  {tabs.map(t => (
-                    <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-                      className={`relative flex-auto min-h-[40px] px-2 rounded-lg text-[13px] sm:text-sm font-medium whitespace-nowrap transition-colors ${tab === t.id ? 'bg-white shadow-sm text-[#005130] dark:bg-[#3a4640] dark:text-[#6fd3a2]' : 'text-gray-600 dark:text-[#b4beb8]'}`}>
-                      {t.label}{t.count !== undefined && <span className="ml-1 opacity-90 hidden sm:inline">{t.count}</span>}
-                      {t.dot && <span className="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-red-500" aria-label="nowe akty" />}
-                    </button>
-                  ))}
-                </div>
-                {/* Na telefonie filtry w dwóch kolumnach (bez pustych miejsc), od sm w jednym rzędzie.
-                    Przy nieparzystej liczbie etapów „Wszystkie” zajmuje cały pierwszy rząd. */}
-                <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-                  {tab === 'projects'
-                    ? phaseFilters.map((f, i) => {
-                      const ic = f.id === 'all' ? ALL_ICON : PHASE_ICON[f.id];
-                      return (
-                        <button key={f.id} onClick={() => setPhase(f.id)}
-                          className={`${pill(phase === f.id)} ${i === 0 && phaseFilters.length % 2 === 1 ? 'col-span-2 sm:col-auto' : ''}`}>
-                          <ic.icon className={`w-4 h-4 shrink-0 ${phase === f.id ? '' : ic.cls}`} aria-hidden />
-                          {f.label}
-                        </button>
-                      );
-                    })
-                    : FILTERS.map(f => (
-                      <button key={f.id} onClick={() => setFilter(f.id)} className={pill(filter === f.id)}>
-                        <f.icon className={`w-4 h-4 shrink-0 ${filter === f.id ? '' : f.iconCls}`} aria-hidden />
-                        {f.label}
-                      </button>
-                    ))}
-                  {wide && tab !== 'projects' && (
-                    <div role="group" aria-label="Widok aktów" className="ml-auto flex gap-1 p-1 rounded-full bg-gray-100 dark:bg-[#202825]">
-                      {([[false, 'Lista'], [true, 'Tabela']] as const).map(([t, label]) => (
-                        <button key={label} type="button" aria-pressed={tableView === t} onClick={() => chooseView(t)}
-                          className={`min-h-[32px] px-3 rounded-full text-sm transition-colors ${tableView === t ? 'bg-white shadow-sm font-medium text-[#005130] dark:bg-[#3a4640] dark:text-[#6fd3a2]' : 'text-gray-600 dark:text-[#b4beb8]'}`}>
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                {refine && tab !== 'projects' && (
-                  <div className="flex items-center gap-2 text-sm">
-                    <span className="text-gray-500 dark:text-[#b4beb8]">{refine.kind === 'tag' ? 'Temat:' : 'Organ:'}</span>
-                    <span className="inline-flex items-center gap-1.5 pl-3 pr-1 min-h-[36px] rounded-full bg-[#e6f4ed] text-[#005130] dark:bg-[#1d4631] dark:text-[#6fd3a2]">
-                      {refine.kind === 'tag' && <TopicIcon topic={refine.value} />}
-                      {refine.value}
-                      <button onClick={() => setRefine(null)} aria-label="Usuń filtr" className="w-8 h-8 grid place-items-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"><XIcon className="w-3.5 h-3.5" /></button>
-                    </span>
-                  </div>
-                )}
-              </div>
+      {!learn && (
+        <form role="search" className={`${bare} bg-green`} onSubmit={e => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); }}>
+          <div className="wrap flex gap-2 py-3.5 sm:py-5">
+            <input type="search" enterKeyHint="search" value={search} aria-label={tab === 'projects' ? 'Tytuł albo numer druku' : 'Tytuł, temat albo numer aktu'}
+              placeholder={tab === 'projects' ? 'Tytuł albo numer druku' : 'Tytuł, temat albo numer'}
+              onChange={e => { setSearch(e.target.value); if (isDetail) go(tab); }} className="field flex-1 !border-0" />
+            <button type="submit" className="shrink-0 rounded-lg bg-[#bfe3d0] px-[18px] font-bold text-[#00331e] hover:bg-[#d6f0e3] sm:px-7">Szukaj</button>
+          </div>
+        </form>
+      )}
+      <div className={`${bare} border-b border-line md:!hidden`}>{nav('wrap flex justify-between text-sm min-[380px]:text-base', true)}</div>
 
-              {missingAct && (
-                <div role="alert" className="mx-4 mb-3 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
-                  <p className="flex-1">Nie udało się otworzyć aktu {missingAct}. Sprawdź numer pozycji albo wpisz sygnaturę w wyszukiwarkę.</p>
-                  <button onClick={() => setMissingAct(null)} aria-label="Zamknij" className="-mr-1 w-8 h-8 shrink-0 grid place-items-center rounded-full hover:bg-black/5 dark:hover:bg-white/10"><XIcon className="w-4 h-4" /></button>
-                </div>
-              )}
+      <main className={learn ? '' : 'wrap pb-12 pt-0 sm:pt-7'}>
+        {learn ? <Learn onQuiz={setQuiz} /> : selected ? (
+          <ActDetail act={selected} search={search} topics={topics} pushOn={push === 'on'} onBack={closeAct} onToggleTopic={toggleTopic}
+            onTag={t => applyRefine('tag', t)} onBody={b => applyRefine('body', b)} />
+        ) : selectedProject ? (
+          <ProjectDetail project={selectedProject} search={search} onBack={closeAct} />
+        ) : (
+          <>
+            <div className="mb-3 flex flex-wrap items-end justify-between gap-x-8 sm:mb-4">
+              <h1 className={`h1 ${tab === 'watch' ? 'py-5 sm:py-0' : 'sr-only sm:not-sr-only'}`}>{HEADINGS[tab]}</h1>
+              {tab === 'projects' ? <Filters label="Etap prac" items={phaseFilters} value={phase} onChange={setPhase} />
+                : tab !== 'watch' && <Filters label="Rodzaj aktu" items={FILTERS} value={filter} onChange={setFilter} />}
+            </div>
 
-              {tab === 'watch' && (
-                <TopicsPanel topics={topics} counts={topicCounts}
-                  onAdd={t => updateTopics([...topics, t])} onAddMany={ts => updateTopics([...topics, ...ts.filter(t => !topics.includes(t))])}
-                  onRemove={t => updateTopics(topics.filter(x => x !== t))}
-                  push={push} pushBusy={pushBusy} pushError={pushError} onPushToggle={togglePush}
-                  weekly={weekly} onWeeklyToggle={toggleWeekly} />
-              )}
+            {refine && tab !== 'projects' && (
+              <p className="mb-4">{refine.kind === 'tag' ? 'Temat' : 'Organ'}: <b>{refine.value}</b>. <button type="button" onClick={() => setRefine(null)} className="link">Pokaż wszystkie</button></p>
+            )}
+            {missingAct && (
+              <p role="alert" className="mb-4 border-l-4 border-red pl-4">
+                Nie udało się otworzyć aktu {missingAct}. Sprawdź numer pozycji albo wpisz sygnaturę w wyszukiwarkę. <button type="button" onClick={() => setMissingAct(null)} className="link">Zamknij</button>
+              </p>
+            )}
 
-              {tab === 'projects' ? (
+            {tab === 'watch' && (
+              <TopicsPanel topics={topics} counts={topicCounts}
+                onAdd={t => updateTopics([...topics, t])} onAddMany={ts => updateTopics([...topics, ...ts.filter(t => !topics.includes(t))])}
+                onRemove={t => updateTopics(topics.filter(x => x !== t))}
+                push={push} pushBusy={pushBusy} pushError={pushError} onPushToggle={togglePush}
+                weekly={weekly} onWeeklyToggle={toggleWeekly} />
+            )}
+
+            {tab === 'projects' ? (
+              projState === 'error' ? (
+                <Message title="Nie udało się pobrać projektów ustaw" text="Sprawdź połączenie z internetem i spróbuj ponownie." action={{ label: 'Spróbuj ponownie', onClick: loadProjects }} />
+              ) : projState !== 'done' ? <ListSkeleton /> : (
                 <>
-                  <p className="px-4 pb-3 text-xs text-gray-500 dark:text-[#b4beb8]">
-                    Projekty ustaw, nad którymi trwają prace (ruch w ostatnich 120 dniach). Dane: API Sejmu RP
-                    {projUpdated ? `, aktualizacja ${new Date(projUpdated).toLocaleString('pl-PL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}` : ''}.
+                  {phase !== 'all' && <p className="mb-4">{PHASE_META[phase].hint}.</p>}
+                  <ProjectList projects={projShown} search={search} onOpen={openProject}
+                    empty={{ title: 'Brak pasujących projektów', text: 'Lista obejmuje projekty z ruchem w ostatnich 120 dniach. Spróbuj zmienić etap lub frazę.', action: query || phase !== 'all' ? { label: 'Wyczyść filtry', onClick: () => { setSearch(''); setPhase('all'); } } : undefined }} />
+                  <p className="small mt-4">
+                    Projekty, nad którymi trwały prace w ostatnich 120 dniach.{projUpdated && ` Aktualizacja: ${new Date(projUpdated).toLocaleString('pl-PL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.`}
                   </p>
-                  {projState === 'error' ? (
-                    <div className="p-8 text-center">
-                      <p className="font-medium text-red-600 dark:text-red-400">Nie udało się pobrać projektów ustaw</p>
-                      <p className="text-sm mt-1 text-gray-500 dark:text-[#b4beb8]">Sprawdź połączenie z internetem i spróbuj ponownie.</p>
-                      <button onClick={loadProjects} className="mt-4 px-4 min-h-[44px] rounded-xl text-sm text-white bg-[#005130] dark:bg-[#1f7a52]">Spróbuj ponownie</button>
-                    </div>
-                  ) : projState !== 'done' ? <ListSkeleton /> : (
-                    <ProjectList projects={projShown} search={search} onOpen={openProject}
-                      empty={{ title: 'Brak pasujących projektów', text: 'Lista obejmuje projekty z ruchem w ostatnich 120 dniach. Spróbuj zmienić etap lub frazę.', action: query || phase !== 'all' ? { label: 'Wyczyść filtry', onClick: () => { setSearch(''); setPhase('all'); } } : undefined }} />
-                  )}
                 </>
-              ) : loading ? <ListSkeleton /> : error ? (
-                <div className="p-8 text-center">
-                  <p className="font-medium text-red-600 dark:text-red-400">Błąd pobierania danych</p>
-                  <p className="text-sm mt-1 text-gray-500 dark:text-[#b4beb8]">Sprawdź połączenie z internetem i spróbuj ponownie.</p>
-                  <button onClick={() => loadData()} className="mt-4 px-4 min-h-[44px] rounded-xl text-sm text-white bg-[#005130] dark:bg-[#1f7a52]">Spróbuj ponownie</button>
-                </div>
-              ) : tab === 'latest' ? (
-                !archiveEligible ? (
-                  <ActsView {...view} acts={base} groupBy="published"
-                    empty={{ title: 'Brak wyników', text: 'Spróbuj zmienić filtry lub wyszukiwaną frazę.', action: query || refine || filter !== 'all' ? { label: 'Wyczyść filtry', onClick: () => { setSearch(''); setRefine(null); setFilter('all'); } } : undefined }} />
-                ) : (
-                  <>
-                    {base.length > 0 && <ActsView {...view} acts={base} groupBy="published" heading="Z ostatnich 30 dni" empty={{ title: '', text: '' }} />}
-                    {archivePending ? (
-                      <>
-                        <p className="px-4 py-3 text-sm text-gray-500 dark:text-[#b4beb8]">
-                          {base.length === 0 && <>W ostatnich 30 dniach nic nie pasuje. </>}Szukam w całym Dzienniku Ustaw…
-                        </p>
-                        {base.length === 0 && <ListSkeleton />}
-                      </>
-                    ) : archive?.state === 'error' ? (
-                      <div className="px-4 py-6 text-center text-sm text-gray-500 dark:text-[#b4beb8]">
-                        Nie udało się przeszukać starszych aktów.{' '}
-                        <button onClick={() => setArchiveRetry(n => n + 1)} className="font-medium text-[#005130] underline underline-offset-2 dark:text-[#6fd3a2]">Spróbuj ponownie</button>
-                      </div>
-                    ) : archiveShown.length > 0 ? (
-                      <>
-                        <ActsView {...view} acts={archiveShown} groupBy="none" heading="W całym Dzienniku Ustaw" empty={{ title: '', text: '' }} />
-                        {archive && archive.total > archive.acts.length && (
-                          <p className="px-4 py-4 text-sm text-gray-500 dark:text-[#b4beb8] border-t border-gray-200 dark:border-[#3a4640]">
-                            Pokazuję {archive.acts.length} najnowszych z {archive.total}. Dopisz więcej słów z tytułu albo wpisz sygnaturę, np. „2024 poz. 1061”.
-                          </p>
-                        )}
-                      </>
-                    ) : base.length === 0 ? (
-                      <EmptyState title="Brak wyników"
-                        text={parseSignature(query) ? 'Nie ma aktu o takiej sygnaturze w Dzienniku Ustaw.'
-                          : noPolishLetters && archive?.acts.length === 0 ? 'Żaden akt nie ma tej frazy w tytule. Jeśli pisałeś bez polskich znaków, spróbuj z nimi (np. „świadczenia”).'
-                          : 'Żaden akt w Dzienniku Ustaw nie ma tej frazy w tytule. Spróbuj krótszej albo innej frazy.'}
-                        action={{ label: 'Wyczyść wyszukiwanie', onClick: () => setSearch('') }} />
-                    ) : typedWithoutDiacritics && archive?.acts.length === 0 && (
-                      <p className="px-4 py-4 text-sm text-gray-500 dark:text-[#b4beb8] border-t border-gray-200 dark:border-[#3a4640]">
-                        Starsze akty wyszukuję dokładnie tak, jak wpisujesz. Wpisz frazę z polskimi znakami, a znajdę też starsze.
-                      </p>
-                    )}
-                  </>
-                )
-              ) : tab === 'soon' ? (
-                <>
-                <ActsView {...view} acts={soon} groupBy="effective"
-                  empty={query || refine || filter !== 'all'
-                    ? { title: 'Nic pasującego nie wchodzi w życie w ciągu 14 dni', text: query ? `Starsze akty z frazą „${query}” znajdziesz w zakładce Najnowsze.` : 'Spróbuj zmienić filtry.', action: query ? { label: 'Szukaj w Najnowszych', onClick: () => setTab('latest') } : { label: 'Wyczyść filtry', onClick: () => { setRefine(null); setFilter('all'); } } }
-                    : { title: 'Nic nie wchodzi w życie w ciągu 14 dni', text: 'Gdy pojawi się taki akt, zobaczysz go tutaj.' }} />
-                {soon.length > 0 && (
-                  <p className="px-4 py-4 text-sm text-gray-500 dark:text-[#b4beb8] border-t border-gray-200 dark:border-[#3a4640]">
-                    Chcesz to mieć w swoim kalendarzu? <a href="/kalendarz" className="font-medium text-[#005130] dark:text-[#6fd3a2] underline-offset-2 hover:underline">Dodaj kalendarz wejść w życie</a> do Google, Apple albo Outlooka.
-                  </p>
-                )}
-                </>
+              )
+            ) : loading ? <ListSkeleton /> : error ? (
+              <Message title="Nie udało się pobrać aktów" text="Sprawdź połączenie z internetem i spróbuj ponownie." action={{ label: 'Spróbuj ponownie', onClick: () => loadData() }} />
+            ) : tab === 'latest' ? (
+              !archiveEligible ? (
+                <ActList {...view} acts={base} groupBy="published"
+                  empty={{ title: 'Brak wyników', text: 'Spróbuj zmienić filtry lub wyszukiwaną frazę.', action: query || refine || filter !== 'all' ? { label: 'Wyczyść filtry', onClick: clearFilters } : undefined }} />
               ) : (
-                <ActsView {...view} acts={topics.length ? watched : []} groupBy="published"
-                  empty={topics.length
-                    ? { title: 'Brak pasujących aktów', text: 'W ostatnich 30 dniach nie pojawiło się nic na obserwowane tematy.' }
-                    : { title: 'Nie obserwujesz jeszcze żadnych tematów', text: 'Dodaj pierwszy temat powyżej.' }} />
-              )}
-            </>
-          )}
-
-          {/* Stopka: dwie etykiety, jedno zdanie zastrzeżenia i rząd linków – wszystko wyśrodkowane */}
-          <footer className="mt-8 border-t border-gray-200 dark:border-[#3a4640] px-4 pt-7 pb-[calc(2.5rem+env(safe-area-inset-bottom))] text-center text-xs text-gray-500 dark:text-[#a3ada7]">
-            <div className="flex flex-wrap justify-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 dark:bg-[#29322d] px-3 py-1.5 font-medium text-gray-600 dark:text-[#b4beb8]">
-                {learn
-                  ? <><GraduationCapIcon className="w-3.5 h-3.5" aria-hidden />Oficjalne pytania z gov.pl</>
-                  : <><LandmarkIcon className="w-3.5 h-3.5" aria-hidden />Oficjalne dane z API Sejmu RP</>}
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 dark:bg-[#29322d] px-3 py-1.5 font-medium text-gray-600 dark:text-[#b4beb8]">
-                <ShieldIcon className="w-3.5 h-3.5" aria-hidden />Bez konta i ciasteczek
-              </span>
-            </div>
-            <InstallButton />
-            <p className="mt-4 mx-auto max-w-lg leading-relaxed text-balance">
-              ZmiennikPrawny jest niezależną aplikacją, a nie serwisem Sejmu RP. Informacje w aplikacji nie są poradą prawną – moc prawną ma wyłącznie tekst w Dzienniku Ustaw.
-            </p>
-            <nav aria-label="Więcej w ZmiennikuPrawnym" className="mt-3 flex flex-wrap justify-center items-center gap-x-3 font-medium text-[#005130] dark:text-[#6fd3a2]">
-              <a href="/egzamin" className="inline-flex items-center min-h-[40px] px-2 hover:underline underline-offset-2">Egzamin na aplikację</a>
-              <a href="/kalendarz" className="inline-flex items-center min-h-[40px] px-2 hover:underline underline-offset-2">Kalendarz</a>
-              <a href="/vacatio-legis" className="inline-flex items-center min-h-[40px] px-2 hover:underline underline-offset-2">Vacatio legis</a>
-            </nav>
-            <div className="mt-1 flex flex-wrap justify-center items-center gap-x-3">
-              <a href="https://zmiennikprawny.pl/prywatnosc" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#f0f3f1]">Prywatność</a>
-              <a href="https://zmiennikprawny.pl/regulamin" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#f0f3f1]">Regulamin</a>
-              <a href="https://zmiennikprawny.pl" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#f0f3f1]">zmiennikprawny.pl</a>
-              <a href="https://github.com/piowerb/ZmiennikPrawny" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 min-h-[36px] px-2 rounded-full hover:text-gray-900 dark:hover:text-[#f0f3f1]">
-                <GithubIcon className="w-3.5 h-3.5" aria-hidden />Kod na GitHubie
-              </a>
-            </div>
-          </footer>
-        </div>
+                <>
+                  <ActList {...view} acts={base} groupBy="published" />
+                  {archivePending ? (
+                    <>
+                      <p className="mb-3">{base.length === 0 && 'W ostatnich 30 dniach nic nie pasuje. '}Szukam w całym Dzienniku Ustaw…</p>
+                      {base.length === 0 && <ListSkeleton />}
+                    </>
+                  ) : archive?.state === 'error' ? (
+                    <p>Nie udało się przeszukać starszych aktów. <button type="button" onClick={() => setArchiveRetry(n => n + 1)} className="link">Spróbuj ponownie</button></p>
+                  ) : archiveShown.length > 0 ? (
+                    <>
+                      <ActList {...view} acts={archiveShown} groupBy="none" heading="W całym Dzienniku Ustaw" />
+                      {archive && archive.total > archive.acts.length && (
+                        <p className="small -mt-4">Pokazuję {archive.acts.length} najnowszych z {archive.total}. Dopisz więcej słów z tytułu albo wpisz sygnaturę, np. „2024 poz. 1061”.</p>
+                      )}
+                    </>
+                  ) : base.length === 0 ? (
+                    <Message title="Brak wyników"
+                      text={parseSignature(query) ? 'Nie ma aktu o takiej sygnaturze w Dzienniku Ustaw.'
+                        : noPolishLetters && archive?.acts.length === 0 ? 'Żaden akt nie ma tej frazy w tytule. Jeśli pisałeś bez polskich znaków, spróbuj z nimi (np. „świadczenia”).'
+                        : 'Żaden akt w Dzienniku Ustaw nie ma tej frazy w tytule. Spróbuj krótszej albo innej frazy.'}
+                      action={{ label: 'Wyczyść wyszukiwanie', onClick: () => setSearch('') }} />
+                  ) : typedWithoutDiacritics && archive?.acts.length === 0 && (
+                    <p>Starsze akty wyszukuję dokładnie tak, jak wpisujesz. Wpisz frazę z polskimi znakami, a znajdę też starsze.</p>
+                  )}
+                </>
+              )
+            ) : tab === 'soon' ? (
+              <>
+                <ActList {...view} acts={soon} groupBy="effective"
+                  empty={query || refine || filter !== 'all'
+                    ? { title: 'Nic pasującego nie wchodzi w życie w ciągu 14 dni', text: query ? `Starsze akty z frazą „${query}” znajdziesz w zakładce „Nowe akty”.` : 'Spróbuj zmienić filtry.', action: query ? { label: 'Szukaj w nowych aktach', onClick: () => setTab('latest') } : { label: 'Wyczyść filtry', onClick: clearFilters } }
+                    : { title: 'Nic nie wchodzi w życie w ciągu 14 dni', text: 'Gdy pojawi się taki akt, zobaczysz go tutaj.' }} />
+                {soon.length > 0 && <p>Te daty możesz mieć w swoim kalendarzu. <a href="/kalendarz" className="link">Dodaj kalendarz</a> do Google, Apple albo Outlooka.</p>}
+              </>
+            ) : topics.length > 0 && (
+              <ActList {...view} acts={watched} groupBy="published"
+                empty={{ title: 'Brak pasujących aktów', text: 'W ostatnich 30 dniach nie pojawiło się nic na obserwowane tematy.' }} />
+            )}
+          </>
+        )}
       </main>
+
+      {!quiz && (
+        <footer className="small border-t border-line">
+          <div className="wrap flex flex-wrap justify-between gap-x-16 gap-y-6 pb-[calc(32px+env(safe-area-inset-bottom))] pt-7">
+            <div className="max-w-[520px]">
+              <p><b className="text-ink">ZmiennikPrawny</b> to niezależny serwis, niezwiązany z Sejmem ani rządem. Dane o aktach pochodzą z API Sejmu.</p>
+              <p className="mt-2">Informacje nie są poradą prawną. Moc prawną ma wyłącznie tekst ogłoszony w Dzienniku Ustaw.</p>
+            </div>
+            <div className="flex gap-x-14">
+              <ul className="space-y-1">
+                <li><a href="/kalendarz" className="hover:underline">Kalendarz</a></li>
+                <li><a href="/vacatio-legis" className="hover:underline">Vacatio legis</a></li>
+                <li><a href="/dla-stron" className="hover:underline">Widżet i RSS</a></li>
+                <li><InstallButton /></li>
+              </ul>
+              <ul className="space-y-1">
+                <li><a href="https://zmiennikprawny.pl/jak-powstal" className="hover:underline">O projekcie</a></li>
+                <li><a href="https://zmiennikprawny.pl/prywatnosc" className="hover:underline">Prywatność</a></li>
+                <li><a href="https://zmiennikprawny.pl/regulamin" className="hover:underline">Regulamin</a></li>
+                <li><a href="https://github.com/piowerb/ZmiennikPrawny" target="_blank" rel="noopener noreferrer" className="hover:underline">Kod na GitHubie</a></li>
+              </ul>
+            </div>
+          </div>
+        </footer>
+      )}
     </div>
   );
-}
-
-/** Akty jako lista albo – na szerokim ekranie, gdy tak wybrano – jako tabela. */
-function ActsView({ table, ...props }: ComponentProps<typeof ActList> & { table: boolean }) {
-  if (!table || props.acts.length === 0) return <ActList {...props} />;
-  const order = props.groupBy === 'effective' ? 'effective' : 'published';
-  return <ActTable key={order} acts={props.acts} search={props.search} order={order} heading={props.heading} onOpen={props.onOpen} />;
 }
