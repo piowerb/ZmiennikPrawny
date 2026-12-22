@@ -70,7 +70,7 @@ const convert = (a: ApiAct): LegalAct => {
     tags: tags.length ? tags : ['ogólne'],
     pdfUrl: `https://isap.sejm.gov.pl/isap.nsf/download.xsp/WDU${a.year}${pad(a.pos, 7)}/O/D${a.year}${pad(a.pos, 4)}.pdf`,
     isNew: days <= 7,
-    status: a.status || undefined,
+    status: (isDead(a) ? statusText(a, todayPl()) : a.status) || undefined,
     dead: isDead(a),
   };
 };
