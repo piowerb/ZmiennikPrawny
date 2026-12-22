@@ -34,6 +34,7 @@ More than 1,600 acts were published in the Journal of Laws in 2026 by early Dece
 - **Add to calendar** – an `.ics` event on the entry-into-force date with a reminder the day before
 - **Entry-into-force calendar** (`/kalendarz`) – a subscribable calendar for Google, Apple or Outlook that updates itself, filterable by topic and act type; each day also has its own list, e.g. `/kalendarz/2027-01-01`
 - **Vacatio legis monitor** (`/vacatio-legis`) – month by month: how many statutes and regulations entered into force sooner than the standard 14 days after publication, by issuing body, with CSV data
+- **Bar exam practice** (`/egzamin`) – 450 official questions from the 2024–2026 entrance exams for advocate and attorney-at-law training, with the legal basis for each answer, a timed mock exam and progress saved in the browser
 
 ## Legal design
 

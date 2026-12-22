@@ -136,7 +136,7 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 - **Pytania do aktu i projektu** – przyciski „Zapytaj ChatGPT” i „Zapytaj Google AI” (tryb AI w wyszukiwarce Google, oparty na Gemini) otwierają rozmowę z gotowym pytaniem o konkretny akt albo projekt
 - **Szczegóły aktu** – sygnatura, data publikacji i wejścia w życie, organ, tematy, link do PDF i do strony w ISAP, kopiowanie sygnatury i linku
 - **Linki do aktów** – każdy akt ma własny adres (np. `/#/DU/2026/1539`), działa przycisk „wstecz”; własne adresy mają też zakładki `/#/obserwowane` i `/#/projekty` oraz wyniki wyszukiwania `/#/szukaj/fraza` (z wyszukiwarki na stronie głównej)
-- **Nauka (ukryta)** – 450 oficjalnych pytań z egzaminów wstępnych na aplikację adwokacką i radcowską z lat 2024–2026: szybka seria 20 pytań, egzamin próbny (150 pytań, 150 minut, próg 100 punktów) i powtórka błędnych odpowiedzi; przy każdym pytaniu poprawna odpowiedź i podstawa prawna, postępy zapisane w przeglądarce
+- **Nauka** – 450 oficjalnych pytań z egzaminów wstępnych na aplikację adwokacką i radcowską z lat 2024–2026: szybka seria 20 pytań, egzamin próbny (150 pytań, 150 minut, próg 100 punktów) i powtórka błędnych odpowiedzi; przy każdym pytaniu poprawna odpowiedź i podstawa prawna, postępy zapisane w przeglądarce. Wejście ze strony [Egzamin na aplikację](https://app.zmiennikprawny.pl/egzamin) (link w stopce)
 - **Tryb ciemny** – automatycznie według systemu albo ręcznie
 - **PWA** – instalacja na ekranie głównym telefonu albo na komputerze (przycisk w stopce: w Chrome i Edge otwiera okno instalacji, w Safari pokazuje obrazkową instrukcję), dopasowanie do notcha i Dynamic Island
 
@@ -190,6 +190,9 @@ src/
 │   │   ├── TopicsPanel.tsx     # obserwowane tematy
 │   │   ├── AiSummary.tsx       # karta „Wyjaśnienie AI”
 │   │   ├── Learn.tsx           # Nauka: pytania egzaminacyjne, serie, egzamin próbny, powtórki
+│   │   ├── LearnEgg.tsx        # zaproszenie do Nauki po wpisaniu „nauka” w wyszukiwarkę
+│   │   ├── InstallButton.tsx   # przycisk instalacji aplikacji (PWA)
+│   │   ├── InstallGuide.tsx    # obrazkowa instrukcja instalacji
 │   │   ├── ProjectList.tsx     # projekty ustaw pogrupowane według etapu
 │   │   └── ProjectDetail.tsx   # szczegóły projektu i przebieg prac
 │   ├── lib/
@@ -197,6 +200,7 @@ src/
 │   │   ├── keywords.ts         # tematy zwykłą polszczyzną („prawo lotnicze”, nie „lotnicze prawo”)
 │   │   ├── topicIcon.tsx       # ikonki tematów
 │   │   ├── phases.ts           # etapy projektów (nazwy, kolejność, kolory)
+│   │   ├── share.ts            # udostępnianie i kopiowanie linków
 │   │   └── storage.ts          # zapis ustawień w przeglądarce
 │   ├── services/
 │   │   ├── isapService.ts      # pobieranie aktów z API Sejmu
@@ -224,6 +228,7 @@ api/                            # funkcje serwerowe Vercel – publiczne strony 
 ├── _projekty.js                # wspólne: etapy projektów, pobieranie z API Sejmu i Workera
 ├── egzamin.js                  # /egzamin… – publiczna baza pytań egzaminacyjnych
 ├── _egzamin.js                 # wspólne: pytania (public/nauka/…json), dziedziny
+├── _icons.js                   # ikony Lucide do stron /egzamin
 ├── og.js                       # /og/… – obrazki podglądu linku (satori + resvg)
 └── _og/                        # czcionka Inter (SIL OFL) i logo do obrazków podglądu
 worker/
@@ -303,7 +308,7 @@ Cron co 15 min ──► Worker ──► API Sejmu: akty z ostatnich ~13 miesi�
 Aplikacja ──► /upcoming ◄───────┴── gotowa lista w pamięci (Workers KV), ok. 50 KB
 ```
 
-- **Dlaczego Worker** – API Sejmu nie ma filtra po dacie wejścia w życie. Telefon musiałby pobrać ok. 2,6 MB, a z Workera dostaje ok. 50 KB.
+- **Dlaczego Worker** – API Sejmu wyszukuje akty po dacie wejścia w życie tylko dla jednego dnia, a nie dla zakresu dat. Telefon musiałby pobrać ok. 2,6 MB, a z Workera dostaje ok. 50 KB.
 - **Darmowy plan** – jedna strona (500 aktów) na przebieg harmonogramu, żeby zmieścić się w limicie czasu procesora; pełna lista składa się w ok. godzinę i jest odświeżana co 3 godziny. W tym czasie aplikacja dostaje poprzednią wersję.
 - **Bez Workera też działa** – gdy lista nie jest dostępna, „Wkrótce” pokazuje akty z ostatnich 30 dni, jak wcześniej.
 
@@ -357,7 +362,7 @@ Wyjaśnienie AI pojawia się na stronie aktu tylko wtedy, gdy już jest w pamię
 
 ## Nauka
 
-Ukryta funkcja do ćwiczeń przed egzaminem na aplikację adwokacką i radcowską – dla tych, którzy wiedzą, gdzie zajrzeć. W aplikacji nie ma do niej ani linku, ani przycisku, ani wzmianki. Kto jej poszuka, ten znajdzie.
+Ćwiczenia przed egzaminem wstępnym na aplikację adwokacką i radcowską. Nie mają osobnej zakładki, żeby nie odciągały od głównej listy aktów. Prowadzi do nich strona [Egzamin na aplikację](https://app.zmiennikprawny.pl/egzamin) (link w stopce), a w aplikacji wystarczy wpisać w wyszukiwarkę „nauka”.
 
 <p align="center"><img src="docs/screenshot-mobile-nauka.png" width="260" alt="Nauka w aplikacji: opanowane pytania, dzienny cel i postęp w dziedzinach" /></p>
 
@@ -396,7 +401,7 @@ Jeśli chcesz użyć tego projektu, rozwinąć go albo wdrożyć u siebie, najpi
 
 ### Licencje komponentów zewnętrznych
 
-Prawa zastrzeżone dotyczą mojego kodu i projektu aplikacji. Projekt korzysta też z bibliotek open source na ich własnych licencjach, m.in. React (MIT), Tailwind CSS (MIT) i ikony Lucide (ISC). Ich prawa należą do autorów tych bibliotek. Wyjaśnienia AI generują modele dostępne w Cloudflare Workers AI (m.in. Gemma od Google), na warunkach tej usługi. Pytania w zakładce „Nauka” pochodzą z materiałów Ministerstwa Sprawiedliwości udostępnionych na licencji CC BY-SA 4.0 i nie są objęte zastrzeżeniem praw do mojego kodu.
+Prawa zastrzeżone dotyczą mojego kodu i projektu aplikacji. Projekt korzysta też z bibliotek open source na ich własnych licencjach, m.in. React (MIT), Tailwind CSS (MIT) i ikony Lucide (ISC). Ich prawa należą do autorów tych bibliotek. Wyjaśnienia AI generują modele dostępne w Cloudflare Workers AI (m.in. Gemma od Google), na warunkach tej usługi. Pytania w części „Nauka” pochodzą z materiałów Ministerstwa Sprawiedliwości udostępnionych na licencji CC BY-SA 4.0 i nie są objęte zastrzeżeniem praw do mojego kodu.
 
 ---
 
