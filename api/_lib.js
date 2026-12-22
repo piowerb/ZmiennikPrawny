@@ -448,7 +448,7 @@ export const row = ({ href, number = '', title, kind = '', info = '', note = '' 
 /** „od 1 stycznia 2027”, „od jutra”, „już obowiązuje” */
 export function inForceFrom(a, today = todayPl()) {
   if (isDead(a)) return deadText(a);
-  if (!a.entryIntoForce) return 'brak daty';
+  if (!a.entryIntoForce) return ''; // roczna lista API nie podaje tej daty, więc jej brak nic nie znaczy
   const d = daysBetween(today, a.entryIntoForce);
   if (d === 0) return 'od dziś';
   if (d === 1) return 'od jutra';
