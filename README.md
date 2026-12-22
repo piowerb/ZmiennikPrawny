@@ -121,7 +121,7 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 - **Filtry** – Wszystkie / Ustawy / Rozporządzenia / Obwieszczenia, z ikonami w kolorach etykiet z listy; na telefonie w układzie 2×2
 - **Lista albo tabela** – na komputerze akty można przełączyć na tabelę z sortowaniem po pozycji, rodzaju, tytule, dacie ogłoszenia i wejścia w życie oraz z linkiem do PDF; wybór zostaje w przeglądarce
 - **Wkrótce w życie** – akty, które zaczną obowiązywać w ciągu 14 dni, z odliczaniem dni – także opublikowane dawno, np. nowelizacja ogłoszona w lutym, a obowiązująca od lutego następnego roku
-- **Obserwowane tematy** – własna lista słów (zapisana w przeglądarce, bez konta) z oznaczeniem nowych aktów od ostatniej wizyty; gotowe zestawy jednym kliknięciem: Przedsiębiorca, Pracownik, Najemca i właściciel, Kierowca, Rodzic, Pacjent
+- **Obserwowane tematy** – własna lista słów (zapisana w przeglądarce, bez konta) z oznaczeniem nowych aktów od ostatniej wizyty; temat można też dodać dzwonkiem w szczegółach aktu; gotowe zestawy jednym kliknięciem: Przedsiębiorca, Pracownik, Najemca i właściciel, Kierowca, Rodzic, Pacjent
 - **Powiadomienia** – po włączeniu telefon albo komputer daje znać, gdy w Dzienniku Ustaw pojawi się akt z obserwowanego tematu; kliknięcie otwiera ten akt. Dla chętnych także podsumowanie tygodnia w poniedziałek rano
 - **Dodaj do kalendarza** – plik `.ics` z datą wejścia aktu w życie i przypomnieniem dzień wcześniej (Kalendarz Google, Apple, Outlook)
 - **Strony aktów dla wyszukiwarek** – każdy akt ma publiczną stronę z datami, organem, tematami, aktami zmienionymi i gotowym wyjaśnieniem AI; do tego archiwum miesięcy i strony tematów

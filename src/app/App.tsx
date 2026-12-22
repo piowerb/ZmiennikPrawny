@@ -292,6 +292,10 @@ export default function App() {
   };
 
   const updateTopics = (next: string[]) => { setTopics(next); save('zp:topics', next); };
+  const toggleTopic = (topic: string) => {
+    const t = topic.toLowerCase();
+    updateTopics(topics.includes(t) ? topics.filter(x => x !== t) : [...topics, t]);
+  };
   const toggleDark = () => { setDark(d => { save('zp:theme', d ? 'light' : 'dark'); return !d; }); };
 
   // Wspólne filtry: kategoria, wyszukiwarka, kliknięty tag/organ
@@ -409,7 +413,7 @@ export default function App() {
           {learn ? (
             <Learn />
           ) : selected ? (
-            <ActDetail act={selected} search={search} onTag={t => applyRefine('tag', t)} onBody={b => applyRefine('body', b)} />
+            <ActDetail act={selected} search={search} topics={topics} pushOn={push === 'on'} onToggleTopic={toggleTopic} onTag={t => applyRefine('tag', t)} onBody={b => applyRefine('body', b)} />
           ) : selectedProject ? (
             <ProjectDetail project={selectedProject} search={search} />
           ) : (

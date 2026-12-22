@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ChevronRightIcon } from 'lucide-react';
 import { LegalAct } from '../types/LegalAct';
 import { TopicIcon } from '../lib/topicIcon';
@@ -88,25 +89,35 @@ function ActRow({ act: a, search, groupBy, onOpen }: { act: LegalAct; search: st
         <h3 className="font-semibold mt-1.5 leading-snug text-gray-900 dark:text-[#e8ece9]">
           <Highlight text={a.title} query={search} />
         </h3>
-        <p className="text-sm text-gray-500 dark:text-[#9aa59f] mt-1.5">
-          <span className="font-medium text-gray-700 dark:text-[#c9d1cc]">{a.journalNumber}</span>
-          {' '}
-          <span className="whitespace-nowrap"><span aria-hidden className="inline-block w-1 h-1 ml-1 mr-2 align-middle rounded-full bg-gray-300 dark:bg-[#3a4640]" />{groupBy === 'effective'
-            // „Wkrótce”: najważniejsza jest data wejścia w życie (w nagłówku), a przy starszych aktach
-            // „171 dni temu” myliło – zostaje sama data ogłoszenia.
-            ? `ogłoszono ${fmt(a.publicationDate)}`
+        <MetaLine items={[
+          <span className="font-medium text-gray-700 dark:text-[#c9d1cc]">{a.journalNumber}</span>,
+          // „Wkrótce”: najważniejsza jest data wejścia w życie (w nagłówku), a przy starszych aktach
+          // „171 dni temu” myliło – zostaje sama data ogłoszenia.
+          groupBy === 'effective' ? `ogłoszono ${fmt(a.publicationDate)}`
             : groupBy === 'none' ? (a.publicationKnown ? fmt(a.publicationDate) : `z dnia ${fmt(a.publicationDate)}`)
-            : `${fmt(a.publicationDate)}, ${publishedLabel(a.publicationDate)}`}</span>
-          {a.effectiveDate && groupBy !== 'effective' && (
-            <>
-              {' '}
-              <span className="whitespace-nowrap"><span aria-hidden className="inline-block w-1 h-1 ml-1 mr-2 align-middle rounded-full bg-gray-300 dark:bg-[#3a4640]" />{(groupBy === 'none' || a.dead) && daysFromToday(a.effectiveDate) < 0 ? `${a.dead ? 'w życie weszło' : 'w życie od'} ${fmt(a.effectiveDate)}` : effectiveLabel(a.effectiveDate)}</span>
-            </>
-          )}
-        </p>
+            : `${fmt(a.publicationDate)}, ${publishedLabel(a.publicationDate)}`,
+          a.effectiveDate && groupBy !== 'effective' && (
+            (groupBy === 'none' || a.dead) && daysFromToday(a.effectiveDate) < 0
+              ? `${a.dead ? 'w życie weszło' : 'w życie od'} ${fmt(a.effectiveDate)}`
+              : effectiveLabel(a.effectiveDate)
+          ),
+        ]} />
       </div>
       <ChevronRightIcon className="w-5 h-5 text-gray-300 dark:text-[#3a4640] flex-shrink-0 mt-2" />
     </button>
+  );
+}
+
+/** Dane rozdzielone kropkami. Kropka stoi przed elementem na ujemnym marginesie, więc na początku wiersza jej nie widać. */
+export function MetaLine({ items }: { items: ReactNode[] }) {
+  return (
+    <p className="overflow-hidden mt-1.5 text-sm text-gray-500 dark:text-[#9aa59f]">
+      <span className="flex flex-wrap -ml-4">
+        {items.filter(Boolean).map((item, i) => (
+          <span key={i} className="relative pl-4 before:absolute before:left-1.5 before:top-1/2 before:-mt-0.5 before:w-1 before:h-1 before:rounded-full before:bg-gray-300 dark:before:bg-[#3a4640]">{item}</span>
+        ))}
+      </span>
+    </p>
   );
 }
 
