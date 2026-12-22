@@ -2,8 +2,17 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Ta sama czcionka co na zmiennikprawny.pl */
+@font-face {
+  font-family: "Hanken Grotesk";
+  src: url("/fonts/hanken-grotesk.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
 /* Zaokrąglenia trochę większe niż domyślne w Tailwindzie */
 @theme {
+  --font-sans: "Hanken Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --radius-sm: 6px;
   --radius-lg: 10px;
   --radius-xl: 14px;

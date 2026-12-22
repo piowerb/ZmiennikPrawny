@@ -218,8 +218,9 @@ const ICONS = {
 export const icon = name => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
 
 const CSS = `
+@font-face{font-family:"Hanken Grotesk";src:url(/fonts/hanken-grotesk.woff2) format("woff2");font-weight:400 700;font-display:swap}
 :root{--green:#005130;--green-h:#003d24;--mint:#e6f4ed;--mint-h:#d3ecdf;--bg:#fff;--soft:#f9fafb;--ink:#111827;--ink2:#1f2937;--muted:#6b7280;--line:#e5e7eb;--chev:#d1d5db;
---ai-bg:#f4faf6;--ai-line:#cfe6da;--sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color-scheme:light dark}
+--ai-bg:#f4faf6;--ai-line:#cfe6da;--sans:"Hanken Grotesk",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color-scheme:light dark}
 @media (prefers-color-scheme:dark){:root{--green:#6fd3a2;--green-h:#8fe0b8;--mint:#1d4631;--mint-h:#25573e;--bg:#151a18;--soft:#202825;--ink:#f0f3f1;--ink2:#d8dfda;--muted:#b4beb8;--line:#3a4640;--chev:#55635c;--ai-bg:#1b2621;--ai-line:#2f5140}}
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}

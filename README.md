@@ -213,6 +213,7 @@ src/
 ├── imports/                    # logo aplikacji
 └── styles/                     # Tailwind i własne style (jeden plik)
 public/                         # manifest PWA, ikony i sw.js (service worker powiadomień)
+├── fonts/                      # czcionka Hanken Grotesk (SIL OFL)
 └── nauka/                      # baza pytań egzaminacyjnych (JSON)
 api/                            # funkcje serwerowe Vercel – publiczne strony dla ludzi i wyszukiwarek
 ├── _lib.js                     # wspólne: pobieranie z API Sejmu, opis aktu, daty, szablon strony
