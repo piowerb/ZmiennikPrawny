@@ -76,6 +76,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('latest');
   const [refine, setRefine] = useState<Refine>(null);
   const [selected, setSelected] = useState<LegalAct | null>(null);
+  const openedAct = useRef<string | null>(null);
   // Link do aktu, którego nie udało się otworzyć (np. literówka w numerze pozycji)
   const [missingAct, setMissingAct] = useState<string | null>(null);
   // Wyniki z całego Dziennika Ustaw – lista „Najnowsze” obejmuje tylko ostatnie 30 dni
@@ -218,6 +219,10 @@ export default function App() {
   // Linki do aktów (#/DU/2026/1539) i przycisk „wstecz” w przeglądarce
   useEffect(() => {
     const sync = async () => {
+      const act = window.location.hash.match(ELI_HASH)?.[1] ?? null;
+      // Doładowanie list nie otwiera ponownie aktu, który ktoś już czyta
+      if (act && act === openedAct.current) return;
+      openedAct.current = null;
       setLearn(window.location.hash === LEARN_HASH);
       if (window.location.hash === LEARN_HASH) {
         setSelected(null);
@@ -250,22 +255,27 @@ export default function App() {
         return;
       }
       setSelectedProject(null);
-      const m = window.location.hash.match(ELI_HASH);
-      if (!m) {
+      if (!act) {
         setSelected(null);
         requestAnimationFrame(() => mainRef.current?.scrollTo(0, listScroll.current));
         return;
       }
-      const found = acts.find(a => a.id === m[1]) ?? upcoming.find(a => a.id === m[1]) ?? archive?.acts.find(a => a.id === m[1]);
-      if (found) setSelected(found);
-      else if (!loading) {
-        try { setSelected(await fetchActByEli(m[1])); } catch {
+      let found = [...acts, ...upcoming, ...(archive?.acts ?? [])].find(a => a.id === act);
+      if (!found) {
+        if (loading) return;
+        const here = window.location.hash;
+        try { found = await fetchActByEli(act); } catch { /* komunikat niżej */ }
+        if (window.location.hash !== here || openedAct.current === act) return;
+        if (!found) {
           setSelected(null);
-          const [, y, pos] = m[1].split('/');
+          const [, y, pos] = act.split('/');
           setMissingAct(`Dz.U. ${y} poz. ${pos}`);
           window.history.replaceState(null, '', window.location.pathname + window.location.search);
+          return;
         }
       }
+      openedAct.current = act;
+      setSelected(found);
       mainRef.current?.scrollTo(0, 0);
     };
     sync();
