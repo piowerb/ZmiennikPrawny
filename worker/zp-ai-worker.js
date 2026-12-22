@@ -273,9 +273,9 @@ export function parseSummary(raw) {
 // ── Kontrola wyjaśnienia ─────────────────────────────────────────────────────
 
 const AMOUNT = /(\d{1,3}(?:\s\d{3})+|\d+)(?:,(\d+))?(?:\s*(tys\.?|tysi\p{L}+|mln|milion\p{L}*|mld|miliard\p{L}*|bln|bilion\p{L}*))?(\s*(?:zł|euro|EUR)(?!\p{L}))?/giu;
-const SCALE = [[/^tys/i, 1e3], [/^(mln|milion)/i, 1e6], [/^(mld|miliard)/i, 1e9], [/^(bln|bilion)/i, 1e12]];
+const SCALE = [{ re: /^tys/i, by: 1e3 }, { re: /^(mln|milion)/i, by: 1e6 }, { re: /^(mld|miliard)/i, by: 1e9 }, { re: /^(bln|bilion)/i, by: 1e12 }];
 const amountValue = (int, frac, unit) =>
-  Math.round(Number(`${int.replace(/\s/g, '')}.${frac || 0}`) * (SCALE.find(([re]) => re.test(unit || ''))?.[1] ?? 1) * 100);
+  Math.round(Number(`${int.replace(/\s/g, '')}.${frac || 0}`) * (SCALE.find(x => x.re.test(unit || ''))?.by ?? 1) * 100);
 const provisions = s => [...s.matchAll(/(art\.|§)\s*(\d+\p{L}{0,4})/giu)].map(m => `${m[1].toLowerCase()}${m[2].toLowerCase()}`);
 
 /**
@@ -306,7 +306,7 @@ const digits = s => (s.match(/\d+/g) || []).join(' ');
 const sameFacts = (a, b) => typeof b === 'string' && b && digits(a) === digits(b) && Math.abs(b.length - a.length) <= Math.max(12, a.length * 0.2);
 
 /** Drugie czytanie. Poprawkę przyjmujemy tylko wtedy, gdy liczby zostały te same, a zdanie ma podobną długość. */
-export async function proofread(env, model, o, log = () => {}) {
+export async function proofread(env, model, o, log) {
   try {
     const messages = [{ role: 'system', content: PROOF_PROMPT }, { role: 'user', content: JSON.stringify(o) }];
     const out = await env.AI.run(model.id, { messages, max_tokens: 2500, temperature: 0, chat_template_kwargs: { enable_thinking: false } });
