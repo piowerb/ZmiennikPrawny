@@ -85,7 +85,7 @@ export function ActDetail({ act: a, search, topics, pushOn, onBack, onToggleTopi
             <Fact label="Sygnatura">{a.journalNumber}</Fact>
             <Fact label="Ogłoszenie">{a.publicationKnown ? publishedFull(a.publicationDate) : 'brak daty w ISAP'}</Fact>
             <Fact label="Rodzaj">{kind}</Fact>
-            {status.length > 0 && <Fact label="Status w ISAP">{status.join(' ')}</Fact>}
+            {status.length > 0 && <Fact label="Status">{status.join(' ')}</Fact>}
             <Fact label="Organ">
               <button type="button" onClick={() => onBody(a.issuingBody)} className="link text-left" title="Pokaż wszystkie akty tego organu">{a.issuingBody}</button>
             </Fact>

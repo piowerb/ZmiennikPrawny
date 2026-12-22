@@ -372,7 +372,8 @@ export default function App() {
     { id: 'projects', label: 'Projekty ustaw', short: 'Projekty' },
     { id: 'learn', label: 'Egzamin', short: 'Egzamin' },
   ];
-  const current = learn ? 'learn' : tab;
+  // Akt otwarty z linku w zakładce „Projekty” należy do aktów, nie do projektów
+  const current = learn ? 'learn' : selected && tab === 'projects' ? 'latest' : tab;
   // W szczegółach i w trakcie testu telefon pokazuje tylko treść z paskiem „Wróć” albo „Zakończ”
   const bare = isDetail || quiz ? 'hidden sm:block' : '';
   const view = { search, onOpen: openAct };
@@ -400,9 +401,9 @@ export default function App() {
       {!learn && (
         <form role="search" className={`${bare} bg-green`} onSubmit={e => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); }}>
           <div className="wrap flex gap-2 py-3.5 sm:py-5">
-            <input type="search" enterKeyHint="search" value={search} aria-label={tab === 'projects' ? 'Tytuł albo numer druku' : 'Tytuł, temat albo numer aktu'}
-              placeholder={tab === 'projects' ? 'Tytuł albo numer druku' : 'Tytuł, temat albo numer'}
-              onChange={e => { setSearch(e.target.value); if (isDetail) go(tab); }} className="field flex-1 !border-0" />
+            <input type="search" enterKeyHint="search" value={search} aria-label={current === 'projects' ? 'Tytuł albo numer druku' : 'Tytuł, temat albo numer aktu'}
+              placeholder={current === 'projects' ? 'Tytuł albo numer druku' : 'Tytuł, temat albo numer'}
+              onChange={e => { setSearch(e.target.value); if (isDetail) go(current); }} className="field flex-1 !border-0" />
             <button type="submit" className="shrink-0 rounded-lg bg-[#bfe3d0] px-[18px] font-bold text-[#00331e] hover:bg-[#d6f0e3] sm:px-7">Szukaj</button>
           </div>
         </form>
