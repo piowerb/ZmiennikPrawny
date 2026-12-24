@@ -1,6 +1,8 @@
 // Powiadomienia push o nowych aktach w obserwowanych tematach.
 // Na serwer trafia tylko adres subskrypcji przeglądarki i lista tematów – bez konta i danych osobowych.
 
+import { topicLabel } from '../../shared/ustawy.js';
+
 const WORKER = 'https://ai.zmiennikprawny.pl';
 const TIMEOUT_MS = 15000;
 
@@ -86,7 +88,7 @@ export async function showWelcome(topics: string[]): Promise<void> {
     const reg = await navigator.serviceWorker.ready;
     const more = topics.length - 3;
     await reg.showNotification('Powiadomienia działają', {
-      body: `Damy znać o nowych aktach z tematów: ${topics.slice(0, 3).join(', ')}${more > 0 ? ` i ${more} ${more === 1 ? 'innego' : 'innych'}` : ''}.`,
+      body: `Damy znać o nowych aktach z tematów: ${topics.slice(0, 3).map(topicLabel).join(', ')}${more > 0 ? ` i ${more} ${more === 1 ? 'innego' : 'innych'}` : ''}.`,
       icon: '/icon-192.png', tag: 'zp-start', data: { url: '/#/obserwowane' },
     });
   } catch (e) { console.warn('Powiadomienie powitalne', e); }

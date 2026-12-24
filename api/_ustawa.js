@@ -6,7 +6,7 @@ import {
   LANDING, SITE, actPath, actUrl, category, clip, daysBetween, dni, esc, fetchAct, fetchCachedSummary, fmtDate, group, isapUrl, listTitle, notFound, page,
   plural, row, send, signature, todayPl,
 } from './_lib.js';
-import { LAWS, lawBySlug } from '../src/shared/ustawy.js';
+import { LAWS, lawBySlug, lawTopic } from '../src/shared/ustawy.js';
 
 const ID = /^DU\/(\d{4})\/(\d{1,5})$/;
 const SHOWN = 12;     // tyle ostatnich zmian ma pełny tytuł; starsze są niżej, zwinięte według lat
@@ -80,7 +80,6 @@ async function lawPage(law, a) {
   const olderBox = older.length ? `<section><details><summary>Starsze zmiany (${older.length})</summary>${years.map(y =>
     `<p class="rok"><b>${y}</b>${older.filter(c => c.date.startsWith(y)).map(c => `<a href="${actPath(c)}" title="od ${fmtDate(c.date)}">${c.year} poz. ${c.pos}</a>`).join(' ')}</p>`).join('')}</details></section>` : '';
 
-  const watch = law.name.replace(/^Ustawa o /, '').toLowerCase();
   const fact = (label, value) => (value ? `<div class="fact"><dt>${label}</dt><dd>${value}</dd></div>` : '');
   const kind = a.announcementDate ? `${category(a.type, a.title).label} z ${fmtDate(a.announcementDate)} r.` : '';
 
@@ -91,7 +90,7 @@ async function lawPage(law, a) {
 ${board}
 <div class="btns">
 ${unified ? `<a class="btn primary" href="https://api.sejm.gov.pl/eli/acts/DU/${law.year}/${law.pos}/text/U/${esc(unified)}" rel="noopener">Aktualny tekst (PDF)</a>` : ''}
-<a class="btn" href="${SITE}/#/obserwuj/${encodeURIComponent(watch)}">Obserwuj zmiany</a>
+<a class="btn" href="${SITE}/#/obserwuj/${encodeURIComponent(lawTopic(law))}">Obserwuj tę ustawę</a>
 </div>
 ${n ? `<section><h2>${n} ${plural(n, 'zmiana', 'zmiany', 'zmian')} od ${since} roku</h2>${chart(changes, today)}</section>` : ''}
 ${section('Co się dopiero zmieni', future)}

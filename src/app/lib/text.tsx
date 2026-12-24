@@ -1,5 +1,6 @@
 import { LegalAct, LegalActCategory } from '../types/LegalAct';
 import { otherDates as otherDatesText } from '../../shared/wejscie.js';
+import { lawIdOf } from '../../shared/ustawy.js';
 
 export { listTitle } from '../../shared/tytul.js';
 
@@ -134,6 +135,12 @@ export const matches = (a: LegalAct, query: string) => {
     includesAny(a.journalNumber, terms) ||
     includesAny(a.issuingBody, terms) ||
     a.tags.some(t => includesAny(t, terms));
+};
+
+/** Czy akt pasuje do obserwowanego tematu; obserwowaną ustawę rozpoznajemy po numerze, nie po tytule. */
+export const fitsTopic = (a: LegalAct, topic: string) => {
+  const law = lawIdOf(topic);
+  return law ? a.changes.includes(law) : matches(a, topic);
 };
 
 // Znaki specjalne (np. "(", "+", "?") trzeba zabezpieczyć, inaczej RegExp rzuca błąd

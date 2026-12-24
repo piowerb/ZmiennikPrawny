@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Plus } from 'lucide-react';
+import { lawIdOf, topicLabel } from '../../shared/ustawy.js';
 import type { PushState } from '../services/pushService';
 
 interface Props {
@@ -66,8 +67,8 @@ export function TopicsPanel({ topics, counts, onAdd, onAddMany, onRemove, push, 
           <ul className="mt-8 border-b border-line">
             {topics.map(t => (
               <li key={t} className="flex items-center gap-4 border-t border-line">
-                <span className="min-w-0 flex-1 py-3"><b className="block">{t}</b><span className="small block">{counts[t] ? `w ostatnich 30 dniach: ${counts[t]}` : 'nic w ostatnich 30 dniach'}</span></span>
-                <button type="button" onClick={() => onRemove(t)} aria-label={`Usuń temat ${t}`} className="link min-h-[46px] shrink-0">Usuń</button>
+                <span className="min-w-0 flex-1 py-3"><b className="block">{topicLabel(t)}</b><span className="small block">{lawIdOf(t) && 'każda zmiana tej ustawy, '}{counts[t] ? `w ostatnich 30 dniach: ${counts[t]}` : 'nic w ostatnich 30 dniach'}</span></span>
+                <button type="button" onClick={() => onRemove(t)} aria-label={`Usuń temat ${topicLabel(t)}`} className="link min-h-[46px] shrink-0">Usuń</button>
               </li>
             ))}
           </ul>

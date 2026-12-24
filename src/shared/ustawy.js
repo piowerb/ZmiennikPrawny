@@ -51,3 +51,13 @@ export const LAWS = LIST.map(([name, year, pos, short]) => ({ name, year, pos, s
 export const lawBySlug = s => LAWS.find(l => l.slug === s);
 /** @param {number} year @param {number} pos */
 export const lawByAct = (year, pos) => LAWS.find(l => l.year === year && l.pos === pos);
+
+/** Temat „obserwuj tę ustawę”: numer pozwala Workerowi złapać każdą jej zmianę, nie tylko tę z nazwą w tytule. @param {{name:string,year:number,pos:number}} l */
+export const lawTopic = l => `${l.name.toLowerCase()} (ustawa ${l.year}/${l.pos})`;
+/** Numer ustawy z tematu, np. „1974/141”, albo null przy zwykłym temacie. @param {string} t @returns {string | null} */
+export const lawIdOf = t => t.match(/ \(ustawa (\d{4}\/\d{1,5})\)$/)?.[1] ?? null;
+/** Nazwa tematu do pokazania. @param {string} t @returns {string} */
+export const topicLabel = t => {
+  const [y, p] = (lawIdOf(t) ?? '').split('/');
+  return lawByAct(Number(y), Number(p))?.name ?? t.replace(/ \(ustawa [\d/]+\)$/, '');
+};

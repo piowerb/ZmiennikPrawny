@@ -13,6 +13,8 @@ export default async function handler(req, res) {
   try {
     const items = (await fetchRecent(30)).map(a => {
       const references = pick(a.references, REFS);
+      const changed = a.references?.['Akty zmienione']?.map(r => ({ id: r.id })); // same numery, bez dat
+      if (changed?.length) references['Akty zmienione'] = changed;
       return { ...pick(a, FIELDS), ...(Object.keys(references).length ? { references } : {}) };
     });
     return send(res, 200, JSON.stringify({ items }), 'application/json', 600);

@@ -6,7 +6,7 @@ import { ActList } from './components/ActList';
 import { DayChart } from './components/DayChart';
 import { ActDetail } from './components/ActDetail';
 import { TopicsPanel } from './components/TopicsPanel';
-import { daysFromToday, matches, searchTerms } from './lib/text';
+import { daysFromToday, fitsTopic, matches, searchTerms } from './lib/text';
 import { load, save } from './lib/storage';
 import { Project, ProjectPhase } from './types/Project';
 import { fetchProjects, termOf } from './services/projectsService';
@@ -14,6 +14,7 @@ import { ProjectList } from './components/ProjectList';
 import { ProjectDetail } from './components/ProjectDetail';
 import { InstallButton } from './components/InstallButton';
 import { Filters, ListSkeleton, Message, Notice, Toast } from './components/ui';
+import { lawIdOf, topicLabel } from '../shared/ustawy.js';
 import { PHASE_META, PHASE_ORDER, matchesProject } from './lib/phases';
 import { PushState, disablePush, enablePush, getPushState, showWelcome, syncPushTopics } from './services/pushService';
 
@@ -244,7 +245,7 @@ export default function App() {
         setSelected(null);
         setSelectedProject(null);
         setTab('watch');
-        try { follow(decodeURIComponent(followed).slice(0, 60)); } catch { /* uszkodzony adres */ }
+        try { follow(decodeURIComponent(followed).slice(0, 80)); } catch { /* uszkodzony adres */ }
         return;
       }
       if (SEARCH_HASH.test(window.location.hash)) {
@@ -332,14 +333,15 @@ export default function App() {
     updateTopics(next);
     setNotice({ text, undo: before, offerPush });
   };
+  const named = (t: string) => `${lawIdOf(t) ? 'ustawę' : 'temat'} „${topicLabel(t)}”`;
   const follow = (topic: string) => {
     const t = topic.trim().toLowerCase();
     const now = topicsNow.current;
     if (t.length < 2) return;
-    if (now.includes(t)) setNotice({ text: `Już obserwujesz temat „${t}”.` });
-    else changeTopics([...now, t], `Obserwujesz temat „${t}”.`, true);
+    if (now.includes(t)) setNotice({ text: `Już obserwujesz ${named(t)}.` });
+    else changeTopics([...now, t], `Obserwujesz ${named(t)}.`, true);
   };
-  const unfollow = (topic: string) => changeTopics(topicsNow.current.filter(x => x !== topic), `Nie obserwujesz już tematu „${topic}”.`);
+  const unfollow = (topic: string) => changeTopics(topicsNow.current.filter(x => x !== topic), `Nie obserwujesz już: „${topicLabel(topic)}”.`);
   const toggleTopic = (topic: string, quiet = false) => {
     const t = topic.toLowerCase();
     const on = topicsNow.current.includes(t);
@@ -393,9 +395,9 @@ export default function App() {
       .sort((a, b) => a.effectiveDate!.localeCompare(b.effectiveDate!) || b.position - a.position);
   }, [acts, upcoming, filter, search, refine]);
 
-  const topicCounts = useMemo(() => Object.fromEntries(topics.map(t => [t, acts.filter(a => matches(a, t)).length])), [acts, topics]);
-  const watched = useMemo(() => base.filter(a => topics.some(t => matches(a, t))), [base, topics]);
-  const watchedNew = useMemo(() => acts.filter(a => topics.some(t => matches(a, t)) &&
+  const topicCounts = useMemo(() => Object.fromEntries(topics.map(t => [t, acts.filter(a => fitsTopic(a, t)).length])), [acts, topics]);
+  const watched = useMemo(() => base.filter(a => topics.some(t => fitsTopic(a, t))), [base, topics]);
+  const watchedNew = useMemo(() => acts.filter(a => topics.some(t => fitsTopic(a, t)) &&
     (lastVisit.current ? new Date(a.publicationDate).getTime() > lastVisit.current - 86400000 : a.isNew)).length, [acts, topics]);
 
   const projSearched = useMemo(() => projects.filter(p => matchesProject(p, search)), [projects, search]);

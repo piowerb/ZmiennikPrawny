@@ -89,9 +89,12 @@ export function ActDetail({ act: a, search, topics, push, pushBusy, pushError, o
           )}
 
           {a.law && (
-            <p className="mt-6 rounded-[10px] bg-soft px-5 py-4">
-              <a href={`${PUBLIC}/ustawa/${a.law.slug}`} className="link">{a.law.name}: historia zmian</a> i to, co się dopiero zmieni.
-            </p>
+            <div className="mt-6 rounded-[10px] bg-soft px-5 py-4">
+              <p><a href={`${PUBLIC}/ustawa/${a.law.slug}`} className="link">{a.law.name}: historia zmian</a> i to, co się dopiero zmieni.</p>
+              <button type="button" onClick={() => onToggleTopic(a.law!.topic)} aria-pressed={topics.includes(a.law.topic)} className="-mb-2 flex min-h-[44px] items-center gap-1.5 font-semibold text-green hover:underline">
+                {topics.includes(a.law.topic) ? <><Check size={18} aria-hidden />Obserwujesz tę ustawę</> : <><Bell size={18} aria-hidden />Obserwuj tę ustawę</>}
+              </button>
+            </div>
           )}
 
           <AiSummary key={a.id} act={a} />

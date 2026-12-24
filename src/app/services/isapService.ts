@@ -1,5 +1,5 @@
 import { fixDates } from '../../shared/daty.js';
-import { lawByAct } from '../../shared/ustawy.js';
+import { lawByAct, lawTopic } from '../../shared/ustawy.js';
 import { LegalAct, LegalActCategory } from '../types/LegalAct';
 import { naturalKeyword } from '../lib/keywords';
 import { fold, searchTerms } from '../lib/text';
@@ -86,7 +86,8 @@ const convert = (raw: ApiAct): LegalAct => {
     isNew: days <= 7,
     status: (isDead(a) ? statusText(a, todayPl()) : a.status) || undefined,
     dead: isDead(a),
-    law: law && { name: law.name, slug: law.slug },
+    law: law && { name: law.name, slug: law.slug, topic: lawTopic(law) },
+    changes: (a.references?.['Akty zmienione'] ?? []).map(r => String(r.id).replace(/^DU\//, '')),
     newer: (newerText(a) as LegalAct['newer'] | null) ?? undefined,
   };
 };

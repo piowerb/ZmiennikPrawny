@@ -26,7 +26,7 @@ const CLIENT_LIMIT = 20; // nowe wyjaśnienia na dobę z jednego adresu IP
 const CACHE_TTL = 60 * 60 * 24 * 180; // 180 dni
 const SEJM = 'https://api.sejm.gov.pl/eli/acts';
 // Strony aktów sprawdzają tę listę, zanim zapytają o wyjaśnienie
-const FEATURES = ['cached-only', 'weekly', 'pregen'];
+const FEATURES = ['cached-only', 'weekly', 'pregen', 'laws'];
 
 const ALLOWED_ORIGINS = [
   'https://app.zmiennikprawny.pl',
@@ -699,8 +699,9 @@ export async function handlePush(request, env, url, cors) {
     const topics = sub?.metadata?.t || [];
     if (weekly && sub?.metadata?.w && (!batch || weekly.id > batch.id)) return json(weeklyView(weekly, topics), 200, cors);
     const matched = (batch?.acts || [])
-      .map(a => ({ eli: a.eli, title: a.title, topic: topics.find(t => a.hay.includes(t)) }))
-      .filter(a => a.topic);
+      .map(a => ({ eli: a.eli, title: a.title, topic: topics.find(t => fits(a, t)) }))
+      .filter(a => a.topic)
+      .map(a => ({ ...a, topic: topicName(a.topic) }));
     return json({ total: matched.length, acts: matched.slice(0, 5) }, 200, cors);
   }
 
@@ -771,6 +772,7 @@ export async function runPushCycle(env, now = Date.now()) {
     eli: a.ELI,
     title: a.title,
     hay: actHaystack(a),
+    z: changedLaws(a),
   }));
 
   const recipients = [];
@@ -779,7 +781,7 @@ export async function runPushCycle(env, now = Date.now()) {
     const page = await env.CACHE.list({ prefix: PUSH_SUB, cursor });
     for (const k of page.keys) {
       const t = k.metadata?.t || [];
-      if (k.metadata?.e && acts.some(a => t.some(x => a.hay.includes(x)))) recipients.push({ id: k.name.slice(PUSH_SUB.length), e: k.metadata.e });
+      if (k.metadata?.e && acts.some(a => t.some(x => fits(a, x)))) recipients.push({ id: k.name.slice(PUSH_SUB.length), e: k.metadata.e });
     }
     cursor = page.list_complete ? null : page.cursor;
   } while (cursor);
@@ -846,12 +848,22 @@ export function actHaystack(a) {
   return [a.title, `Dz.U. ${a.year} poz. ${a.pos}`, body, ...keywords].join(' | ').toLowerCase();
 }
 
+// Obserwowana ustawa ma w temacie swój numer: „kodeks karny (ustawa 1997/553)” (src/shared/ustawy.js).
+// Pasuje do niej każdy akt, który ją zmienia według Sejmu, także gdy nie ma jej w tytule.
+const LAW_TOPIC = / \(ustawa (\d{4}\/\d{1,5})\)$/;
+const topicName = t => t.replace(LAW_TOPIC, '');
+const changedLaws = a => (a.references?.['Akty zmienione'] || []).map(r => String(r?.id || '').replace(/^DU\//, ''));
+export function fits(act, topic) {
+  const law = topic.match(LAW_TOPIC)?.[1];
+  return law ? (act.z || []).includes(law) : act.hay.includes(topic);
+}
+
 export function cleanTopics(list) {
   if (!Array.isArray(list)) return [];
   const out = [];
   for (const t of list) {
     if (typeof t !== 'string') continue;
-    const v = t.trim().toLowerCase().slice(0, 60);
+    const v = t.trim().toLowerCase().slice(0, 80);
     if (v.length >= 2 && !out.includes(v)) out.push(v);
     if (out.length >= PUSH_MAX_TOPICS) break;
   }
@@ -935,7 +947,7 @@ export async function startWeeklyIfDue(env, now = Date.now(), fetchFn = fetch) {
   const res = await fetchFn(`${SEJM}/search?publisher=DU&pubDateFrom=${from}&limit=500`);
   if (!res.ok) return `podsumowanie tygodnia: API Sejmu ${res.status}`;
   const items = ((await res.json()).items || []).filter(a => a.ELI && (a.promulgation || '') < monday);
-  const acts = items.map(a => ({ eli: a.ELI, title: a.title, type: a.type, hay: actHaystack(a) }));
+  const acts = items.map(a => ({ eli: a.ELI, title: a.title, type: a.type, hay: actHaystack(a), z: changedLaws(a) }));
 
   const recipients = [];
   let cursor;
@@ -955,7 +967,7 @@ export async function startWeeklyIfDue(env, now = Date.now(), fetchFn = fetch) {
 
 export function weeklyView(weekly, topics = []) {
   const mine = (weekly.acts || [])
-    .map(a => ({ eli: a.eli, title: a.title, topic: topics.find(t => a.hay.includes(t)) }))
+    .map(a => ({ eli: a.eli, title: a.title, topic: topics.find(t => fits(a, t)) }))
     .filter(a => a.topic);
   const ustawy = (weekly.acts || []).filter(a => (a.type || '').toLowerCase() === 'ustawa').length;
   return {
@@ -963,7 +975,7 @@ export function weeklyView(weekly, topics = []) {
     total: weekly.total || 0,
     ustawy,
     mine: mine.length,
-    topics: [...new Set(mine.map(a => a.topic))].slice(0, 3),
+    topics: [...new Set(mine.map(a => topicName(a.topic)))].slice(0, 3),
     acts: mine.slice(0, 3),
   };
 }
