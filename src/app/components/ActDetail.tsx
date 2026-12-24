@@ -88,6 +88,12 @@ export function ActDetail({ act: a, search, topics, push, pushBusy, pushError, o
             </p>
           )}
 
+          {a.law && (
+            <p className="mt-6 rounded-[10px] bg-soft px-5 py-4">
+              <a href={`${PUBLIC}/ustawa/${a.law.slug}`} className="link">{a.law.name}: historia zmian</a> i to, co się dopiero zmieni.
+            </p>
+          )}
+
           <AiSummary key={a.id} act={a} />
         </div>
 

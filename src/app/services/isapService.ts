@@ -1,4 +1,5 @@
 import { fixDates } from '../../shared/daty.js';
+import { lawByAct } from '../../shared/ustawy.js';
 import { LegalAct, LegalActCategory } from '../types/LegalAct';
 import { naturalKeyword } from '../lib/keywords';
 import { fold, searchTerms } from '../lib/text';
@@ -60,6 +61,10 @@ const convert = (raw: ApiAct): LegalAct => {
   // Organ z tytułu aktu – releasedBy z API bywa błędne (src/shared/organ.js)
   const issuingBody = organOf(a) || 'Organ państwowy';
 
+  // Ustawa z własną stroną historii zmian – także wtedy, gdy to jej tekst jednolity
+  const [, by, bp] = a.references?.['Tekst jednolity dla aktu']?.[0]?.id.match(/^DU\/(\d+)\/(\d+)$/) ?? [];
+  const law = lawByAct(a.year, a.pos) ?? lawByAct(Number(by), Number(bp));
+
   const tags = [...new Set((a.keywords || []).filter(Boolean).map(naturalKeyword))].slice(0, 5);
 
   return {
@@ -81,6 +86,7 @@ const convert = (raw: ApiAct): LegalAct => {
     isNew: days <= 7,
     status: (isDead(a) ? statusText(a, todayPl()) : a.status) || undefined,
     dead: isDead(a),
+    law: law && { name: law.name, slug: law.slug },
     newer: (newerText(a) as LegalAct['newer'] | null) ?? undefined,
   };
 };

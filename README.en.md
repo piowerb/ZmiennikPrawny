@@ -29,6 +29,7 @@ More than 1,600 acts were published in the Journal of Laws in 2026 by early Dece
 - **"Coming into force"** – everything taking effect in the next 14 days, including acts published months earlier with a long *vacatio legis*
 - **Watched topics** with push notifications and an optional **weekly digest**; one-tap topic presets (Business owner, Employee, Tenant & landlord, Driver, Parent, Patient)
 - **AI explanations** – what the act is about, who it affects, the key changes and answers to common questions, each with a reference to the provision; dates always come from official data, never from the model; available for acts from the last 90 days and those not yet in force, with a „report an error” e-mail link under each explanation
+- **Statute pages** (`/ustawy`) – 37 key statutes, each with its next change, a chart of all past amendments, recent and upcoming amendments and the current text
 - **Bills in progress** – draft laws in the Sejm, Senate and with the President, with the full legislative timeline
 - **Public act and bill pages for search engines** (`/akt/2026/1586`, `/projekt/10/3157`) with `schema.org/Legislation` structured data, monthly and topic archives, a sitemap, **RSS feeds** and an embeddable **"New laws" widget** for law firm or student society websites
 - **Add to calendar** – an `.ics` event on the entry-into-force date with a reminder the day before

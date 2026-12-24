@@ -126,6 +126,7 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 - **Powiadomienia** – po włączeniu telefon albo komputer daje znać, gdy w Dzienniku Ustaw pojawi się akt z obserwowanego tematu; kliknięcie otwiera ten akt. Dla chętnych także podsumowanie tygodnia w poniedziałek rano
 - **Dodaj do kalendarza** – plik `.ics` z datą wejścia aktu w życie i przypomnieniem dzień wcześniej (Kalendarz Google, Apple, Outlook)
 - **Publiczne strony aktów** – każdy akt ma własną stronę z datami, organem, tematami, aktami zmienionymi i gotowym wyjaśnieniem AI; do tego archiwum miesięcy i strony tematów
+- **Strony ustaw** – 37 najważniejszych ustaw (`/ustawy`), każda z najbliższą zmianą, wykresem zmian od początku obowiązywania, listą ostatnich i przyszłych nowelizacji oraz aktualnym tekstem
 - **Kalendarz wejść w życie** – kalendarz do subskrypcji w Google, Apple albo Outlooku, sam się aktualizuje; filtr tematu i rodzaju aktu
 - **Lista na dany dzień** – np. `/kalendarz/2027-01-01`: wszystkie ustawy i rozporządzenia, które tego dnia wchodzą w życie
 - **Monitor vacatio legis** – co miesiąc: ile ustaw i rozporządzeń weszło w życie szybciej niż po standardowych 14 dniach od ogłoszenia, lista takich aktów, organy i dane CSV
@@ -237,6 +238,7 @@ public/                         # manifest PWA, ikony i sw.js (service worker po
 api/                            # funkcje serwerowe Vercel – publiczne strony dla ludzi i wyszukiwarek
 ├── _lib.js                     # wspólne: pobieranie z API Sejmu, opis aktu, daty, szablon strony
 ├── akt.js                      # /akt/2026/1586 – strona aktu
+├── ustawa.js                   # /ustawy i /ustawa/kodeks-pracy – historia zmian ustawy
 ├── akty.js                     # /akty, /akty/2026/12, /akty/temat/podatki – listy aktów
 ├── sitemap.js                  # /sitemap-akty.xml
 ├── nowe.js                     # /nowe.json – szybka lista na start aplikacji (pamięć CDN)
@@ -362,6 +364,7 @@ Aplikacja jest narzędziem (`noindex`), ale każdy akt ma też publiczną stron�
 |---|---|
 | `/akt/2026/1586` | strona aktu: daty, organ, tematy, akty zmienione, prace w Sejmie, linki do PDF i ISAP, gotowe wyjaśnienie AI |
 | `/akt/2026/1586/kalendarz.ics` | wydarzenie w dniu wejścia w życie, z przypomnieniem |
+| `/ustawy`, `/ustawa/kodeks-pracy` | spis ustaw i historia zmian ustawy: daty z odnośników ISAP „Akty zmieniające”, także przyszłe |
 | `/akty` | nowe akty z ostatnich 30 dni i najczęstsze tematy |
 | `/akty/2026/12` | wszystkie akty ogłoszone w danym miesiącu |
 | `/akty/temat/podatki` | nowe akty na dany temat (90 dni) |

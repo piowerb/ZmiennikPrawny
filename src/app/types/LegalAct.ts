@@ -24,6 +24,8 @@ export interface LegalAct {
   status?: string;
   /** Akt już nie obowiązuje (uchylony, wygasły) */
   dead: boolean;
+  /** Strona z historią zmian ustawy: /ustawa/kodeks-pracy */
+  law?: { name: string; slug: string };
   /** Najnowszy tekst jednolity albo – przy nieaktualnym tekście jednolitym – ustawa, której dotyczył */
   newer?: { year: number; pos: number; kind: 'consolidated' | 'base' };
 }

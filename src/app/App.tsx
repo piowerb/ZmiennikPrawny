@@ -562,6 +562,7 @@ export default function App() {
             </div>
             <div className="flex flex-wrap gap-x-14 [&_a]:inline-block [&_a]:py-1 [&_a:hover]:text-ink [&_a:hover]:underline">
               <ul>
+                <li><a href="/ustawy">Ustawy</a></li>
                 <li><a href="/kalendarz">Kalendarz</a></li>
                 <li><a href="/vacatio-legis">Vacatio legis</a></li>
                 <li><a href="/dla-stron">Widżet i RSS</a></li>
