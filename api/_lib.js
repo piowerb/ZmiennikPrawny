@@ -3,6 +3,7 @@
 // Dane: oficjalne API Sejmu RP (ELI). Bez ciasteczek, bez śledzenia.
 
 import { createHash } from 'node:crypto';
+import { fixDates } from '../src/shared/daty.js';
 
 export const SITE = 'https://app.zmiennikprawny.pl';
 export const LANDING = 'https://zmiennikprawny.pl';
@@ -19,7 +20,8 @@ async function getJson(url, timeoutMs = 9000) {
     const res = await fetch(url, { signal: ctrl.signal, headers: { Accept: 'application/json' } });
     if (res.status === 404) return null;
     if (!res.ok) throw new Error(`HTTP ${res.status} ${url}`);
-    return await res.json();
+    const data = await res.json();
+    return Array.isArray(data?.items) ? { ...data, items: data.items.map(a => fixDates(a)) } : fixDates(data);
   } finally {
     clearTimeout(t);
   }

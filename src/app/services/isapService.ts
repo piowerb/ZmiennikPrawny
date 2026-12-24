@@ -1,3 +1,4 @@
+import { fixDates } from '../../shared/daty.js';
 import { LegalAct, LegalActCategory } from '../types/LegalAct';
 import { naturalKeyword } from '../lib/keywords';
 import { fold, searchTerms } from '../lib/text';
@@ -49,7 +50,8 @@ const warsawDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }
 const todayPl = () => warsawDay.format(new Date());
 const pad = (n: number, len: number) => String(n).padStart(len, '0');
 
-const convert = (a: ApiAct): LegalAct => {
+const convert = (raw: ApiAct): LegalAct => {
+  const a = fixDates(raw) as ApiAct;
   // promulgation = data ogłoszenia; announcementDate = data wydania aktu (tylko do sortowania starszych)
   const dateStr = a.promulgation || a.announcementDate || new Date().toISOString().slice(0, 10);
   const date = new Date(dateStr);
