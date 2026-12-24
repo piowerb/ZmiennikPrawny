@@ -207,6 +207,7 @@ ${source(y)}
     title: `${clip(text, 70)} – aplikacja ${y}, pytanie ${q.n}`,
     description,
     path: questionPath(q),
+    robots: 'noindex, follow', // w Google wystarczą zestawy pytań: cały egzamin i dziedzina
     body,
     css: CSS,
     image: `${SITE}/og/egzamin/${y}/${q.n}`,

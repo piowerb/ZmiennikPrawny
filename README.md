@@ -125,7 +125,7 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 - **Obserwowane tematy** – własna lista słów (zapisana w przeglądarce, bez konta) z oznaczeniem nowych aktów od ostatniej wizyty; temat można też dodać dzwonkiem w szczegółach aktu; gotowe zestawy jednym kliknięciem: Przedsiębiorca, Pracownik, Najemca i właściciel, Kierowca, Rodzic, Pacjent
 - **Powiadomienia** – po włączeniu telefon albo komputer daje znać, gdy w Dzienniku Ustaw pojawi się akt z obserwowanego tematu; kliknięcie otwiera ten akt. Dla chętnych także podsumowanie tygodnia w poniedziałek rano
 - **Dodaj do kalendarza** – plik `.ics` z datą wejścia aktu w życie i przypomnieniem dzień wcześniej (Kalendarz Google, Apple, Outlook)
-- **Strony aktów dla wyszukiwarek** – każdy akt ma publiczną stronę z datami, organem, tematami, aktami zmienionymi i gotowym wyjaśnieniem AI; do tego archiwum miesięcy i strony tematów
+- **Publiczne strony aktów** – każdy akt ma własną stronę z datami, organem, tematami, aktami zmienionymi i gotowym wyjaśnieniem AI; do tego archiwum miesięcy i strony tematów
 - **Kalendarz wejść w życie** – kalendarz do subskrypcji w Google, Apple albo Outlooku, sam się aktualizuje; filtr tematu i rodzaju aktu
 - **Lista na dany dzień** – np. `/kalendarz/2027-01-01`: wszystkie ustawy i rozporządzenia, które tego dnia wchodzą w życie
 - **Monitor vacatio legis** – co miesiąc: ile ustaw i rozporządzeń weszło w życie szybciej niż po standardowych 14 dniach od ogłoszenia, lista takich aktów, organy i dane CSV
@@ -377,6 +377,8 @@ Aplikacja jest narzędziem (`noindex`), ale każdy akt ma też publiczną stron�
 | `/egzamin/2026/1` | jedno pytanie: odpowiedzi A–C, poprawna odpowiedź (po kliknięciu), podstawa prawna, źródło i licencja CC BY-SA 4.0; link do ćwiczeń w aplikacji |
 | `/og/akt/2026/1586`, `/og/projekt/10/2644` | obrazek podglądu linku (1200×630, PNG) z tytułem i datą wejścia w życie – do LinkedIna, Facebooka, Messengera |
 | `/sitemap-akty.xml` | mapa witryny (akty z bieżącego i poprzedniego roku, miesiące, tematy, projekty ustaw) |
+
+Do indeksu Google idą akty z ostatnich dwóch lat, te, które dopiero wejdą w życie, akty z wyjaśnieniem i aktualne teksty jednolite. Starsze akty i pojedyncze pytania egzaminacyjne mają `noindex`: Google i tak je odrzucał, a przez nie wolniej docierał do nowych aktów.
 
 Wyjaśnienie AI pojawia się na stronie aktu tylko wtedy, gdy już jest w pamięci Workera (`/summary?…&cached=1`). Wizyty Google nigdy nie zlecają nowych wyjaśnień, więc nie zużywają dziennego limitu ani nie generują kosztów.
 

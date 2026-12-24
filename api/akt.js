@@ -11,6 +11,7 @@ import {
 const ELI_ID = /^DU\/(\d{4})\/(\d{1,5})$/;
 const MAX_AGE_AI_DAYS = 90; // jak w Workerze: nowe wyjaśnienia tylko dla świeżych albo nadchodzących aktów
 const KEPT_AI_DAYS = 270;   // gotowe zostają w pamięci Workera 180 dni od powstania, więc pytamy o nie dłużej
+const INDEX_DAYS = 731;     // starsze akty Google i tak odrzucał, a przez nie wolniej trafiał na nowe
 
 export default async function handler(req, res) {
   const year = Number(req.query.year);
@@ -63,6 +64,10 @@ function related(a) {
     basis: pick(refs['Podstawa prawna'] || refs['Podstawa prawna z art.'], 4),
   };
 }
+/** Dla Google: akty z ostatnich dwóch lat, nadchodzące, z wyjaśnieniem i aktualne teksty jednolite. Reszta działa, ale z noindex. */
+export const indexable = (a, { ageDays, upcoming, summary }) =>
+  ageDays <= INDEX_DAYS || upcoming || !!summary || (isConsolidated(a) && !isDead(a));
+
 const relatedIds = a => {
   const { changed, repealed, basis } = related(a);
   return [...new Set([...changed, ...repealed, ...basis].map(r => r.id))];
@@ -205,7 +210,7 @@ ${published && published >= '2000' && a.entryIntoForce && (cat.id === 'ustawa' |
 </aside></div>
 `;
 
-  return page({ title, description, path: actPath(a), body: html, jsonLd, ogType: 'article', back: { href: '/akty', label: 'Nowe akty' }, image: `${SITE}/og/akt/${a.year}/${a.pos}` });
+  return page({ title, description, path: actPath(a), body: html, jsonLd, robots: indexable(a, { ageDays, upcoming, summary }) ? 'index, follow' : 'noindex, follow', ogType: 'article', back: { href: '/akty', label: 'Nowe akty' }, image: `${SITE}/og/akt/${a.year}/${a.pos}` });
 }
 
 /** Tablica z datą: najważniejsza informacja o akcie, a pod nią terminy przepisów, które wchodzą w życie wcześniej albo później. */
