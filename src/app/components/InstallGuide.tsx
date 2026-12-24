@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { BookOpenIcon, ChevronLeftIcon, ChevronRightIcon, CopyIcon, LockIcon, ShareIcon, SquarePlusIcon, StarIcon } from 'lucide-react';
-import logo from '../../imports/logo_zmiennikprawny_96.png';
+import logo from '../../imports/logo_zmiennikprawny_96.webp';
 
 // Obrazkowa instrukcja instalacji w Safari (Mac i iPhone/iPad).
 // Rysunki są odtworzone w HTML/CSS na wzór systemu – bez logo Apple i bez ikon cudzych aplikacji

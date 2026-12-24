@@ -19,7 +19,7 @@ import { PHASE_META, PHASE_ORDER, matchesProject } from './lib/phases';
 import { PushState, disablePush, enablePush, getPushState, syncPushTopics } from './services/pushService';
 
 // @ts-ignore
-import logo from '../imports/logo_zmiennikprawny_96.png';
+import logo from '../imports/logo_zmiennikprawny_96.webp';
 
 type Tab = 'latest' | 'soon' | 'watch' | 'projects';
 type LoadState = 'idle' | 'loading' | 'error' | 'done';
