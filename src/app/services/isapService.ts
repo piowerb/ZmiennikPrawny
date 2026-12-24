@@ -35,7 +35,8 @@ interface ApiAct {
   inForce?: string;
   releasedBy?: string[];
   keywords?: string[];
-  references?: Record<string, { id: string }[]>;
+  references?: Record<string, { id: string; date?: string }[]>;
+  texts?: { type: string; fileName: string }[];
 }
 
 // Kategoria z pola `type` (np. "Rozporządzenie", "Obwieszczenie"), a nie z tytułu
@@ -142,6 +143,30 @@ export function fetchActByEli(eli: string): Promise<LegalAct> {
     pending.set(eli, job);
   }
   return job;
+}
+
+export interface LawState { pdf?: string; next?: { date: string; count: number }; last?: string }
+const lawStates = new Map<string, LawState>();
+
+/** Aktualny tekst ustawy i dzień jej najbliższej zmiany. */
+export async function fetchLawState(year: number, pos: number): Promise<LawState> {
+  const id = `${year}/${pos}`;
+  const known = lawStates.get(id);
+  if (known) return known;
+  const res = await fetch(own(`${API}/DU/${id}`));
+  if (!res.ok) throw new Error(`API Sejmu: HTTP ${res.status}`);
+  const a: ApiAct = await res.json();
+  const today = todayPl();
+  const dates = (a.references?.['Akty zmieniające'] ?? []).map(r => String(r.date ?? '').slice(0, 10)).filter(Boolean).sort();
+  const next = dates.find(d => d > today);
+  const text = a.texts?.find(t => t.type === 'U')?.fileName;
+  const state: LawState = {
+    pdf: text && `${API}/DU/${id}/text/U/${encodeURIComponent(text)}`,
+    next: next ? { date: next, count: dates.filter(d => d === next).length } : undefined,
+    last: dates.filter(d => d <= today).at(-1),
+  };
+  lawStates.set(id, state);
+  return state;
 }
 
 /** Sygnatura wpisana w wyszukiwarkę: „Dz.U. 2024 poz. 1061”, „2024 poz 1061”, „2024/1061”. */

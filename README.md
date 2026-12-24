@@ -123,6 +123,7 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 - **Czytelna lista** – numer pozycji, skrócony tytuł, rodzaj i data, od której akt obowiązuje; pełny tytuł jest na stronie aktu
 - **Wkrótce w życie** – akty, które zaczną obowiązywać w ciągu 14 dni, z odliczaniem dni – także opublikowane dawno, np. nowelizacja ogłoszona w lutym, a obowiązująca od lutego następnego roku
 - **Obserwowane tematy** – własna lista słów (zapisana w przeglądarce, bez konta) z oznaczeniem nowych aktów od ostatniej wizyty; temat można też dodać przyciskiem „Obserwuj” przy akcie (okno wyboru, potwierdzenie i „Cofnij”) albo na publicznej stronie tematu; gotowe zestawy jednym kliknięciem: Przedsiębiorca, Pracownik, Najemca i właściciel, Kierowca, Rodzic, Pacjent
+- **Ustawa na górze wyników** – po wpisaniu „KSH” albo „ustawa o VAT” nad listą nowelizacji jest sama ustawa: najbliższa zmiana, aktualny tekst i historia
 - **Obserwowanie ustawy** – przy 37 najważniejszych ustawach „Obserwuj tę ustawę” łapie każdą jej zmianę po numerze z odnośników ISAP, także gdy zmienia ją ustawa o zupełnie innym tytule
 - **Powiadomienia** – po włączeniu telefon albo komputer daje znać, gdy w Dzienniku Ustaw pojawi się akt z obserwowanego tematu; kliknięcie otwiera ten akt. Dla chętnych także podsumowanie tygodnia w poniedziałek rano
 - **Dodaj do kalendarza** – plik `.ics` z datą wejścia aktu w życie i przypomnieniem dzień wcześniej (Kalendarz Google, Apple, Outlook)

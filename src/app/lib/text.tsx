@@ -1,6 +1,6 @@
 import { LegalAct, LegalActCategory } from '../types/LegalAct';
 import { otherDates as otherDatesText } from '../../shared/wejscie.js';
-import { lawIdOf } from '../../shared/ustawy.js';
+import { LAWS, lawIdOf } from '../../shared/ustawy.js';
 
 export { listTitle } from '../../shared/tytul.js';
 
@@ -119,6 +119,20 @@ export const searchTerms = (query: string): string[] => {
   const q = query.trim().toLowerCase().replace(/\s+/g, ' ');
   if (!q) return [];
   return ALIASES[q.replace(/[.\s]/g, '')] ?? [q];
+};
+
+const LAW_NAMES = LAWS.map(law => ({ law, name: fold(law.name).replace(/^ustawa o /, '') }));
+
+/** Ustawa, o którą ktoś pyta: „ksh”, „ustawa o VAT”, „kodeks pracy”. Gdy pasuje kilka („kodeks”), nie zgadujemy. */
+export const lawForQuery = (query: string) => {
+  const q = query.trim().replace(/^ustaw[aęy] (o )?/i, '');
+  const terms = searchTerms(q).map(fold);
+  const short = LAWS.find(l => l.short && fold(l.short) === fold(q));
+  if (short || !terms.length) return short;
+  const exact = LAW_NAMES.find(({ name }) => terms.includes(name));
+  if (exact) return exact.law;
+  const found = LAW_NAMES.filter(({ name }) => terms.some(t => t.length >= 6 && name.includes(t)));
+  return found.length === 1 ? found[0].law : undefined;
 };
 
 /** Czy tekst zawiera którąś z fraz – bez względu na wielkość liter i polskie znaki. */

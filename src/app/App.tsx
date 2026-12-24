@@ -5,8 +5,9 @@ import { LegalAct, LegalActCategory } from './types/LegalAct';
 import { ActList } from './components/ActList';
 import { DayChart } from './components/DayChart';
 import { ActDetail } from './components/ActDetail';
+import { LawCard } from './components/LawCard';
 import { TopicsPanel } from './components/TopicsPanel';
-import { daysFromToday, fitsTopic, matches, searchTerms } from './lib/text';
+import { daysFromToday, fitsTopic, lawForQuery, matches, searchTerms } from './lib/text';
 import { load, save } from './lib/storage';
 import { Project, ProjectPhase } from './types/Project';
 import { fetchProjects, termOf } from './services/projectsService';
@@ -360,6 +361,7 @@ export default function App() {
   const query = search.trim();
   const archiveEligible = tab === 'latest' && !refine && query !== '' &&
     (query.length >= 3 || searchTerms(query)[0] !== query.toLowerCase() || !!parseSignature(query));
+  const askedLaw = useMemo(() => (archiveEligible && (filter === 'all' || filter === 'ustawa') ? lawForQuery(query) : undefined), [archiveEligible, filter, query]);
   useEffect(() => {
     if (!archiveEligible) { setArchive(null); return; }
     const ctrl = new AbortController();
@@ -469,7 +471,7 @@ export default function App() {
         ) : (
           <>
             <div className="mb-3 flex min-h-[44px] items-center justify-between gap-x-4 gap-y-4 lg:mb-10 lg:flex-wrap lg:gap-x-8">
-              <h1 className="h1 shrink-0 max-w-full">{HEADINGS[tab][0]}{HEADINGS[tab][1] && <span className="max-lg:hidden"> {HEADINGS[tab][1]}</span>}</h1>
+              <h1 className="h1 shrink-0 max-w-full">{tab === 'latest' && query ? 'Wyniki' : HEADINGS[tab][0]}{HEADINGS[tab][1] && <span className="max-lg:hidden"> {HEADINGS[tab][1]}</span>}</h1>
               {tab === 'projects' ? <Filters label="Etap prac" items={phaseFilters} value={phase} onChange={setPhase} />
                 : tab !== 'watch' && <Filters label="Rodzaj aktu" items={FILTERS} value={filter} onChange={setFilter} />}
             </div>
@@ -512,6 +514,7 @@ export default function App() {
                   empty={{ title: 'Brak wyników', text: 'Spróbuj zmienić filtry lub wyszukiwaną frazę.', action: query || refine || filter !== 'all' ? { label: 'Wyczyść filtry', onClick: clearFilters } : undefined }} />
               ) : (
                 <>
+                  {askedLaw && <LawCard law={askedLaw} topics={topics} onToggleTopic={toggleTopic} />}
                   <ActList {...view} acts={base} groupBy="published" />
                   {archivePending ? (
                     <>
@@ -527,7 +530,7 @@ export default function App() {
                         <p className="small -mt-4">Pokazuję {archive.acts.length} najnowszych z {archive.total}. Dopisz więcej słów z tytułu albo wpisz sygnaturę, np. „2024 poz. 1061”.</p>
                       )}
                     </>
-                  ) : base.length === 0 ? (
+                  ) : base.length === 0 ? !askedLaw && (
                     <Message title="Brak wyników"
                       text={parseSignature(query) ? 'Nie ma aktu o takiej sygnaturze w Dzienniku Ustaw.'
                         : noPolishLetters && archive?.acts.length === 0 ? 'Żaden akt nie ma tej frazy w tytule. Jeśli pisałeś bez polskich znaków, spróbuj z nimi (np. „świadczenia”).'
