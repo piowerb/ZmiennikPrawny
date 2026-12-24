@@ -333,7 +333,7 @@ export default function App() {
     updateTopics(next);
     setNotice({ text, undo: before, offerPush });
   };
-  const named = (t: string) => `${lawIdOf(t) ? 'ustawę' : 'temat'} „${topicLabel(t)}”`;
+  const named = (t: string) => `${lawIdOf(t) ? '' : 'temat '}„${topicLabel(t)}”`;
   const follow = (topic: string) => {
     const t = topic.trim().toLowerCase();
     const now = topicsNow.current;
