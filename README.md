@@ -122,7 +122,7 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 - **Filtry** – Wszystkie / Ustawy / Rozporządzenia / Obwieszczenia
 - **Czytelna lista** – numer pozycji, skrócony tytuł, rodzaj i data, od której akt obowiązuje; pełny tytuł jest na stronie aktu
 - **Wkrótce w życie** – akty, które zaczną obowiązywać w ciągu 14 dni, z odliczaniem dni – także opublikowane dawno, np. nowelizacja ogłoszona w lutym, a obowiązująca od lutego następnego roku
-- **Obserwowane tematy** – własna lista słów (zapisana w przeglądarce, bez konta) z oznaczeniem nowych aktów od ostatniej wizyty; temat można też dodać dzwonkiem w szczegółach aktu; gotowe zestawy jednym kliknięciem: Przedsiębiorca, Pracownik, Najemca i właściciel, Kierowca, Rodzic, Pacjent
+- **Obserwowane tematy** – własna lista słów (zapisana w przeglądarce, bez konta) z oznaczeniem nowych aktów od ostatniej wizyty; temat można też dodać przyciskiem „Obserwuj” przy akcie (okno wyboru, potwierdzenie i „Cofnij”) albo na publicznej stronie tematu; gotowe zestawy jednym kliknięciem: Przedsiębiorca, Pracownik, Najemca i właściciel, Kierowca, Rodzic, Pacjent
 - **Powiadomienia** – po włączeniu telefon albo komputer daje znać, gdy w Dzienniku Ustaw pojawi się akt z obserwowanego tematu; kliknięcie otwiera ten akt. Dla chętnych także podsumowanie tygodnia w poniedziałek rano
 - **Dodaj do kalendarza** – plik `.ics` z datą wejścia aktu w życie i przypomnieniem dzień wcześniej (Kalendarz Google, Apple, Outlook)
 - **Publiczne strony aktów** – każdy akt ma własną stronę z datami, organem, tematami, aktami zmienionymi i gotowym wyjaśnieniem AI; do tego archiwum miesięcy i strony tematów
@@ -137,7 +137,7 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 - **Pytania do aktu i projektu** – linki do ChatGPT i Google AI (tryb AI w wyszukiwarce Google, oparty na Gemini) otwierają rozmowę z gotowym pytaniem o konkretny akt albo projekt
 - **Wejście w życie etapami** – gdy część przepisów obowiązuje od innego dnia niż reszta aktu, aplikacja pokazuje wszystkie terminy z numerami przepisów, a plik `.ics` zawiera je jako osobne wydarzenia; terminy pochodzą z uwag ISAP
 - **Szczegóły aktu** – sygnatura, data publikacji i wejścia w życie, organ, tematy, link do PDF i do strony w ISAP, kopiowanie sygnatury i linku
-- **Linki do aktów** – każdy akt ma własny adres (np. `/#/DU/2026/1539`), działa przycisk „wstecz”; własne adresy mają też zakładki `/#/obserwowane` i `/#/projekty` oraz wyniki wyszukiwania `/#/szukaj/fraza` (z wyszukiwarki na stronie głównej)
+- **Linki do aktów** – każdy akt ma własny adres (np. `/#/DU/2026/1539`), działa przycisk „wstecz”; własne adresy mają też zakładki `/#/obserwowane` i `/#/projekty`, dodanie tematu `/#/obserwuj/podatki` oraz wyniki wyszukiwania `/#/szukaj/fraza` (z wyszukiwarki na stronie głównej)
 - **Egzamin na aplikację** – 450 oficjalnych pytań z egzaminów wstępnych na aplikację adwokacką i radcowską z lat 2024–2026: szybka seria 20 pytań, egzamin próbny (150 pytań, 150 minut, próg 100 punktów) i powtórka błędnych odpowiedzi; przy każdym pytaniu poprawna odpowiedź i podstawa prawna, postępy zapisane w przeglądarce. Wejście: „Egzamin” w menu
 - **Ten sam wygląd co strona główna** – jeden system projektowy (opis niżej), na telefonie dolny pasek jak w aplikacjach na iPhone'a; ekran przewija się tylko w pionie, bez przesuwania na boki i powiększania palcami
 - **Data na pierwszym planie** – ekran aktu zaczyna się zieloną tablicą z datą wejścia w życie i etapami, a „Wkrótce” wykresem najbliższych 14 dni, w którym jeden kwadrat to jeden akt
@@ -208,6 +208,7 @@ src/
 │   │   ├── DayChart.tsx        # wykres 14 dni w zakładce „Wkrótce”
 │   │   ├── ActDetail.tsx       # szczegóły aktu
 │   │   ├── TopicsPanel.tsx     # obserwowane tematy
+│   │   ├── WatchDialog.tsx     # okno wyboru tematów aktu
 │   │   ├── AiSummary.tsx       # karta „Wyjaśnienie AI”
 │   │   ├── Learn.tsx           # Nauka: pytania egzaminacyjne, serie, egzamin próbny, powtórki
 │   │   ├── InstallButton.tsx   # przycisk instalacji aplikacji (PWA)
@@ -336,7 +337,7 @@ Aplikacja ──► /upcoming ◄───────┴── gotowa lista w p
 
 ## Powiadomienia
 
-W zakładce „Obserwowane” można włączyć powiadomienia. Gdy w Dzienniku Ustaw pojawi się akt pasujący do któregoś z tematów, przychodzi powiadomienie z tytułem aktu; kliknięcie otwiera jego szczegóły.
+W zakładce „Tematy” albo od razu po zaobserwowaniu tematu można włączyć powiadomienia; pierwsze przychodzi od razu i potwierdza, że działają. Gdy w Dzienniku Ustaw pojawi się akt pasujący do któregoś z tematów, przychodzi powiadomienie z tytułem aktu; kliknięcie otwiera jego szczegóły.
 
 ```text
 Cron co 15 min ──► Worker ──► API Sejmu: nowe akty ──► dopasowanie do tematów ──► pusty sygnał Web Push
