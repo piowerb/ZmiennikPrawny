@@ -241,6 +241,7 @@ input::placeholder{color:#69736d;opacity:1}
 main{padding:24px 0 72px}
 main .wrap>*+*,.cols>div>*+*{margin-top:20px}
 h1{max-width:860px;font-size:34px;line-height:1.12;letter-spacing:-.026em}
+@supports (font:-apple-system-body){h1{letter-spacing:-.018em}}
 .cols h1{font-size:26px;line-height:1.18;letter-spacing:-.02em}
 .cols h1.long{font-size:21px;line-height:1.28;letter-spacing:-.012em}
 h2,.day{font-size:21px;line-height:1.25;letter-spacing:-.012em}
@@ -345,6 +346,7 @@ footer li a{display:inline-block;padding:4px 0;color:inherit;text-decoration:non
 footer li a:hover{color:var(--ink);text-decoration:underline}
 
 @media (max-width:359px){.menu a{font-size:14px}}
+@media (min-width:480px){.menu{justify-content:flex-start;gap:40px}}
 @media (max-width:639px){.btns .btn{flex:1 1 auto}}
 @media (min-width:640px){
   .wrap{padding-left:24px;padding-right:24px}
