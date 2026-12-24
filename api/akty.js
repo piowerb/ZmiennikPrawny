@@ -153,7 +153,7 @@ async function topicPage(res, slug) {
 ${upcoming.length ? group('Wkrótce wchodzi w życie', upcoming.sort((x, y) => x.entryIntoForce.localeCompare(y.entryIntoForce)).map(a => actItem(a, today))) : ''}
 ${acts.length ? group('Ostatnie 90 dni', acts.map(a => actItem(a, today))) : ''}
 ${related.length ? `<p>Powiązane tematy: ${related.map(([t]) => `<a href="/akty/temat/${slugify(t)}">${esc(t)}</a>`).join(', ')}.</p>` : ''}
-<div class="box">Nowe akty na ten temat możesz dostawać w powiadomieniach: w <a href="${SITE}/">aplikacji</a> dodaj temat w zakładce „Obserwowane”. Jest też <a href="/rss?temat=${encodeURIComponent(name)}">kanał RSS</a> i <a href="/kalendarz?temat=${encodeURIComponent(name)}">kalendarz wejść w życie</a> dla tego tematu.</div>`;
+<div class="box"><p>Chcesz wiedzieć o nowych aktach na ten temat?</p><p class="btns"><a class="btn primary" href="${SITE}/#/obserwuj/${encodeURIComponent(name)}">Obserwuj ten temat</a></p><p>Bez konta. Powiadomienia włączysz w aplikacji. Jest też <a href="/rss?temat=${encodeURIComponent(name)}">kanał RSS</a> i <a href="/kalendarz?temat=${encodeURIComponent(name)}">kalendarz wejść w życie</a> dla tego tematu.</p></div>`;
 
   return send(res, 200, page({
     title: `Nowe przepisy: ${name} – Dziennik Ustaw | ZmiennikPrawny`,

@@ -80,6 +80,18 @@ export async function enablePush(topics: string[], weekly = false): Promise<Push
   return 'on';
 }
 
+/** Pierwsze powiadomienie zaraz po włączeniu: pokazuje je samo urządzenie, żeby było widać, że wszystko działa. */
+export async function showWelcome(topics: string[]): Promise<void> {
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const more = topics.length - 3;
+    await reg.showNotification('Powiadomienia działają', {
+      body: `Damy znać o nowych aktach z tematów: ${topics.slice(0, 3).join(', ')}${more > 0 ? ` i ${more} ${more === 1 ? 'innego' : 'innych'}` : ''}.`,
+      icon: '/icon-192.png', tag: 'zp-start', data: { url: '/#/obserwowane' },
+    });
+  } catch (e) { console.warn('Powiadomienie powitalne', e); }
+}
+
 /** Aktualizuje tematy i podsumowanie tygodnia na serwerze (gdy powiadomienia są włączone). */
 export async function syncPushTopics(topics: string[], weekly = false): Promise<void> {
   const sub = await currentSubscription();

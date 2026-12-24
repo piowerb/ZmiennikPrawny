@@ -6,7 +6,7 @@ interface Props {
   topics: string[];
   counts: Record<string, number>;
   onAdd: (topic: string) => void;
-  onAddMany: (topics: string[]) => void;
+  onAddMany: (label: string, topics: string[]) => void;
   onRemove: (topic: string) => void;
   push: PushState | 'loading';
   pushBusy: boolean;
@@ -16,6 +16,7 @@ interface Props {
   onWeeklyToggle: () => void;
 }
 
+const PUSH_LIMIT = 20; // jak w Workerze (PUSH_MAX_TOPICS)
 const SUGGESTIONS = ['podatku', 'pracy', 'zdrowia', 'energii', 'cyfryzacji'];
 
 // Gotowe zestawy tematów („kim jesteś”) – dodają kilka tematów naraz. Tematy dopasowują się do tytułów
@@ -35,7 +36,7 @@ export function TopicsPanel({ topics, counts, onAdd, onAddMany, onRemove, push, 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const v = value.trim().toLowerCase();
-    if (v.length >= 2 && !topics.includes(v)) onAdd(v);
+    if (v.length >= 2) onAdd(v);
     setValue('');
   };
 
@@ -56,7 +57,7 @@ export function TopicsPanel({ topics, counts, onAdd, onAddMany, onRemove, push, 
             <p id="zestawy" className="small mb-2">Gotowe zestawy</p>
             <div role="group" aria-labelledby="zestawy" className="flex flex-wrap gap-2">
               {presets.map(p => (
-                <button key={p.label} type="button" onClick={() => onAddMany(p.topics)} title={`Dodaje tematy: ${p.topics.join(', ')}`} className="btn !min-h-[44px] !gap-1.5 !pl-3 !pr-4 !font-normal"><Plus size={18} aria-hidden />{p.label}</button>
+                <button key={p.label} type="button" onClick={() => onAddMany(p.label, p.topics)} title={`Dodaje tematy: ${p.topics.join(', ')}`} className="btn !min-h-[44px] !gap-1.5 !pl-3 !pr-4 !font-normal"><Plus size={18} aria-hidden />{p.label}</button>
               ))}
             </div>
           </div>
@@ -76,7 +77,7 @@ export function TopicsPanel({ topics, counts, onAdd, onAddMany, onRemove, push, 
       <section className="mt-12 lg:mt-0 lg:w-[400px] lg:shrink-0" aria-labelledby="powiadomienia">
         <h2 id="powiadomienia" className="h2 mb-3">Powiadomienia</h2>
         {push !== 'loading' && (
-          <Option label="Nowe akty" text={pushError ? 'Nie udało się zmienić ustawienia. Spróbuj ponownie za chwilę.' : PUSH_TEXT[push === 'off' && !topics.length ? 'empty' : push]} error={pushError}
+          <Option label="Nowe akty" text={pushError ? 'Nie udało się zmienić ustawienia. Spróbuj ponownie za chwilę.' : PUSH_TEXT[push === 'off' && !topics.length ? 'empty' : push] + (topics.length > PUSH_LIMIT ? ` Powiadomienia obejmują ${PUSH_LIMIT} pierwszych tematów.` : '')} error={pushError}
             on={push === 'on'} disabled={pushBusy || !(push === 'on' || (push === 'off' && topics.length > 0))} onToggle={onPushToggle} />
         )}
         {push === 'on' && (

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronLeft } from 'lucide-react';
 
 /** Filtry: na komputerze przełącznik obok tytułu, na telefonie systemowa lista wyboru. */
@@ -29,6 +29,28 @@ export function BackBar({ onBack }: { onBack: () => void }) {
   return (
     <div className="sticky top-0 z-20 -mx-5 mb-2 bg-white/95 px-3 sm:-mx-6 sm:px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl lg:static lg:mx-0 lg:mb-6 lg:px-0">
       <button type="button" onClick={onBack} className="-ml-0.5 flex min-h-[48px] items-center gap-0.5 pr-3 text-green hover:underline lg:-ml-1.5"><ChevronLeft size={24} aria-hidden />Wróć do listy</button>
+    </div>
+  );
+}
+
+export interface Notice { text: string; action?: { label: string; onClick: () => void } }
+
+/** Krótkie potwierdzenie na dole ekranu, np. „Obserwujesz temat…”. Znika samo po 8 s, chyba że ktoś na nim stoi. */
+export function Toast({ notice, onClose }: { notice: Notice | null; onClose: () => void }) {
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    if (!notice || held) return;
+    const t = setTimeout(onClose, 8000);
+    return () => clearTimeout(t);
+  }, [notice, held]);
+  return (
+    <div role="status" className="dymek-miejsce">
+      {notice && (
+        <div className="dymek" onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
+          <span className="min-w-0 flex-1 py-3">{notice.text}</span>
+          {notice.action && <button type="button" onClick={() => { setHeld(false); onClose(); notice.action!.onClick(); }}>{notice.action.label}</button>}
+        </div>
+      )}
     </div>
   );
 }

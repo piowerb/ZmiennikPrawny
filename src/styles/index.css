@@ -151,6 +151,27 @@
   .pasek :focus-visible { outline-offset: -3px; }
   .nad-paskiem { padding-bottom: calc(55px + env(safe-area-inset-bottom)); }
 
+  /* potwierdzenie na dole ekranu, na telefonie nad paskiem */
+  .dymek-miejsce {
+    position: fixed; z-index: 40; right: 12px; bottom: calc(67px + env(safe-area-inset-bottom)); left: 12px; display: flex; justify-content: center; pointer-events: none;
+  }
+  .dymek {
+    display: flex; align-items: center; gap: 8px; width: 100%; max-width: 520px; padding-left: 18px; border-radius: 10px; background: var(--color-ink); color: #fff;
+    font-size: 15px; line-height: 1.4; pointer-events: auto; animation: wysun .24s var(--ease-ruch);
+  }
+  .dymek button { min-height: 48px; flex: none; padding: 0 18px; color: #a9dcc3; font-weight: 600; }
+  .dymek button:hover { text-decoration: underline; }
+  .dymek :focus-visible { outline-color: #fff; outline-offset: -4px; }
+  @keyframes wysun { from { opacity: 0; transform: translateY(12px); } }
+
+  /* okno wyboru tematów: na telefonie arkusz z dołu */
+  .arkusz {
+    width: 100%; max-width: none; max-height: 85dvh; margin: auto 0 0; border-radius: 16px 16px 0 0; background: #fff; color: inherit; overflow-y: auto; overscroll-behavior: contain;
+    animation: arkusz .28s var(--ease-ruch);
+  }
+  .arkusz::backdrop { background: rgba(20, 33, 27, .45); }
+  @keyframes arkusz { from { transform: translateY(100%); } }
+
   /* szczegóły wsuwają się z prawej, jak następny ekran */
   .wejscie { animation: wejscie .26s var(--ease-ruch); }
   @keyframes wejscie { from { opacity: 0; transform: translateX(20px); } }
@@ -158,11 +179,13 @@
 
 @media (min-width: 640px) {
   .wrap { padding-inline: 24px; }
+  .arkusz { max-width: 440px; margin: auto; border-radius: 16px; animation-name: wysun; }
 }
 @media (min-width: 1024px) {
   .h1 { font-size: 40px; }
   .pasek { display: none; }
   .nad-paskiem { padding-bottom: 0; }
+  .dymek-miejsce { bottom: 24px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

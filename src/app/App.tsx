@@ -13,9 +13,9 @@ import { fetchProjects, termOf } from './services/projectsService';
 import { ProjectList } from './components/ProjectList';
 import { ProjectDetail } from './components/ProjectDetail';
 import { InstallButton } from './components/InstallButton';
-import { Filters, ListSkeleton, Message } from './components/ui';
+import { Filters, ListSkeleton, Message, Notice, Toast } from './components/ui';
 import { PHASE_META, PHASE_ORDER, matchesProject } from './lib/phases';
-import { PushState, disablePush, enablePush, getPushState, syncPushTopics } from './services/pushService';
+import { PushState, disablePush, enablePush, getPushState, showWelcome, syncPushTopics } from './services/pushService';
 
 // @ts-ignore
 import logo from '../imports/logo_zmiennikprawny_144.webp';
@@ -47,6 +47,8 @@ const ELI_HASH = /^#\/(DU\/\d{4}\/\d+)$/;
 const PROJ_HASH = /^#\/projekt\/(?:(\d+)\/)?(\d+)$/;
 // #/obserwowane – link z powiadomienia o kilku nowych aktach
 const WATCH_HASH = '#/obserwowane';
+// #/obserwuj/podatki – przycisk „Obserwuj ten temat” na publicznej stronie tematu
+const FOLLOW_HASH = /^#\/obserwuj\/(.+)$/;
 // #/projekty – link ze strony głównej prosto do zakładki „Projekty”
 const PROJECTS_HASH = '#/projekty';
 // #/nauka – pytania z egzaminów na aplikację
@@ -88,6 +90,9 @@ export default function App() {
   const [learn, setLearn] = useState(false);
   const [quiz, setQuiz] = useState(false);
   const [topics, setTopics] = useState<string[]>(() => load('zp:topics', [] as string[]));
+  // Potwierdzenia mogą zadziałać po zmianie tematów, więc czytają zawsze aktualną listę
+  const topicsNow = useRef(topics);
+  const [notice, setNotice] = useState<{ text: string; undo?: string[]; offerPush?: boolean } | null>(null);
   const [push, setPush] = useState<PushState | 'loading'>('loading');
   const [pushBusy, setPushBusy] = useState(false);
   const [pushError, setPushError] = useState(false);
@@ -159,12 +164,14 @@ export default function App() {
     setPushBusy(true);
     setPushError(false);
     try {
-      const next = push === 'on' ? await disablePush() : await enablePush(topics, weekly);
-      if (next === 'on') pushSynced.current = pushKey(topics, weekly);
+      const next = push === 'on' ? await disablePush() : await enablePush(topicsNow.current, weekly);
+      if (next === 'on') { pushSynced.current = pushKey(topicsNow.current, weekly); showWelcome(topicsNow.current); }
       setPush(next);
+      if (next === 'denied') setNotice({ text: 'Powiadomienia są zablokowane w ustawieniach przeglądarki. Zezwól na nie tej stronie i spróbuj ponownie.' });
     } catch (e) {
       console.error(e);
       setPushError(true);
+      setNotice({ text: 'Nie udało się zmienić powiadomień. Spróbuj ponownie za chwilę.' });
       setPush(await getPushState());
     }
     setPushBusy(false);
@@ -229,6 +236,15 @@ export default function App() {
         setSelectedProject(null);
         setTab(window.location.hash === WATCH_HASH ? 'watch' : 'projects');
         window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        return;
+      }
+      const followed = window.location.hash.match(FOLLOW_HASH)?.[1];
+      if (followed) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        setSelected(null);
+        setSelectedProject(null);
+        setTab('watch');
+        try { follow(decodeURIComponent(followed).slice(0, 60)); } catch { /* uszkodzony adres */ }
         return;
       }
       if (SEARCH_HASH.test(window.location.hash)) {
@@ -309,10 +325,27 @@ export default function App() {
     closeAct();
   };
 
-  const updateTopics = (next: string[]) => { setTopics(next); save('zp:topics', next); };
-  const toggleTopic = (topic: string) => {
+  const updateTopics = (next: string[]) => { topicsNow.current = next; setTopics(next); save('zp:topics', next); };
+  /** Zmiana tematów z potwierdzeniem na dole ekranu; „Cofnij” przywraca poprzednią listę. */
+  const changeTopics = (next: string[], text: string, offerPush = false) => {
+    const before = topicsNow.current;
+    updateTopics(next);
+    setNotice({ text, undo: before, offerPush });
+  };
+  const follow = (topic: string) => {
+    const t = topic.trim().toLowerCase();
+    const now = topicsNow.current;
+    if (t.length < 2) return;
+    if (now.includes(t)) setNotice({ text: `Już obserwujesz temat „${t}”.` });
+    else changeTopics([...now, t], `Obserwujesz temat „${t}”.`, true);
+  };
+  const unfollow = (topic: string) => changeTopics(topicsNow.current.filter(x => x !== topic), `Nie obserwujesz już tematu „${topic}”.`);
+  const toggleTopic = (topic: string, quiet = false) => {
     const t = topic.toLowerCase();
-    updateTopics(topics.includes(t) ? topics.filter(x => x !== t) : [...topics, t]);
+    const on = topicsNow.current.includes(t);
+    if (quiet) updateTopics(on ? topicsNow.current.filter(x => x !== t) : [...topicsNow.current, t]);
+    else if (on) unfollow(t);
+    else follow(t);
   };
   // Wspólne filtry: kategoria, wyszukiwarka, kliknięty tag/organ
   const narrow = (list: LegalAct[]) => list
@@ -373,6 +406,12 @@ export default function App() {
     ...PHASE_ORDER.filter(ph => projects.some(p => p.phase === ph))
       .map(ph => ({ id: ph, label: PHASE_META[ph].filter, count: projSearched.filter(p => p.phase === ph).length })),
   ];
+  const undo = notice?.undo;
+  const shown = useMemo<Notice | null>(() => notice && {
+    text: notice.text,
+    action: notice.offerPush && push === 'off' ? { label: 'Włącz powiadomienia', onClick: togglePush }
+      : undo && { label: 'Cofnij', onClick: () => updateTopics(undo) },
+  }, [notice, push]);
   const isDetail = !!(selected || selectedProject);
   const clearFilters = () => { setSearch(''); setRefine(null); setFilter('all'); };
 
@@ -380,7 +419,7 @@ export default function App() {
   const menu: { id: Tab | 'learn'; label: string; short: string; icon: LucideIcon; dot?: boolean }[] = [
     { id: 'latest', label: 'Nowe akty', short: 'Nowe', icon: FileText },
     { id: 'soon', label: 'Wkrótce', short: 'Wkrótce', icon: CalendarDays },
-    { id: 'watch', label: 'Obserwowane', short: 'Tematy', icon: Bell, dot: watchedNew > 0 },
+    { id: 'watch', label: 'Tematy', short: 'Tematy', icon: Bell, dot: watchedNew > 0 },
     { id: 'projects', label: 'Projekty ustaw', short: 'Projekty', icon: Landmark },
     { id: 'learn', label: 'Egzamin', short: 'Egzamin', icon: GraduationCap },
   ];
@@ -421,7 +460,7 @@ export default function App() {
 
       <main className={learn ? '' : `wrap pb-14 lg:pb-20 ${isDetail ? 'lg:pt-6' : 'pt-3 lg:pt-14'}`}>
         {learn ? <Suspense fallback={<div className="wrap py-6"><ListSkeleton /></div>}><Learn onQuiz={setQuiz} /></Suspense> : selected ? (
-          <ActDetail act={selected} search={search} topics={topics} pushOn={push === 'on'} onBack={closeAct} onToggleTopic={toggleTopic}
+          <ActDetail act={selected} search={search} topics={topics} push={push} pushBusy={pushBusy} pushError={pushError} onPush={togglePush} onBack={closeAct} onToggleTopic={toggleTopic}
             onTag={t => applyRefine('tag', t)} onBody={b => applyRefine('body', b)} />
         ) : selectedProject ? (
           <ProjectDetail project={selectedProject} search={search} onBack={closeAct} />
@@ -444,8 +483,8 @@ export default function App() {
 
             {tab === 'watch' && (
               <TopicsPanel topics={topics} counts={topicCounts}
-                onAdd={t => updateTopics([...topics, t])} onAddMany={ts => updateTopics([...topics, ...ts.filter(t => !topics.includes(t))])}
-                onRemove={t => updateTopics(topics.filter(x => x !== t))}
+                onAdd={follow} onAddMany={(label, ts) => changeTopics([...topics, ...ts.filter(t => !topics.includes(t))], `Dodano zestaw „${label}”.`, true)}
+                onRemove={unfollow}
                 push={push} pushBusy={pushBusy} pushError={pushError} onPushToggle={togglePush}
                 weekly={weekly} onWeeklyToggle={toggleWeekly} />
             )}
@@ -550,6 +589,7 @@ export default function App() {
         ))}
       </nav>
     )}
+    <Toast notice={shown} onClose={() => setNotice(null)} />
     </>
   );
 }

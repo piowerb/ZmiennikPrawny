@@ -318,6 +318,7 @@ form.facts .fact{padding:8px 0;border:0}
 .fact>span{margin-bottom:4px}
 .fact small{display:block;font-size:15px;line-height:1.45;color:var(--muted)}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
+.box .btns{margin:12px 0 14px}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border:0;border-radius:10px;background:var(--soft);color:var(--green);font:inherit;font-weight:600;text-align:center;text-decoration:none;cursor:pointer;transition:background var(--ruch),transform var(--ruch)}
 .btn:hover{background:var(--mint)}
 .btn:active{transform:scale(.98)}
