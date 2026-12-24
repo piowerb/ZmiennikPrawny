@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { X } from 'lucide-react';
 import { load, save } from '../lib/storage';
 import { AskLinks, Filters, ListSkeleton, Message } from './ui';
 
@@ -283,6 +284,7 @@ function Quiz({ run, setRun, examMeta, domainLabel, onAnswer, onFinish, onQuit }
   const answeredCount = run.answers.filter(a => a !== null).length;
 
   // Nowe pytanie: jeśli jego początek jest nad ekranem (po przewinięciu do „Dalej”), wracamy na górę
+  const leaveRef = useRef<HTMLDialogElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = rootRef.current;
@@ -311,7 +313,7 @@ function Quiz({ run, setRun, examMeta, domainLabel, onAnswer, onFinish, onQuit }
   // Klawiatura: A/B/C albo 1/2/3 wybiera odpowiedź, Enter albo → – dalej, ← – poprzednie
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (leaveRef.current?.open || e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey) return;
       const k = e.key.toLowerCase();
       const idx = ['a', 'b', 'c'].indexOf(k) >= 0 ? ['a', 'b', 'c'].indexOf(k) : ['1', '2', '3'].indexOf(k);
       if (idx >= 0) choose(idx);
@@ -332,9 +334,9 @@ function Quiz({ run, setRun, examMeta, domainLabel, onAnswer, onFinish, onQuit }
   const share = ((isExam ? answeredCount : run.index + (revealed ? 1 : 0)) / run.items.length) * 100;
   return (
     <div ref={rootRef} className="mx-auto flex min-h-[100dvh] max-w-[720px] flex-col px-5 pt-[env(safe-area-inset-top)] sm:px-6 lg:min-h-0 lg:pb-16 lg:pt-6">
-      <div className="flex min-h-[52px] items-center justify-between gap-3">
-        {/* W egzaminie „Zakończ” pokazuje wynik zamiast wyrzucać odpowiedzi */}
-        <button type="button" onClick={() => (isExam && answeredCount > 0 ? onFinish(run) : onQuit())} className="min-h-[48px] pr-3 text-green hover:underline">Zakończ</button>
+      <div className="flex min-h-[64px] items-center justify-between gap-3">
+        {/* Bez żadnej odpowiedzi nie ma czego stracić, więc nie pytamy */}
+        <button type="button" onClick={() => (answeredCount > 0 ? leaveRef.current?.showModal() : onQuit())} className="btn !min-h-[44px] !gap-1.5 !pl-3 !pr-4"><X size={20} aria-hidden />Wyjdź</button>
         <span className="tabular-nums">
           {isExam && <span className="mr-4"><span className="sr-only">Zostało </span>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span>}
           {run.index + 1} z {run.items.length}
@@ -379,9 +381,20 @@ function Quiz({ run, setRun, examMeta, domainLabel, onAnswer, onFinish, onQuit }
           </button>
         </div>
         {isExam && !last && (
-          <button type="button" onClick={() => onFinish(run)} className="link mt-2 min-h-[44px] text-[15px]">Zakończ teraz (odpowiedzi: {answeredCount} z {run.items.length})</button>
+          <button type="button" onClick={() => leaveRef.current?.showModal()} className="link mt-2 min-h-[44px] text-[15px]">Zakończ teraz (odpowiedzi: {answeredCount} z {run.items.length})</button>
         )}
       </div>
+
+      <dialog ref={leaveRef} className="arkusz" aria-labelledby="koniec" onClick={e => { if (e.target === e.currentTarget) leaveRef.current?.close(); }}>
+        <div className="p-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:p-6">
+          <h2 id="koniec" className="h2">{isExam ? 'Zakończyć egzamin?' : 'Na pewno chcesz wyjść?'}</h2>
+          <p className="mt-2 text-muted">Odpowiedzi: {answeredCount} z {run.items.length}. {isExam ? 'Zobaczysz wynik, ale do tego podejścia już nie wrócisz.' : 'Są zapisane w postępach, ale tej serii już nie dokończysz.'}</p>
+          <div className="mt-5 flex flex-wrap gap-2 [&>*]:flex-1">
+            <button type="button" onClick={() => (isExam ? onFinish(run) : onQuit())} className="btn whitespace-nowrap">{isExam ? 'Zakończ i sprawdź' : 'Wyjdź'}</button>
+            <button type="button" onClick={() => leaveRef.current?.close()} className="btn btn-main whitespace-nowrap">Wróć do pytań</button>
+          </div>
+        </div>
+      </dialog>
     </div>
   );
 }
