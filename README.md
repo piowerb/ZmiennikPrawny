@@ -171,6 +171,7 @@ Strona, aplikacja i publiczne strony aktów mają jeden wygląd. Reguły są w `
 | Backend | Cloudflare Worker: wyjaśnienia AI, projekty ustaw, akty „Wkrótce” i powiadomienia, harmonogram (Cron Trigger) co 15 minut |
 | Powiadomienia | Web Push (VAPID, podpis przez Web Crypto) i service worker, bez zewnętrznych usług |
 | Statystyki | Cloudflare Web Analytics (bez ciasteczek) |
+| Kontrola działania | GitHub Actions: co tydzień sprawdza stronę, aplikację, świeżość danych i ważność domeny (`.github/sprawdz.mjs`) |
 | Strony aktów | Funkcje serwerowe Vercel (Node.js): HTML generowany na serwerze, dane strukturalne schema.org `Legislation`, mapa witryny, RSS, pliki `.ics`, widżet; pamięć podręczna CDN |
 | Hosting | Vercel (aplikacja i strony aktów), Cloudflare Workers (backend) |
 

@@ -1,0 +1,20 @@
+name: Sprawdzanie strony
+
+on:
+  schedule:
+    - cron: '23 6 * * 1' # poniedziałek rano
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/sprawdz.mjs', '.github/workflows/sprawdzanie.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  sprawdz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: node .github/sprawdz.mjs
