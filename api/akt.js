@@ -7,6 +7,7 @@ import {
   fetchCachedSummary, fmtDate, isapUrl, issuingBody, listTitle, notFound, page, pdfUrl, row, send, serverError, shortTitle,
   entryPlan, entryStages, genderEnding, isConsolidated, isDead, isPartlyInForce, isPending, newerText, signature, slugify, todayPl, topicsOf, STANDARD_GAP,
 } from './_lib.js';
+import { lawByAct } from '../src/shared/ustawy.js';
 
 const ELI_ID = /^DU\/(\d{4})\/(\d{1,5})$/;
 const MAX_AGE_AI_DAYS = 90; // jak w Workerze: nowe wyjaśnienia tylko dla świeżych albo nadchodzących aktów
@@ -126,6 +127,11 @@ export function render(a, { today = todayPl(), ageDays = 9999, upcoming = false,
   const newer = newerText(a);
   const newerBox = newer ? `<p class="uwaga">${newer.kind === 'consolidated' ? 'To pierwotna wersja, bez późniejszych zmian. Najnowszy tekst jednolity: ' : 'Nowszy tekst znajdziesz przy ustawie: '}<a href="/akt/${newer.year}/${newer.pos}">Dz.U. ${newer.year} poz.&nbsp;${newer.pos}</a></p>` : '';
 
+  // Ustawa albo jej tekst jednolity: droga do strony z historią zmian
+  const base = (a.references?.['Tekst jednolity dla aktu'] || []).map(r => ELI_ID.exec(r?.id || '')).find(Boolean);
+  const law = lawByAct(a.year, a.pos) || (base && lawByAct(Number(base[1]), Number(base[2])));
+  const lawBox = law ? `<p class="uwaga"><a href="/ustawa/${law.slug}">${esc(law.name)}: historia zmian</a> i to, co się dopiero zmieni.</p>` : '';
+
   const when = whenAnswer(a, cat, published, today);
 
   const fact = (label, value, small = '') =>
@@ -186,6 +192,7 @@ ${calendarDate ? `<a class="btn" href="${actPath(a)}/kalendarz.ics" rel="nofollo
 <a class="btn" href="${appUrl(a)}">Otwórz w aplikacji</a>
 </div>
 ${newerBox}
+${lawBox}
 ${ai}
 ${list('Zmienia akty', changed.map(refRow))}
 ${list('Uchyla akty', repealed.map(refRow))}

@@ -1,0 +1,162 @@
+// Strona ustawy z historią zmian: /ustawa/kodeks-pracy, spis: /ustawy.
+// Sejm podaje przy ustawie wszystkie akty, które ją zmieniają, razem z dniem, od którego zmiana działa – także w przyszłości.
+
+import {
+  LANDING, SITE, actPath, actUrl, category, clip, daysBetween, dni, esc, fetchAct, fetchCachedSummary, fmtDate, group, isapUrl, listTitle, notFound, page,
+  plural, row, send, serverError, signature, todayPl,
+} from './_lib.js';
+import { LAWS, lawBySlug } from '../src/shared/ustawy.js';
+
+const ID = /^DU\/(\d{4})\/(\d{1,5})$/;
+const SHOWN = 12;     // tyle ostatnich zmian ma pełny tytuł; starsze są niżej, zwinięte według lat
+const WITH_AI = 4;    // przy tylu najnowszych i nadchodzących szukamy gotowego zdania z wyjaśnienia AI
+
+const CSS = `
+.wykres{display:block;width:100%;height:auto;margin-top:20px}
+.wykres rect{fill:var(--green)}
+.wykres .potem{fill:#fff;stroke:var(--green);stroke-width:1.4}
+.lata{display:flex;justify-content:space-between;margin-top:6px!important;padding-top:8px;border-top:1px solid var(--line);font-size:15px;color:var(--muted)}
+.zm .list{margin-top:12px;border-bottom:1px solid var(--line)}
+.rok{padding:12px 0;border-top:1px solid var(--line);line-height:1.9}
+.rok b{margin-right:12px}
+.rok a{margin-right:14px;white-space:nowrap}
+details .rok:last-child{margin-bottom:12px}
+@media (min-width:1000px){.zm .list .data .m{flex-basis:170px}}
+`;
+
+export default async function handler(req, res) {
+  try {
+    if (!req.query.nazwa) return listPage(res);
+    const law = lawBySlug(String(req.query.nazwa));
+    if (!law) return notFound(res, 'Nie ma takiej ustawy');
+    const a = await fetchAct(law.year, law.pos);
+    if (!a?.title) return notFound(res, 'Nie ma takiej ustawy');
+    return send(res, 200, await lawPage(law, a), 'text/html', 21600);
+  } catch (e) {
+    return serverError(res, e);
+  }
+}
+
+/** Akty zmieniające ustawę, od najpóźniejszej daty; bez tych, przy których Sejm nie podaje dnia zmiany. */
+export function changesOf(a) {
+  return (a.references?.['Akty zmieniające'] || [])
+    .map(r => ({ m: ID.exec(r?.id || ''), date: String(r?.date || '').slice(0, 10) }))
+    .filter(x => x.m && x.date)
+    .map(({ m, date }) => ({ year: Number(m[1]), pos: Number(m[2]), date }))
+    .sort((x, y) => y.date.localeCompare(x.date) || y.year - x.year || y.pos - x.pos);
+}
+
+async function lawPage(law, a) {
+  const today = todayPl();
+  const changes = changesOf(a);
+  const future = changes.filter(c => c.date > today).reverse();
+  const past = changes.filter(c => c.date <= today);
+  const recent = past.slice(0, SHOWN);
+  const older = past.slice(SHOWN);
+
+  const named = [...future, ...recent];
+  await Promise.all(named.map(async c => { c.act = await fetchAct(c.year, c.pos, 4000).catch(() => null); }));
+  await Promise.all([...future, ...recent.slice(0, WITH_AI)].slice(0, WITH_AI + 2).map(async c => {
+    if (c.act?.promulgation && daysBetween(c.act.promulgation, today) <= 270) c.ai = await fetchCachedSummary(`DU/${c.year}/${c.pos}`);
+  }));
+
+  const unified = (a.texts || []).find(t => t.type === 'U')?.fileName;
+  const consolidated = (a.references?.['Inf. o tekście jednolitym'] || []).map(r => ID.exec(r?.id || '')).filter(Boolean)
+    .map(m => ({ year: Number(m[1]), pos: Number(m[2]) })).sort((x, y) => y.year - x.year || y.pos - x.pos);
+  const next = future[0];
+  const last = past[0];
+  const n = changes.length;
+  const since = changes.length ? changes[changes.length - 1].date.slice(0, 4) : '';
+
+  const board = next ? `<div class="tablica"><p>Najbliższa zmiana wejdzie w życie</p><strong>${fmtDate(next.date)}</strong><p>za ${dni(daysBetween(today, next.date))}${future.length > 1 ? `, a potem jeszcze ${future.length - 1} ${plural(future.length - 1, 'ogłoszona zmiana', 'ogłoszone zmiany', 'ogłoszonych zmian')}` : ''}</p></div>`
+    : last ? `<div class="tablica"><p>Ostatnia zmiana obowiązuje od</p><strong>${fmtDate(last.date)}</strong><p>Na razie nie ogłoszono kolejnych zmian.</p></div>` : '';
+
+  const item = c => {
+    const title = c.act?.title ? clip(listTitle(c.act.title), 190) : 'Akt zmieniający';
+    const about = c.ai?.czego ? `<small>${esc(clip(c.ai.czego, 200))}</small>` : '';
+    return `<li><a class="data" href="${actPath(c)}"><span class="m"><b>${c.date > today ? 'od ' : ''}${fmtDate(c.date)}</b></span><span class="t">${esc(title).replace(/akt (\S+) (?=\d)/, 'akt&nbsp;$1&nbsp;')}${about}</span><span class="p">${c.year} poz. ${c.pos}</span></a></li>`;
+  };
+  const section = (title, list) => (list.length ? `<section class="zm"><h2>${title}</h2><ul class="list">${list.map(item).join('')}</ul></section>` : '');
+
+  const years = [...new Set(older.map(c => c.date.slice(0, 4)))];
+  const olderBox = older.length ? `<section><details><summary>Starsze zmiany (${older.length})</summary>${years.map(y =>
+    `<p class="rok"><b>${y}</b>${older.filter(c => c.date.startsWith(y)).map(c => `<a href="${actPath(c)}" title="od ${fmtDate(c.date)}">${c.year} poz. ${c.pos}</a>`).join(' ')}</p>`).join('')}</details></section>` : '';
+
+  const watch = law.name.replace(/^Ustawa o /, '').toLowerCase();
+  const fact = (label, value) => (value ? `<div class="fact"><dt>${label}</dt><dd>${value}</dd></div>` : '');
+  const kind = a.announcementDate ? `${category(a.type, a.title).label} z ${fmtDate(a.announcementDate)} r.` : '';
+
+  const body = `
+<div class="cols"><div>
+<p class="small">${kind}</p>
+<h1 style="margin-top:4px">${esc(law.name)}</h1>
+${board}
+<div class="btns">
+${unified ? `<a class="btn primary" href="https://api.sejm.gov.pl/eli/acts/DU/${law.year}/${law.pos}/text/U/${esc(unified)}" rel="noopener">Aktualny tekst (PDF)</a>` : ''}
+<a class="btn" href="${SITE}/#/obserwuj/${encodeURIComponent(watch)}">Obserwuj zmiany</a>
+</div>
+${n ? `<section><h2>${n} ${plural(n, 'zmiana', 'zmiany', 'zmian')} od ${since} roku</h2>${chart(changes, today)}</section>` : ''}
+${section('Co się dopiero zmieni', future)}
+${section('Ostatnie zmiany', recent)}
+${olderBox}
+</div>
+<aside>
+<dl class="facts">
+${fact('Pierwsze ogłoszenie', `<a href="${actPath(law)}">${signature(law)}</a>`)}
+${fact('Obowiązuje od', a.entryIntoForce ? fmtDate(a.entryIntoForce) : '')}
+${fact('Najnowszy tekst jednolity', consolidated[0] ? `<a href="${actPath(consolidated[0])}">${signature(consolidated[0])}</a>` : '')}
+${fact('Wcześniejsze teksty jednolite', consolidated.slice(1, 6).map(t => `<a href="${actPath(t)}">${t.year} poz.&nbsp;${t.pos}</a>`).join('<br>'))}
+${fact('Źródło', `<a href="${isapUrl(law)}" rel="noopener">Strona ustawy w ISAP</a>`)}
+</dl>
+<p class="small" style="margin-top:14px">Aktualny tekst przygotowuje Kancelaria Sejmu. Ułatwia czytanie, ale moc prawną ma tylko tekst z Dziennika Ustaw.</p>
+<p class="small" style="margin-top:10px">Data przy zmianie to dzień, który dla tej ustawy podaje ISAP. Część przepisów może obowiązywać od innego dnia.</p>
+</aside></div>`;
+
+  return page({
+    title: `${law.name}${law.short ? ` (${law.short})` : ''}: zmiany, aktualny tekst i co się zmieni | ZmiennikPrawny`,
+    description: `${law.name}: ${next ? `najbliższa zmiana ${fmtDate(next.date)}` : last ? `ostatnia zmiana ${fmtDate(last.date)}` : 'historia zmian'}. ${n} ${plural(n, 'zmiana', 'zmiany', 'zmian')} od ${since} roku, aktualny tekst i teksty jednolite.`,
+    path: `/ustawa/${law.slug}`,
+    back: { href: '/ustawy', label: 'Ustawy' },
+    body, css: CSS,
+    jsonLd: [
+      { '@context': 'https://schema.org', '@type': 'Legislation', name: law.name, legislationIdentifier: signature(law), legislationJurisdiction: 'PL', inLanguage: 'pl', url: `${SITE}/ustawa/${law.slug}`, sameAs: [actUrl(law), isapUrl(law)], legislationDate: a.announcementDate },
+      { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [['ZmiennikPrawny', `${LANDING}/`], ['Ustawy', `${SITE}/ustawy`], [law.name, `${SITE}/ustawa/${law.slug}`]].map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })) },
+    ],
+  });
+}
+
+/** Kolumna to rok, kwadrat to jedna zmiana; pusty kwadrat dopiero wejdzie w życie. */
+function chart(changes, today) {
+  const first = Number(changes[changes.length - 1].date.slice(0, 4));
+  const lastYear = Math.max(Number(today.slice(0, 4)), Number(changes[0].date.slice(0, 4)));
+  const cols = lastYear - first + 1;
+  const byYear = Array.from({ length: cols }, (_, i) => changes.filter(c => Number(c.date.slice(0, 4)) === first + i).reverse());
+  const top = Math.max(...byYear.map(l => l.length));
+  const w = Math.max(cols, 40) * 10;
+  const step = w / cols;
+  const squares = byYear.flatMap((list, i) => list.map((c, k) => {
+    const potem = c.date > today, s = potem ? 6.6 : 8, o = potem ? .7 : 0;
+    return `<rect x="${+(i * step + (step - 8) / 2 + o).toFixed(1)}" y="${(top - k - 1) * 10 + 1 + o}" width="${s}" height="${s}" rx="1.5"${potem ? ' class="potem"' : ''}/>`;
+  })).join('');
+  const busiest = byYear.reduce((b, l, i) => (l.length > b.n ? { n: l.length, y: first + i } : b), { n: 0, y: first });
+  const future = changes.filter(c => c.date > today).length;
+  return `<svg class="wykres" viewBox="0 0 ${w} ${top * 10 + 2}" role="img" aria-label="Liczba zmian w kolejnych latach. Najwięcej w ${busiest.y} roku: ${busiest.n}.">${squares}</svg>
+<p class="lata"><span>${first}</span><span>${lastYear}</span></p>
+<p class="small" style="margin-top:8px">Jeden kwadrat to jedna zmiana. Najwięcej było w ${busiest.y} roku: ${busiest.n}.${future ? ' Puste kwadraty dopiero wejdą w życie.' : ''}</p>`;
+}
+
+function listPage(res) {
+  const codes = LAWS.filter(l => /^(Kodeks|Konstytucja)/.test(l.name));
+  const rest = LAWS.filter(l => !codes.includes(l));
+  const rows = list => list.map(l => row({ href: `/ustawa/${l.slug}`, title: l.name, info: l.short || '' }));
+  const body = `
+<h1>Ustawy i historia ich zmian</h1>
+<p class="lead">Najważniejsze ustawy w jednym miejscu: aktualny tekst, kiedy ostatnio się zmieniły i co się dopiero zmieni.</p>
+${group('Konstytucja i kodeksy', rows(codes))}
+${group('Inne ustawy', rows(rest))}`;
+  return send(res, 200, page({
+    title: 'Ustawy i historia zmian: kodeksy, podatki, prawo pracy | ZmiennikPrawny',
+    description: `${LAWS.length} najważniejszych ustaw: aktualny tekst, ostatnie zmiany i te, które dopiero wejdą w życie.`,
+    path: '/ustawy', body,
+  }), 'text/html', 86400);
+}

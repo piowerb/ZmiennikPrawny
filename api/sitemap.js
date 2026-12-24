@@ -5,6 +5,7 @@ import { SITE, category, esc, fetchRecent, fetchUpcoming, fetchYear, send, slugi
 import { fetchProjectList, projectPath } from './_projekty.js';
 import { MIN_TOPIC_ACTS } from './akty.js';
 import { DOMAINS, years } from './_egzamin.js';
+import { LAWS } from '../src/shared/ustawy.js';
 
 export default async function handler(req, res) {
   try {
@@ -33,6 +34,8 @@ export default async function handler(req, res) {
       const d = new Date(Date.UTC(y, m - 1 - i, 1));
       add(`${SITE}/vacatio-legis/${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`, i === 0 ? today : null, i === 0 ? 'daily' : 'monthly');
     }
+    add(`${SITE}/ustawy`, null, 'monthly');
+    for (const l of LAWS) add(`${SITE}/ustawa/${l.slug}`, today, 'weekly');
     add(`${SITE}/projekty`, today, 'daily');
     add(`${SITE}/egzamin`, null, 'monthly');
     for (const yy of years()) add(`${SITE}/egzamin/${yy}`, null, 'yearly');

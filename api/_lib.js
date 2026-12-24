@@ -449,6 +449,7 @@ ${body}
 <p>Informacje nie są poradą prawną. Moc prawną ma wyłącznie tekst ogłoszony w Dzienniku Ustaw.</p></div>
 <nav aria-label="Więcej"><ul>
 <li><a href="${SITE}/">Aplikacja</a></li>
+<li><a href="/ustawy">Ustawy</a></li>
 <li><a href="/vacatio-legis">Vacatio legis</a></li>
 <li><a href="/dla-stron">Widżet i RSS</a></li>
 </ul><ul>
