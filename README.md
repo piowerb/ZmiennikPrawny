@@ -238,7 +238,7 @@ public/                         # manifest PWA, ikony i sw.js (service worker po
 api/                            # funkcje serwerowe Vercel – publiczne strony dla ludzi i wyszukiwarek
 ├── _lib.js                     # wspólne: pobieranie z API Sejmu, opis aktu, daty, szablon strony
 ├── akt.js                      # /akt/2026/1586 – strona aktu
-├── ustawa.js                   # /ustawy i /ustawa/kodeks-pracy – historia zmian ustawy
+├── _ustawa.js                  # /ustawy i /ustawa/kodeks-pracy – historia zmian ustawy
 ├── akty.js                     # /akty, /akty/2026/12, /akty/temat/podatki – listy aktów
 ├── sitemap.js                  # /sitemap-akty.xml
 ├── nowe.js                     # /nowe.json – szybka lista na start aplikacji (pamięć CDN)

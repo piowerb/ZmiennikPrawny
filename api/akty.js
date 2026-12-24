@@ -7,9 +7,11 @@ import {
   LANDING, MONTHS, MONTHS_LOC, SITE, actItem, esc, fetchRecent, fetchYear, fmtDate, hasTopicSlug, notFound, page,
   plural, send, serverError, slugify, sortActs, todayPl, topicsOf, group,
 } from './_lib.js';
+import { lawHandler } from './_ustawa.js';
 
 export default async function handler(req, res) {
   try {
+    if (req.query.ustawa) return await lawHandler(req, res);
     if (req.query.temat) return await topicPage(res, String(req.query.temat));
     if (req.query.year) return await monthPage(res, Number(req.query.year), Number(req.query.month));
     return await latestPage(res);

@@ -1,9 +1,11 @@
 // Najważniejsze ustawy, które mają własną stronę z historią zmian: /ustawa/kodeks-pracy (api/ustawa.js).
 // [nazwa, rok i pozycja pierwszego ogłoszenia, skrót]
 
+/** @param {string} t */
 const slug = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-export const LAWS = [
+/** @type {[string, number, number, string?][]} */
+const LIST = [
   ['Konstytucja RP', 1997, 483],
   ['Kodeks cywilny', 1964, 93],
   ['Kodeks pracy', 1974, 141],
@@ -41,7 +43,11 @@ export const LAWS = [
   ['Ustawa o Krajowym Rejestrze Sądowym', 1997, 769, 'KRS'],
   ['Ustawa o cudzoziemcach', 2013, 1650],
   ['Prawo o postępowaniu przed sądami administracyjnymi', 2002, 1270],
-].map(([name, year, pos, short]) => ({ name, year, pos, short, slug: slug(short || name) }));
+];
 
+export const LAWS = LIST.map(([name, year, pos, short]) => ({ name, year, pos, short, slug: slug(short || name) }));
+
+/** @param {string} s */
 export const lawBySlug = s => LAWS.find(l => l.slug === s);
+/** @param {number} year @param {number} pos */
 export const lawByAct = (year, pos) => LAWS.find(l => l.year === year && l.pos === pos);

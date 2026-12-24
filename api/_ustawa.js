@@ -1,9 +1,10 @@
 // Strona ustawy z historią zmian: /ustawa/kodeks-pracy, spis: /ustawy.
+// Obsługuje ją funkcja api/akty.js, bo darmowy plan Vercel pozwala na 12 funkcji.
 // Sejm podaje przy ustawie wszystkie akty, które ją zmieniają, razem z dniem, od którego zmiana działa – także w przyszłości.
 
 import {
   LANDING, SITE, actPath, actUrl, category, clip, daysBetween, dni, esc, fetchAct, fetchCachedSummary, fmtDate, group, isapUrl, listTitle, notFound, page,
-  plural, row, send, serverError, signature, todayPl,
+  plural, row, send, signature, todayPl,
 } from './_lib.js';
 import { LAWS, lawBySlug } from '../src/shared/ustawy.js';
 
@@ -24,17 +25,12 @@ details .rok:last-child{margin-bottom:12px}
 @media (min-width:1000px){.zm .list .data .m{flex-basis:170px}}
 `;
 
-export default async function handler(req, res) {
-  try {
-    if (!req.query.nazwa) return listPage(res);
-    const law = lawBySlug(String(req.query.nazwa));
-    if (!law) return notFound(res, 'Nie ma takiej ustawy');
-    const a = await fetchAct(law.year, law.pos);
-    if (!a?.title) return notFound(res, 'Nie ma takiej ustawy');
-    return send(res, 200, await lawPage(law, a), 'text/html', 21600);
-  } catch (e) {
-    return serverError(res, e);
-  }
+export async function lawHandler(req, res) {
+  if (req.query.ustawa === 'spis') return listPage(res);
+  const law = lawBySlug(String(req.query.ustawa));
+  const a = law && await fetchAct(law.year, law.pos);
+  if (!a?.title) return notFound(res, 'Nie ma takiej ustawy');
+  return send(res, 200, await lawPage(law, a), 'text/html', 21600);
 }
 
 /** Akty zmieniające ustawę, od najpóźniejszej daty; bez tych, przy których Sejm nie podaje dnia zmiany. */

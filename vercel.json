@@ -66,11 +66,11 @@
   "rewrites": [
     {
       "source": "/ustawy",
-      "destination": "/api/ustawa"
+      "destination": "/api/akty?ustawa=spis"
     },
     {
       "source": "/ustawa/:nazwa([a-z0-9-]{2,80})",
-      "destination": "/api/ustawa?nazwa=:nazwa"
+      "destination": "/api/akty?ustawa=:nazwa"
     },
     {
       "source": "/kalendarz.ics",
