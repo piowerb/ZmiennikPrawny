@@ -1,3 +1,4 @@
+import { startTransition, useEffect, useState } from 'react';
 import { LegalAct } from '../types/LegalAct';
 import { isConsolidated } from '../../shared/status.js';
 import { CATEGORY, Highlight, dayHeading, daysFromToday, effectiveShort, fmtLong, inForceFrom, listTitle, otherDates } from '../lib/text';
@@ -16,8 +17,20 @@ interface Props {
 
 export const daySection = (iso: string) => `dzien-${iso.slice(0, 10)}`;
 
+// Przy pierwszym otwarciu najpierw rysuje się to, co mieści się na ekranie, a reszta listy zaraz potem.
+// Później (powrót z aktu, zmiana zakładki) lista jest od razu cała, żeby wrócić w to samo miejsce.
+const FIRST = 16;
+let started = false;
+
 /** Rozkład: dzień po lewej (na telefonie nad listą), akty po prawej. Dzień zostaje widoczny przy przewijaniu. */
-export function ActList({ acts, search, groupBy, heading, onOpen, empty }: Props) {
+export function ActList({ acts: all, search, groupBy, heading, onOpen, empty }: Props) {
+  const [whole, setWhole] = useState(started);
+  useEffect(() => {
+    if (whole) return;
+    const t = setTimeout(() => { started = true; startTransition(() => setWhole(true)); }, 300);
+    return () => clearTimeout(t);
+  }, [whole]);
+  const acts = whole ? all : all.slice(0, FIRST);
   if (acts.length === 0) return empty ? <Message {...empty} /> : null;
 
   const groups: { id?: string; date: string; name: string; items: LegalAct[] }[] = [];

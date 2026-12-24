@@ -105,8 +105,6 @@ export default function App() {
   const loadData = async (start = false) => {
     setLoading(true);
     setError(false);
-    // W tle, bez czekania – gdy Worker nie odpowie, „Wkrótce” korzysta z aktów z ostatnich 30 dni.
-    fetchUpcomingActs().then(setUpcoming).catch(e => console.warn('Wkrótce: brak listy z Workera', e));
     // Na start szybka lista z pamięci CDN, a zaraz po niej świeża z API Sejmu. Czekamy na szybką najwyżej 1,5 s.
     let shown = false;
     let fresh = false;
@@ -114,6 +112,10 @@ export default function App() {
       ? fetchQuickList().then(list => { if (list.length && !fresh) { setActs(list); setLoading(false); shown = true; } }).catch(() => {})
       : Promise.resolve();
     await Promise.race([quick, new Promise(r => setTimeout(r, 1500))]);
+    // Gdy lista już jest na ekranie, reszta pobiera się chwilę później i nie zabiera jej łącza
+    if (shown) await new Promise(r => setTimeout(r, 1000));
+    // W tle, bez czekania – gdy Worker nie odpowie, „Wkrótce” korzysta z aktów z ostatnich 30 dni.
+    fetchUpcomingActs().then(setUpcoming).catch(e => console.warn('Wkrótce: brak listy z Workera', e));
     try {
       const list = await fetchRecentLegalActs();
       fresh = true;

@@ -5,19 +5,29 @@ export { listTitle } from '../../shared/tytul.js';
 
 const DAY = 86400000;
 
+// Formatery dat powstają raz: tworzenie ich przy każdym wierszu listy zajmowało telefonowi większość startu
+const formatter = (locale: string, options?: Intl.DateTimeFormatOptions) => {
+  const f = new Intl.DateTimeFormat(locale, options);
+  return (d: Date | string) => f.format(typeof d === 'string' ? new Date(d) : d);
+};
+const numeric = formatter('pl-PL');
+const dayMonth = formatter('pl-PL', { day: 'numeric', month: 'long' });
+const dayMonthYear = formatter('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' });
+const weekday = formatter('pl-PL', { weekday: 'long' });
+const isoDay = formatter('sv-SE');
+
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 
 /** Ile dni od dziś do daty (ujemne = w przeszłości). */
 export const daysFromToday = (iso: string) =>
   Math.round((startOfDay(new Date(iso)) - startOfDay(new Date())) / DAY);
 
-export const fmt = (iso: string) => new Date(iso).toLocaleDateString('pl-PL');
+export const fmt = (iso: string) => numeric(iso);
 
 const dni = (n: number) => (n === 1 ? '1 dzień' : `${n} dni`);
 
 /** „18 grudnia 2026”, a bez roku: „18 grudnia” */
-export const fmtLong = (iso: string, year = true) =>
-  new Date(iso).toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', ...(year && { year: 'numeric' }) });
+export const fmtLong = (iso: string, year = true) => (year ? dayMonthYear : dayMonth)(iso);
 
 /** Data ogłoszenia; „X dni temu” tylko przy świeżych aktach („22863 dni temu” nic nie mówi). */
 export const publishedFull = (iso: string) => {
@@ -46,14 +56,14 @@ export const effectiveShort = (iso: string) => {
 
 /** „art. 1 od 5.01.2027” – gdy część przepisów ma inny termin niż reszta aktu. */
 export const otherDates = (a: LegalAct): string =>
-  otherDatesText(a.entryPlan, a.effectiveDate, new Date().toLocaleDateString('sv-SE'), fmt);
+  otherDatesText(a.entryPlan, a.effectiveDate, isoDay(new Date()), fmt);
 
 export const capitalizeFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Nagłówek grupy: data i słowo obok niej, np. „21 grudnia” i „poniedziałek” albo „wczoraj”. */
 export const dayHeading = (iso: string) => ({
   date: fmtLong(iso, false),
-  name: { 0: 'dzisiaj', '-1': 'wczoraj', 1: 'jutro' }[daysFromToday(iso)] ?? new Date(iso).toLocaleDateString('pl-PL', { weekday: 'long' }),
+  name: { 0: 'dzisiaj', '-1': 'wczoraj', 1: 'jutro' }[daysFromToday(iso)] ?? weekday(iso),
 });
 
 export const CATEGORY: Record<LegalActCategory, string> = {

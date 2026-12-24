@@ -45,7 +45,8 @@ const mapType = (type = '', title = ''): LegalActCategory => {
   return 'komunikat';
 };
 
-const todayPl = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Warsaw' });
+const warsawDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' });
+const todayPl = () => warsawDay.format(new Date());
 const pad = (n: number, len: number) => String(n).padStart(len, '0');
 
 const convert = (a: ApiAct): LegalAct => {
