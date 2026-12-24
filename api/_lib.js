@@ -223,8 +223,8 @@ ul,ol{list-style:none}
 
 header{padding-top:env(safe-area-inset-top)}
 header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:0 40px}
-.brand{display:flex;align-items:center;gap:10px;min-height:52px;color:var(--ink);font-weight:600;letter-spacing:-.01em;text-decoration:none}
-.brand img{display:block;width:30px;height:30px;border-radius:8px}
+.brand{display:flex;align-items:center;gap:12px;min-height:60px;color:var(--ink);font-size:19px;font-weight:600;letter-spacing:-.015em;text-decoration:none}
+.brand img{display:block;width:40px;height:40px;border-radius:10px}
 .menu{display:flex;flex-basis:100%;justify-content:space-between;gap:8px;font-size:15px}
 .menu a{display:flex;align-items:center;min-height:44px;border-bottom:2px solid transparent;color:var(--ink);text-decoration:none;white-space:nowrap}
 .menu a:hover{color:var(--green)}
@@ -357,8 +357,8 @@ footer li a:hover{color:var(--ink);text-decoration:underline}
   form.facts{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;max-width:760px}
 }
 @media (min-width:1000px){
-  .brand{min-height:72px}
-  .brand img{width:32px;height:32px}
+  .brand{min-height:76px;font-size:20px}
+  .brand img{width:44px;height:44px;border-radius:11px}
   .menu{flex-basis:auto;gap:28px}
   .szukaj{flex:1;max-width:340px;margin-left:auto;padding:0}
   main{padding:48px 0 104px}
@@ -431,7 +431,7 @@ ${ld}
 </head>
 <body>
 <header><div class="wrap">
-<a class="brand" href="${LANDING}/"><img src="/icon-192.png" alt="" width="32" height="32">ZmiennikPrawny</a>
+<a class="brand" href="${LANDING}/"><img src="/logo-144.webp" alt="" width="44" height="44">ZmiennikPrawny</a>
 <nav class="menu" aria-label="Menu">${MENU.map(([href, label]) => `<a href="${href}"${inMenu(href, path) ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
 ${path.startsWith('/egzamin') ? '' : `<form class="szukaj" action="/" method="get" role="search"><label class="vh" for="q">Tytuł, temat albo numer aktu</label><input id="q" name="q" type="search" maxlength="120" autocomplete="off" enterkeyhint="search" placeholder="Tytuł, temat albo numer"></form>`}
 </div></header>
