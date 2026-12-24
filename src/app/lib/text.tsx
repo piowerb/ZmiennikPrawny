@@ -50,11 +50,11 @@ export const otherDates = (a: LegalAct): string =>
 
 export const capitalizeFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** Nagłówek grupy: „Wczoraj, 21 grudnia” albo „Piątek, 18 grudnia”. */
-export const dayHeading = (iso: string) => {
-  const day = { 0: 'Dzisiaj', '-1': 'Wczoraj', 1: 'Jutro' }[daysFromToday(iso)];
-  return `${day ?? capitalizeFirst(new Date(iso).toLocaleDateString('pl-PL', { weekday: 'long' }))}, ${fmtLong(iso, false)}`;
-};
+/** Nagłówek grupy: data i słowo obok niej, np. „21 grudnia” i „poniedziałek” albo „wczoraj”. */
+export const dayHeading = (iso: string) => ({
+  date: fmtLong(iso, false),
+  name: { 0: 'dzisiaj', '-1': 'wczoraj', 1: 'jutro' }[daysFromToday(iso)] ?? new Date(iso).toLocaleDateString('pl-PL', { weekday: 'long' }),
+});
 
 export const CATEGORY: Record<LegalActCategory, string> = {
   ustawa: 'ustawa', rozporzadzenie: 'rozporządzenie', ogloszenie: 'obwieszczenie', komunikat: 'inne',

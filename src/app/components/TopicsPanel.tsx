@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Plus } from 'lucide-react';
 import type { PushState } from '../services/pushService';
 
 interface Props {
@@ -38,8 +39,10 @@ export function TopicsPanel({ topics, counts, onAdd, onAddMany, onRemove, push, 
     setValue('');
   };
 
+  const presets = PRESETS.filter(p => !p.topics.every(t => topics.includes(t)));
+
   return (
-    <div className="mb-10 lg:flex lg:items-start lg:gap-[72px]">
+    <div className="mb-12 lg:mb-16 lg:flex lg:items-start lg:gap-16">
       <section className="min-w-0 lg:flex-1" aria-label="Tematy">
         <form onSubmit={submit} className="flex max-w-[520px] gap-2">
           <input value={value} onChange={e => setValue(e.target.value)} placeholder="np. najmu, energii" aria-label="Nowy temat do obserwowania" className="field flex-1" />
@@ -48,17 +51,21 @@ export function TopicsPanel({ topics, counts, onAdd, onAddMany, onRemove, push, 
         {!topics.length && (
           <p className="mt-3">Na przykład: {SUGGESTIONS.map((t, i) => <span key={t}>{i > 0 && ', '}<button type="button" onClick={() => onAdd(t)} className="link">{t}</button></span>)}</p>
         )}
-        <p className="mt-3">
-          Gotowe zestawy:{' '}
-          {PRESETS.filter(p => !p.topics.every(t => topics.includes(t))).map((p, i) => (
-            <span key={p.label}>{i > 0 && ', '}<button type="button" onClick={() => onAddMany(p.topics)} title={`Dodaje tematy: ${p.topics.join(', ')}`} className="link">{p.label}</button></span>
-          ))}
-        </p>
+        {presets.length > 0 && (
+          <div className="mt-6">
+            <p id="zestawy" className="small mb-2">Gotowe zestawy</p>
+            <div role="group" aria-labelledby="zestawy" className="flex flex-wrap gap-2">
+              {presets.map(p => (
+                <button key={p.label} type="button" onClick={() => onAddMany(p.topics)} title={`Dodaje tematy: ${p.topics.join(', ')}`} className="btn !min-h-[44px] !gap-1.5 !pl-3 !pr-4 !font-normal"><Plus size={18} aria-hidden />{p.label}</button>
+              ))}
+            </div>
+          </div>
+        )}
         {topics.length > 0 && (
-          <ul className="mt-6 border-t border-ink">
+          <ul className="mt-8 border-b border-line">
             {topics.map(t => (
-              <li key={t} className="flex items-center gap-4 border-b border-line">
-                <span className="min-w-0 flex-1 py-2.5"><b>{t}</b> <span className="small">{counts[t] ? `w ostatnich 30 dniach: ${counts[t]}` : 'nic w ostatnich 30 dniach'}</span></span>
+              <li key={t} className="flex items-center gap-4 border-t border-line">
+                <span className="min-w-0 flex-1 py-3"><b className="block">{t}</b><span className="small block">{counts[t] ? `w ostatnich 30 dniach: ${counts[t]}` : 'nic w ostatnich 30 dniach'}</span></span>
                 <button type="button" onClick={() => onRemove(t)} aria-label={`Usuń temat ${t}`} className="link min-h-[46px] shrink-0">Usuń</button>
               </li>
             ))}
@@ -66,8 +73,8 @@ export function TopicsPanel({ topics, counts, onAdd, onAddMany, onRemove, push, 
         )}
       </section>
 
-      <section className="mt-9 lg:mt-0 lg:w-[330px] lg:shrink-0" aria-labelledby="powiadomienia">
-        <h2 id="powiadomienia" className="h2 rule">Powiadomienia</h2>
+      <section className="mt-12 lg:mt-0 lg:w-[400px] lg:shrink-0" aria-labelledby="powiadomienia">
+        <h2 id="powiadomienia" className="h2 mb-3">Powiadomienia</h2>
         {push !== 'loading' && (
           <Option label="Nowe akty" text={pushError ? 'Nie udało się zmienić ustawienia. Spróbuj ponownie za chwilę.' : PUSH_TEXT[push === 'off' && !topics.length ? 'empty' : push]} error={pushError}
             on={push === 'on'} disabled={pushBusy || !(push === 'on' || (push === 'off' && topics.length > 0))} onToggle={onPushToggle} />
@@ -76,7 +83,7 @@ export function TopicsPanel({ topics, counts, onAdd, onAddMany, onRemove, push, 
           <Option label="Podsumowanie tygodnia" text="Jedno powiadomienie w poniedziałek rano: ile aktów ukazało się w zeszłym tygodniu i ile z Twoich tematów."
             on={weekly} disabled={pushBusy} onToggle={onWeeklyToggle} />
         )}
-        <p className="small mt-3">Bez konta i bez e-maila. Tematy zapisują się w tej przeglądarce, a po włączeniu powiadomień także na serwerze.</p>
+        <p className="small border-t border-line pt-3">Bez konta i bez e-maila. Tematy zapisują się w tej przeglądarce, a po włączeniu powiadomień także na serwerze.</p>
       </section>
     </div>
   );
@@ -95,9 +102,9 @@ function Option({ label, text, error, on, disabled, onToggle }: {
   label: string; text: string; error?: boolean; on: boolean; disabled: boolean; onToggle: () => void;
 }) {
   return (
-    <label className="flex gap-3 border-b border-line py-3">
-      <input type="checkbox" checked={on} disabled={disabled} onChange={onToggle} className="mt-0.5 size-[22px] shrink-0" />
-      <span><b>{label}</b><span role={error ? 'alert' : undefined} className={`block ${error ? 'text-red' : ''}`}>{text}</span></span>
+    <label className="flex items-start justify-between gap-5 border-t border-line py-4">
+      <span><b>{label}</b><span role={error ? 'alert' : undefined} className={`mt-0.5 block text-[15px] leading-[1.45] ${error ? 'text-red' : 'text-muted'}`}>{text}</span></span>
+      <input type="checkbox" checked={on} disabled={disabled} onChange={onToggle} className="switch mt-0.5" />
     </label>
   );
 }

@@ -4,23 +4,18 @@ import logo from '../../imports/logo_zmiennikprawny_96.png';
 
 // Obrazkowa instrukcja instalacji w Safari (Mac i iPhone/iPad).
 // Rysunki są odtworzone w HTML/CSS na wzór systemu – bez logo Apple i bez ikon cudzych aplikacji
-// (w Docku i na ekranie początkowym stoją neutralne kolorowe kafelki).
+// (w Docku i na ekranie początkowym stoją neutralne szare kafelki).
 
 export type Guide = 'mac' | 'ios';
 
-const SYS = { fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif' };
-const WALL_MAC = { background: 'linear-gradient(140deg,#3d5fd9 0%,#8c63e6 45%,#e98ab0 75%,#f6b38a 100%)' };
-const WALL_IOS = { background: 'linear-gradient(165deg,#1f3b73 0%,#3f5fb8 40%,#8d7fd6 75%,#e8a7c3 100%)' };
-const BLUE = '#0a64d8';
+const SYS = { fontFamily: '-apple-system, "Hanken Grotesk", system-ui, sans-serif' };
+const WALL = { background: '#c5d3cb' };
+const GREEN = '#005130';
 
-// Neutralne „ikony aplikacji” – zaokrąglone kwadraty z gradientem
-const TILES = [
-  'linear-gradient(160deg,#6dd5fa,#2980f2)', 'linear-gradient(160deg,#a8e063,#56ab2f)', 'linear-gradient(160deg,#ffd86f,#fc9e3a)',
-  'linear-gradient(160deg,#f78ca0,#e8456b)', 'linear-gradient(160deg,#c3c7cf,#8e939c)', 'linear-gradient(160deg,#b9a2ff,#7b5cf0)',
-  'linear-gradient(160deg,#7ee8d8,#1fb6a3)',
-];
+// Neutralne „ikony aplikacji”: zwykłe szare kafelki, żeby wyróżniała się tylko ikona ZmiennikaPrawnego
+const TILES = ['#8fa399', '#a9b8b0', '#9aaba2', '#b6c3bc'];
 const Tile = ({ i, size }: { i: number; size: number }) => (
-  <span className="block flex-none shadow-sm" style={{ width: size, height: size, borderRadius: size * 0.23, background: TILES[i % TILES.length] }} />
+  <span className="block flex-none" style={{ width: size, height: size, borderRadius: size * 0.23, background: TILES[i % TILES.length] }} />
 );
 const AppIcon = ({ size }: { size: number }) => (
   <img src={logo} alt="" className="block flex-none shadow-sm" style={{ width: size, height: size }} />
@@ -42,7 +37,7 @@ function MenuBar({ open }: { open?: boolean }) {
   return (
     <div className="relative flex items-center gap-[7px] h-[15px] px-2 bg-white/75 backdrop-blur text-[8px] text-black/85" style={SYS}>
       <span className="font-bold">Safari</span>
-      <span className={`px-[4px] rounded-[3px] ${open ? 'text-white' : ''}`} style={open ? { background: BLUE } : undefined}>Plik</span>
+      <span className={`px-[4px] rounded-[3px] ${open ? 'text-white' : ''}`} style={open ? { background: GREEN } : undefined}>Plik</span>
       <span>Edycja</span><span>Widok</span><span className="hidden sm:inline">Historia</span>
     </div>
   );
@@ -64,7 +59,7 @@ function SafariWindow() {
 
 function MacStep1() {
   return (
-    <div className="relative h-full" style={WALL_MAC}>
+    <div className="relative h-full" style={WALL}>
       <SafariWindow />
       <div className="absolute inset-x-0 top-0"><MenuBar open /></div>
       <Cursor className="left-[60px] top-[9px]" />
@@ -74,12 +69,12 @@ function MacStep1() {
 
 function MacStep2() {
   const Item = ({ children, k, hl }: { children: ReactNode; k?: string; hl?: boolean }) => (
-    <div className={`flex items-center justify-between h-[12px] px-[6px] mx-[3px] rounded-[3px] ${hl ? 'text-white' : 'text-black/85'}`} style={hl ? { background: BLUE } : undefined}>
+    <div className={`flex items-center justify-between h-[12px] px-[6px] mx-[3px] rounded-[3px] ${hl ? 'text-white' : 'text-black/85'}`} style={hl ? { background: GREEN } : undefined}>
       <span>{children}</span>{k && <span className={hl ? 'text-white/80' : 'text-black/40'}>{k}</span>}
     </div>
   );
   return (
-    <div className="relative h-full" style={WALL_MAC}>
+    <div className="relative h-full" style={WALL}>
       <SafariWindow />
       <div className="absolute inset-x-0 top-0"><MenuBar open /></div>
       <div className="absolute left-[30px] top-[15px] w-[118px] py-[3px] rounded-[5px] bg-white/95 backdrop-blur shadow-xl ring-1 ring-black/10 text-[7.5px]" style={SYS}>
@@ -97,7 +92,7 @@ function MacStep2() {
 
 function MacStep3() {
   return (
-    <div className="relative h-full" style={WALL_MAC}>
+    <div className="relative h-full" style={WALL}>
       <div className="absolute left-4 right-4 top-[10px] h-[54px] rounded-[6px] bg-white shadow-lg overflow-hidden" style={SYS}>
         <div className="flex items-center gap-[3px] h-[14px] px-[6px] bg-[#f3f3f3] border-b border-black/10">
           <span className="w-[5px] h-[5px] rounded-full bg-[#ff5f57]" /><span className="w-[5px] h-[5px] rounded-full bg-[#febc2e]" /><span className="w-[5px] h-[5px] rounded-full bg-[#28c840]" />
@@ -137,7 +132,7 @@ function IosStep1() {
         <div className="mx-[6px] flex items-center justify-center gap-[2px] h-[15px] rounded-[7px] bg-black/[.07] text-[7px] text-black/70">
           <LockIcon className="w-[6px] h-[6px]" aria-hidden />app.zmiennikprawny.pl
         </div>
-        <div className="relative mt-[6px] flex items-center justify-around px-[2px]" style={{ color: BLUE }}>
+        <div className="relative mt-[6px] flex items-center justify-around px-[2px]" style={{ color: GREEN }}>
           <ChevronLeftIcon className={ico} aria-hidden /><ChevronRightIcon className={`${ico} opacity-40`} aria-hidden />
           <span className="relative"><ShareIcon className={ico} aria-hidden /><Tap className="-left-[5px] -top-[5px]" /></span>
           <BookOpenIcon className={ico} aria-hidden /><CopyIcon className={ico} aria-hidden />
@@ -180,7 +175,7 @@ function IosStep3() {
     </div>
   );
   return (
-    <div className="relative h-full" style={{ ...WALL_IOS, ...SYS }}>
+    <div className="relative h-full" style={{ ...WALL, ...SYS }}>
       <div className="grid grid-cols-4 gap-x-[5px] gap-y-[7px] px-[8px] pt-[16px]">
         {['Poczta', 'Mapy', 'Notatki', 'Zdjęcia', 'Zegar', 'Pogoda'].map((l, i) => <Cell key={l} label={l}><Tile i={i} size={20} /></Cell>)}
         <Cell label="ZmiennikPr…"><span className="relative"><AppIcon size={20} /></span></Cell>

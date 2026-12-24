@@ -5,7 +5,7 @@
 
 import {
   LANDING, MONTHS, MONTHS_LOC, SITE, actItem, esc, fetchRecent, fetchYear, fmtDate, hasTopicSlug, notFound, page,
-  plural, send, serverError, slugify, sortActs, todayPl, topicsOf,
+  plural, send, serverError, slugify, sortActs, todayPl, topicsOf, group,
 } from './_lib.js';
 
 export default async function handler(req, res) {
@@ -22,8 +22,11 @@ export default async function handler(req, res) {
 export const MIN_TOPIC_ACTS = 3;
 
 const capital = s => s.charAt(0).toUpperCase() + s.slice(1);
-const dayLabel = iso => capital(new Intl.DateTimeFormat('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
-  .format(new Date(`${iso}T12:00:00Z`)));
+/** Nagłówek dnia: „21 grudnia”, a pod nim „poniedziałek” */
+const dayLabel = iso => {
+  const part = options => new Intl.DateTimeFormat('pl-PL', { ...options, timeZone: 'UTC' }).format(new Date(`${iso}T12:00:00Z`));
+  return `${part({ day: 'numeric', month: 'long' })}<small>${part({ weekday: 'long' })}</small>`;
+};
 
 function groupByDay(acts, today) {
   const days = new Map();
@@ -33,7 +36,7 @@ function groupByDay(acts, today) {
     days.get(d).push(a);
   }
   return [...days].map(([d, list]) =>
-    `<p class="day">${d ? esc(dayLabel(d)) : 'Bez daty'}</p><ul class="list">${list.map(a => actItem(a, today)).join('')}</ul>`).join('');
+    group(d ? dayLabel(d) : 'Bez daty', list.map(a => actItem(a, today)))).join('');
 }
 
 function monthLinks(year, current, today) {
@@ -147,8 +150,8 @@ async function topicPage(res, slug) {
 <p class="lead">${acts.length
     ? `W ostatnich 90 dniach w Dzienniku Ustaw ${plural(acts.length, 'ukazał się', 'ukazały się', 'ukazało się')} ${acts.length} ${plural(acts.length, 'akt', 'akty', 'aktów')} na temat „${esc(name)}”${upcoming.length ? `, z czego ${upcoming.length} dopiero ${plural(upcoming.length, 'wejdzie', 'wejdą', 'wejdzie')} w życie` : ''}.`
     : `W ostatnich 90 dniach nie było nowych aktów na temat „${esc(name)}”.`} Temat pochodzi ze słów kluczowych nadanych aktom w ISAP.</p>
-${upcoming.length ? `<p class="day">Wkrótce wchodzi w życie</p><ul class="list">${upcoming.sort((x, y) => x.entryIntoForce.localeCompare(y.entryIntoForce)).map(a => actItem(a, today)).join('')}</ul>` : ''}
-${acts.length ? `<p class="day">Ostatnie 90 dni</p><ul class="list">${acts.map(a => actItem(a, today)).join('')}</ul>` : ''}
+${upcoming.length ? group('Wkrótce wchodzi w życie', upcoming.sort((x, y) => x.entryIntoForce.localeCompare(y.entryIntoForce)).map(a => actItem(a, today))) : ''}
+${acts.length ? group('Ostatnie 90 dni', acts.map(a => actItem(a, today))) : ''}
 ${related.length ? `<p>Powiązane tematy: ${related.map(([t]) => `<a href="/akty/temat/${slugify(t)}">${esc(t)}</a>`).join(', ')}.</p>` : ''}
 <div class="box">Nowe akty na ten temat możesz dostawać w powiadomieniach: w <a href="${SITE}/">aplikacji</a> dodaj temat w zakładce „Obserwowane”. Jest też <a href="/rss?temat=${encodeURIComponent(name)}">kanał RSS</a> i <a href="/kalendarz?temat=${encodeURIComponent(name)}">kalendarz wejść w życie</a> dla tego tematu.</div>`;
 

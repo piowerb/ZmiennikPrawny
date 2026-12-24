@@ -51,7 +51,7 @@ function AiLoading() {
   return (
     <div role="status" aria-live="polite">
       <p>{STEPS.filter(s => sec >= s.from).pop()!.label}</p>
-      <div className="my-2.5 h-1.5 bg-line" aria-hidden><div className="h-full bg-green transition-[width] duration-300 ease-out" style={{ width: `${progress}%` }} /></div>
+      <div className="my-3 h-1 overflow-hidden rounded-full bg-line" aria-hidden><div className="h-full rounded-full bg-green transition-[width] duration-300 ease-out" style={{ width: `${progress}%` }} /></div>
       <p className="small">{sec < 30 ? 'Zwykle zajmuje to 10–30 sekund, przy długiej ustawie do minuty.' : 'Jeszcze chwila, kończę pisać.'}</p>
     </div>
   );
@@ -123,8 +123,8 @@ export function AiSummary({ act }: { act: LegalAct }) {
     `. Streść go w 3 zdaniach prostym językiem. Potem odpowiadaj na moje pytania wyłącznie na podstawie treści tego aktu i przy każdej odpowiedzi podawaj przepis (artykuł, ustęp).`;
 
   return (
-    <section className="mt-9" aria-labelledby="ai-title">
-      <h2 id="ai-title" className="h2 rule">Co się zmienia</h2>
+    <section className="mt-12" aria-labelledby="ai-title">
+      <h2 id="ai-title" className="h2">Co się zmienia</h2>
       <div className="mt-3">
         {state.kind === 'idle' && (
           <>
@@ -145,37 +145,39 @@ export function AiSummary({ act }: { act: LegalAct }) {
         )}
         {state.kind === 'done' && (
           <>
+            {/* Kto to napisał, widać przed treścią, a zastrzeżenia są zaraz pod nią */}
+            <p className="small -mt-1.5 mb-3">Wyjaśnienie napisało AI{state.data.model ? ` (${state.data.model.replace(/\s*\(.*\)\s*$/, '')})` : ''} na podstawie {state.data.truncated ? 'początku aktu, bo cały tekst jest bardzo długi' : 'tekstu aktu'}.</p>
             <p>{state.data.czego}</p>
-            {state.data.kogo && <p className="mt-2"><b>Kogo dotyczy:</b> {state.data.kogo}</p>}
+            {state.data.kogo && <p className="mt-3"><b>Kogo dotyczy:</b> {state.data.kogo}</p>}
             {state.data.zmiany.length > 0 && (
-              <ul className="mt-3 border-t border-line">
+              <ul className="mt-5 border-b border-line">
                 {state.data.zmiany.map((z, i) => {
                   const [what, where] = splitProvision(z);
                   return (
-                    <li key={i} className="border-b border-line py-[11px] sm:flex sm:justify-between sm:gap-6">
+                    <li key={i} className="border-t border-line py-3 sm:flex sm:justify-between sm:gap-6">
                       <span className="block min-w-0">{what}</span>
-                      {where && <span className="block text-muted sm:max-w-[200px] sm:shrink-0 sm:text-right">{where}</span>}
+                      {where && <span className="small mt-0.5 block sm:mt-0 sm:max-w-[200px] sm:pt-0.5 sm:shrink-0 sm:text-right">{where}</span>}
                     </li>
                   );
                 })}
               </ul>
             )}
-            <p className="small mt-3">
-              Wyjaśnienie napisało AI{state.data.model ? ` (${state.data.model.replace(/\s*\(.*\)\s*$/, '')})` : ''} na podstawie {state.data.truncated ? 'początku aktu, bo cały tekst jest bardzo długi' : 'tekstu aktu'}. Może zawierać błędy, wiążący jest tekst w Dzienniku Ustaw. Daty pochodzą z ISAP.{' '}
+            <p className="small mt-4">
+              Wyjaśnienie może zawierać błędy, wiążący jest tekst w Dzienniku Ustaw. Daty pochodzą z ISAP.{' '}
               <a href={reportHref(act)} className="link">Zgłoś błąd</a>
             </p>
           </>
         )}
       </div>
 
-      <h2 className="h2 rule mt-9">Pytania</h2>
+      <h2 className="h2 mb-3 mt-12">Pytania</h2>
       {state.kind === 'done' && state.data.pytania?.map((p, i) => (
-        <details key={i} className="border-b border-line">
-          <summary className="ml-5 list-outside py-3 font-semibold">{p.q}</summary>
-          <p className="mb-3.5 ml-5">{p.a}</p>
+        <details key={i}>
+          <summary>{p.q}</summary>
+          <p className="-mt-1 mb-5 pr-8">{p.a}</p>
         </details>
       ))}
-      <div className="mt-3.5"><AskLinks intro="Masz inne pytanie do tego aktu? Zapytaj w" prompt={askPrompt} /></div>
+      <div className="mt-4"><AskLinks intro="Masz inne pytanie do tego aktu? Zapytaj w" prompt={askPrompt} /></div>
     </section>
   );
 }

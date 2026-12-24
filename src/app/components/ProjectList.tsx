@@ -20,11 +20,17 @@ export const projectMeta = (p: Project) => [
 
 export const projectTitle = (title: string) => capitalizeFirst(title.replace(/^(?:\S+ )?projekt ustawy /i, '').replace(/^o zmianie /, 'zmiana ').replace(/^o /, 'o ')).replace(/ oraz niektórych innych ustaw$/, ' i innych ustaw');
 
-export function StageBar({ phase }: { phase: ProjectPhase }) {
+const STAGES = ['Sejm', 'Senat', 'Prezydent', 'Ogłoszenie'];
+
+/** Droga projektu w czterech odcinkach: zielone to etapy za nim, jaśniejszy to obecny, czerwony to weto. */
+export function StageBar({ phase, labels }: { phase: ProjectPhase; labels?: boolean }) {
   return (
-    <span className="flex gap-[3px]" aria-hidden>
-      {[0, 1, 2, 3].map(i => (
-        <i key={i} className={`h-[5px] flex-1 ${i < STEP[phase] ? 'bg-green' : i > STEP[phase] ? 'bg-line' : phase === 'veto' ? 'bg-red' : 'bg-[#69b08d]'}`} />
+    <span className="grid grid-cols-4 gap-1" aria-hidden>
+      {STAGES.map((s, i) => (
+        <span key={s} className="block">
+          <i className={`block h-1 rounded-full ${i < STEP[phase] ? 'bg-green' : i > STEP[phase] ? 'bg-line' : phase === 'veto' ? 'bg-red' : 'bg-kwadrat'}`} />
+          {labels && <span className={`mt-2 block text-[15px] leading-tight max-sm:text-[13px] ${i === STEP[phase] ? 'font-semibold text-ink' : 'text-muted'}`}>{s}</span>}
+        </span>
       ))}
     </span>
   );
@@ -34,25 +40,25 @@ export function ProjectList({ projects, search, onOpen, empty }: Props) {
   if (projects.length === 0) return <Message {...empty} />;
   return (
     <>
-      <div className="small hidden justify-between gap-10 border-b border-ink pb-1.5 sm:flex" aria-hidden>
+      <div className="small hidden justify-between gap-16 pb-3 lg:flex" aria-hidden>
         <span>Projekt</span>
-        <span className="flex w-[340px] gap-[3px]">{['Sejm', 'Senat', 'Prezydent', 'Ogłoszenie'].map(s => <span key={s} className="flex-1">{s}</span>)}</span>
+        <span className="grid w-[360px] grid-cols-4 gap-1">{STAGES.map(s => <span key={s}>{s}</span>)}</span>
       </div>
-      <ul className="border-t border-ink sm:border-0">
+      <ul>
         {projects.map(p => (
           <li key={`${termOf(p)}/${p.number}`}>
             <a
               href={`#/projekt/${termOf(p)}/${p.number}`}
               onClick={e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); onOpen(p); }}
-              className="block border-b border-line py-3.5 hover:bg-[#eef4f0] sm:-mx-2.5 sm:flex sm:gap-10 sm:px-2.5"
+              className="wiersz lg:flex lg:gap-16 lg:py-4"
             >
-              <span className="block min-w-0 flex-1 leading-[1.42] sm:leading-normal">
+              <span className="block min-w-0 flex-1 leading-[1.42] lg:leading-normal">
                 <Highlight text={projectTitle(p.title)} query={search} />
-                <span className="small block">{projectMeta(p)}</span>
+                <span className="small mt-0.5 block">{projectMeta(p)}</span>
               </span>
-              <span className="mt-2 block shrink-0 sm:w-[340px]">
+              <span className="mt-2.5 block shrink-0 lg:mt-2.5 lg:w-[360px]">
                 <StageBar phase={p.phase} />
-                {p.lastStage && <span className="mt-1.5 block leading-snug">{p.lastStage}{p.lastDate && <span className="small">, {fmtLong(p.lastDate, false)}</span>}</span>}
+                {p.lastStage && <span className="mt-1.5 block text-[15px] leading-snug">{p.lastStage}{p.lastDate && <>, <span className="whitespace-nowrap text-muted">{fmtLong(p.lastDate, false)}</span></>}</span>}
               </span>
             </a>
           </li>

@@ -9,7 +9,7 @@
 
 import {
   LANDING, SITE, actItem, actPath, actUrl, category, clip, dni, entryStages, esc, fetchAct, fetchEffective, fetchRecent, fetchUpcoming, fmtDate, fmtNum,
-  issuingBody, matchesTopic, notFound, page, plural, send, serverError, shortTitle, signature, todayPl, topicsOf, vacatioDays,
+  issuingBody, matchesTopic, notFound, page, plural, send, serverError, shortTitle, signature, todayPl, topicsOf, vacatioDays, group,
 } from './_lib.js';
 
 /** Linie pliku .ics: znaki specjalne i zawijanie co 75 bajtów (RFC 5545). */
@@ -225,7 +225,7 @@ async function calendarPage(req, res) {
     days.get(a.entryIntoForce).push(a);
   }
   const preview = [...days].slice(0, 6).map(([d, list]) =>
-    `<p class="day"><a href="/kalendarz/${d}">${esc(fmtDate(d))} r.</a></p><ul class="list">${list.map(a => actItem(a, today, '')).join('')}</ul>`).join('');
+    group(`<a href="/kalendarz/${d}">${esc(fmtDate(d))}</a>`, list.map(a => actItem(a, today, '')))).join('');
 
   const body = `
 <h1>Kalendarz: co wchodzi w życie</h1>
@@ -302,7 +302,7 @@ async function dayPage(res, date) {
 <p class="lead">${n
     ? `Tego dnia w życie ${verb} ${n} ${plural(n, 'akt', 'akty', 'aktów')} z Dziennika Ustaw${kinds ? `: ${kinds}` : ''}.${date > today ? ' Lista może się jeszcze wydłużyć, gdy zostaną ogłoszone nowe akty.' : ''}`
     : 'Według danych z API Sejmu tego dnia żadna ustawa ani rozporządzenie nie zaczyna obowiązywać.'}</p>
-${groups.map(([label, list]) => `<p class="day">${label}</p><ul class="list">${list.map(a => actItem(a, today)).join('')}</ul>`).join('')}
+${groups.map(([label, list]) => group(label, list.map(a => actItem(a, today)))).join('')}
 <div class="btns"><a class="btn" href="/kalendarz/${shiftDay(date, -1)}">${esc(fmtDate(shiftDay(date, -1)))}</a><a class="btn" href="/kalendarz/${shiftDay(date, 1)}">${esc(fmtDate(shiftDay(date, 1)))}</a></div>
 <div class="box">Akty mogą mieć przepisy, które zaczynają obowiązywać w innym terminie niż cały akt. Szczegóły są w przepisach końcowych. Wszystkie nadchodzące daty dodasz do <a href="/kalendarz">swojego kalendarza</a>.</div>`;
 

@@ -11,7 +11,7 @@
 
 import {
   LANDING, MONTHS, SITE, STANDARD_GAP, actPath, category, dni, esc, fetchPublished, fmtNum, issuingBody, listTitle,
-  notFound, page, plural, row, send, serverError, signature, todayPl, vacatioDays,
+  notFound, page, plural, row, send, serverError, signature, todayPl, vacatioDays, group,
 } from './_lib.js';
 
 const MIN_YEAR = 2000;
@@ -86,14 +86,13 @@ export function toCsv(rows) {
 
 const CSS = `
 .vt{width:100%;border-collapse:collapse}
-.vt th{text-align:left;font-weight:400;color:var(--muted);font-size:15px;padding:0 16px 6px 0;border-bottom:1px solid var(--ink);vertical-align:bottom}
-.vt td{padding:11px 16px 11px 0;border-bottom:1px solid var(--line)}
+.vt th{text-align:left;font-weight:400;color:var(--muted);font-size:15px;line-height:1.4;padding:0 16px 10px 0;border-bottom:1px solid var(--line);vertical-align:bottom}
+.vt td{padding:13px 16px 13px 0;border-bottom:1px solid var(--line)}
 .vt .n{text-align:right;padding-right:0;padding-left:16px;font-variant-numeric:tabular-nums}
-.bar{display:block;height:5px;background:var(--line);margin-top:6px;min-width:60px}
-.bar i{display:block;height:5px;background:var(--green)}
+.vt .bar{margin-top:8px;min-width:60px}
 .liczby{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 40px}
-.liczby dd{font-weight:700;font-size:20px}.liczby small{font-weight:400}
-.meth{max-width:820px}.meth p+p{margin-top:10px}
+.liczby dd{font-weight:600;font-size:28px;line-height:1.25;letter-spacing:-.018em}.liczby small{margin-top:4px;font-weight:400;letter-spacing:0}
+.meth p+p{margin-top:12px}
 @media (max-width:640px){.vt .hide-s{display:none}}
 `;
 
@@ -112,7 +111,7 @@ const METHOD = `
 
 function actRow(r) {
   const label = r.days < 0 ? 'przed' : r.days === 0 ? 'ten sam dzień' : dni(r.days);
-  return row({ href: actPath(r.a), number: `${r.a.year} poz. ${r.a.pos}`, title: listTitle(r.a.title), info: label, note: `ogłoszono ${fmtNum(r.a.promulgation)}, w życie ${fmtNum(r.a.entryIntoForce)}` });
+  return row({ href: actPath(r.a), number: `${r.a.year} poz. ${r.a.pos}`, title: listTitle(r.a.title), info: label, note: `ogłoszono ${fmtNum(r.a.promulgation)}, w życie ${fmtNum(r.a.entryIntoForce)}`, date: true });
 }
 
 function monthLinks(year, current, today) {
@@ -237,8 +236,7 @@ ${s.total ? `<dl class="facts liczby">
 </dl>
 <table class="vt"><thead><tr><th>Od ogłoszenia do wejścia w życie</th><th class="n">Akty</th></tr></thead>
 <tbody>${BUCKETS.filter(b => b.id !== 'przed' || s.buckets.przed).map(b => `<tr><td>${esc(b.label)}</td><td class="n">${s.buckets[b.id]}<span class="bar"><i style="width:${pct(s.buckets[b.id], s.total)}%"></i></span></td></tr>`).join('')}</tbody></table>` : ''}
-${shortRows.length ? `<p class="day">Krócej niż standardowe 14 dni<small>Od najkrótszego terminu. Liczba to dni kalendarzowe od ogłoszenia do wejścia w życie.</small></p>
-<ul class="list">${shortRows.map(actRow).join('')}</ul>` : ''}
+${shortRows.length ? group(`Krócej niż standardowe 14 dni<small>Od najkrótszego terminu. Liczba to dni kalendarzowe od ogłoszenia do wejścia w życie.</small>`, shortRows.map(actRow)) : ''}
 ${organs.length ? `<h2>Według organu</h2>
 <table class="vt"><thead><tr><th>Organ</th><th class="n">Akty</th><th class="n">Krócej niż 14 dni</th></tr></thead>
 <tbody>${organs.map(o => `<tr><td>${esc(o.name)}</td><td class="n">${o.total}</td><td class="n">${o.short}</td></tr>`).join('')}</tbody></table>

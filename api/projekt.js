@@ -4,7 +4,7 @@
 // Strona projektu działa zawsze – także gdy ustawa została już ogłoszona (wtedy prowadzi do aktu)
 // albo prace się zakończyły – żeby raz zaindeksowany adres nie kończył się błędem.
 
-import { LANDING, SITE, clip, daysBetween, esc, fmtDate, fmtNum, notFound, page, plural, send, serverError, todayPl } from './_lib.js';
+import { LANDING, SITE, clip, daysBetween, esc, fmtDate, fmtNum, notFound, page, plural, send, serverError, todayPl, group } from './_lib.js';
 import {
   PHASES, PHASE_ORDER, appProjectUrl, fetchProcess, fetchProjectList, firstSentence, projectPath, sejmUrl,
 } from './_projekty.js';
@@ -48,7 +48,7 @@ async function listPage(res) {
 <h1>Projekty ustaw – na jakim są etapie</h1>
 <p class="lead">Projekty ustaw, nad którymi trwają prace (ruch w ostatnich 120 dniach): ${projects.length} ${plural(projects.length, 'projekt', 'projekty', 'projektów')}, w tym ${count('president')} u Prezydenta i ${count('senate')} w Senacie. Dane: API Sejmu RP${updated ? `, aktualizacja ${esc(dateOnly(updated))} r.` : '.'}</p>
 <div class="months">${groups.map(([ph, l]) => `<a href="#${ph}">${esc(PHASES[ph].chip)} (${l.length})</a>`).join('')}</div>
-${groups.map(([ph, list]) => `<p class="day" id="${ph}">${esc(PHASES[ph].label)}<small>${esc(PHASES[ph].hint)}</small></p><ul class="list">${list.map(projectItem).join('')}</ul>`).join('')}
+${groups.map(([ph, list]) => group(`${esc(PHASES[ph].label)}<small>${esc(PHASES[ph].hint)}</small>`, list.map(projectItem), ph)).join('')}
 <div class="box">Projekty z wyszukiwarką i filtrami znajdziesz w <a href="${SITE}/#/projekty">aplikacji ZmiennikPrawny</a>, w zakładce „Projekty”. Gdy ustawa zostanie ogłoszona, pojawi się na liście <a href="/akty">nowych aktów</a>.</div>`;
 
   return send(res, 200, page({
@@ -120,10 +120,10 @@ ${action(appProjectUrl(p), 'Otwórz w aplikacji')}
 
 ${desc ? `<section><h2>O czym jest projekt</h2><p>${esc(desc)}</p><p class="small" style="margin-top:8px">Opis: Kancelaria Sejmu. Treść projektu może się jeszcze zmienić w trakcie prac.</p></section>` : ''}
 
-${stages.length ? `<section><h2>Przebieg prac</h2><ol class="etapy">${stages.map((s, i) => {
+${stages.length ? `<section><h2>Przebieg prac</h2><ol class="przebieg">${stages.map((s, i) => {
     const info = stageInfo(s.name, s.decision);
     const hint = [info?.hint, info?.decisionHint].filter(Boolean).join(' ');
-    return `<li><span class="d small">${s.date ? dateOnly(s.date) : 'bez daty'}</span><span>${i === 0 ? `<b>${esc(s.name)}</b>` : esc(s.name)}${s.decision ? `, ${esc(s.decision)}` : ''}${hint ? `<small>${esc(hint)}</small>` : ''}</span></li>`;
+    return `<li><span class="small">${s.date ? dateOnly(s.date) : 'bez daty'}</span><span>${i === 0 ? `<b>${esc(s.name)}</b>` : esc(s.name)}${s.decision ? `, ${esc(s.decision)}` : ''}${hint ? `<small>${esc(hint)}</small>` : ''}</span></li>`;
   }).join('')}</ol><p class="small" style="margin-top:10px">Objaśnienia są uproszczone, na podstawie Konstytucji i Regulaminu Sejmu.</p></section>` : ''}
 </div>
 <aside>

@@ -202,50 +202,51 @@ export function Learn({ onQuiz }: { onQuiz: (on: boolean) => void }) {
           onFinish={finish} onQuit={() => setRun(null)} />
       ) : (
         <>
-          <div className="bg-green text-white">
-            <div className="wrap py-6">
-              <h1 className="h1">Egzamin wstępny na aplikację</h1>
-              <p className="mt-1.5">{bank.questions.length} oficjalnych pytań z lat {bank.exams[bank.exams.length - 1].id}–{bank.exams[0].id}, z odpowiedzią i podstawą prawną.</p>
-              {progress.done > 0 && (
-                <p className="mt-1">
-                  Umiesz już <b>{masteredAll}</b>. {today >= DAILY_GOAL ? 'Cel na dziś osiągnięty' : <>Dziś <b>{today} z {DAILY_GOAL}</b></>}
-                  {streak >= 2 && <>, <b>{streak}</b> dni z rzędu</>}.
+          <div className="wrap pb-16 pt-5 lg:pt-14">
+            <h1 className="h1 max-w-[760px]">Egzamin wstępny na aplikację</h1>
+            <p className="mt-3 text-muted">{bank.questions.length} oficjalnych pytań z lat {bank.exams[bank.exams.length - 1].id}–{bank.exams[0].id}, z odpowiedzią i podstawą prawną.</p>
+            {progress.done > 0 && (
+              <div className="mt-7">
+                <p className="flex flex-wrap items-baseline justify-between gap-x-6">
+                  <span className="h2">Umiesz już {masteredAll} z {bank.questions.length}</span>
+                  <span className="small">{today >= DAILY_GOAL ? 'Cel na dziś osiągnięty' : `Dziś ${today} z ${DAILY_GOAL}`}{streak >= 2 && `, ${streak} dni z rzędu`}</span>
                 </p>
-              )}
-            </div>
-          </div>
-          <div className="wrap pb-12 pt-6 sm:pt-8 lg:flex lg:items-start lg:gap-[72px]">
-            <div className="lg:order-2 lg:w-[300px] lg:shrink-0">
-              <Mode title="Krótka seria" text={`${SERIES} pytań, najpierw te, których jeszcze nie umiesz.`} label={progress.done > 0 ? 'Ucz się dalej' : 'Zacznij'} main onClick={() => start('series')} />
-              <Mode title={`Egzamin próbny ${examYear ?? ''}`} text={`150 pytań w ${EXAM_MINUTES} minut. Zdaje się od ${PASS} punktów.`} label="Zacznij egzamin" onClick={() => start('exam')} />
-              <Mode title="Powtórka błędów" text={wrongQs.length ? `${wrongQs.length} ${plural(wrongQs.length, 'pytanie', 'pytania', 'pytań')} do powtórzenia.` : 'Na razie nie masz błędów do powtórzenia.'}
-                label="Powtórz" disabled={!wrongQs.length} onClick={() => start('review')} />
-            </div>
-            <section className="mt-2 min-w-0 lg:order-1 lg:mt-0 lg:flex-1" aria-labelledby="dziedziny">
-              <div className="rule flex flex-wrap items-end justify-between gap-x-8 !pb-0">
-                <h2 id="dziedziny" className="h2 pb-2.5">Dziedziny</h2>
-                <Filters label="Rok egzaminu" items={[{ id: 'all', label: 'Wszystkie lata' }, ...bank.exams.map(x => ({ id: x.id, label: x.id }))]} value={exam} onChange={setExam} />
+                <Bar value={masteredAll / bank.questions.length} className="mt-3" />
               </div>
-              <ul>
-                {domains.map(d => (
-                  <li key={d.id}>
-                    <button type="button" onClick={() => start('series', d.id)} title={`Zacznij serię: ${d.label}`}
-                      className="flex w-full flex-wrap items-center gap-x-6 border-b border-line py-3 text-left hover:bg-[#eef4f0]">
-                      <span className="flex-1 sm:w-[200px] sm:flex-none">{DOMAIN_SHORT[d.id] ?? d.label}</span>
-                      <span className="order-3 mt-1.5 h-1.5 w-full bg-line sm:order-none sm:mt-0 sm:w-auto sm:flex-1" aria-hidden><i className="block h-full bg-green" style={{ width: `${d.total ? 100 * d.known / d.total : 0}%` }} /></span>
-                      <span className="text-muted sm:w-[90px] sm:text-right"><span className="sr-only">umiesz </span>{d.known} z {d.total}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <p className="small mt-3">Kliknij dziedzinę, żeby zacząć serię tylko z niej.</p>
-              <div className="small mt-6 space-y-2">
-                {progress.done > 0 && (
-                  <p>Wszystkich odpowiedzi: {progress.done}, poprawnych {Math.round(progress.correct / progress.done * 100)}%. <button type="button" onClick={() => { if (window.confirm('Wyzerować postępy w nauce? Tego nie da się cofnąć.')) updateProgress(() => EMPTY_PROGRESS); }} className="link">Wyzeruj postępy</button></p>
-                )}
-                <p>Odpowiedzi uwzględniają stan prawny z dnia egzaminu, więc część przepisów mogła się od tego czasu zmienić. Źródło: {bank.source}. ZmiennikPrawny nie jest serwisem Ministerstwa Sprawiedliwości. Postępy zapisują się tylko w Twojej przeglądarce.</p>
+            )}
+
+            <div className="mt-10 lg:mt-14 lg:flex lg:items-start lg:gap-16">
+              <div className="border-b border-line lg:order-2 lg:w-[400px] lg:shrink-0">
+                <Mode title="Krótka seria" text={`${SERIES} pytań, najpierw te, których jeszcze nie umiesz.`} label={progress.done > 0 ? 'Ucz się dalej' : 'Zacznij'} main onClick={() => start('series')} />
+                <Mode title={`Egzamin próbny ${examYear ?? ''}`} text={`150 pytań w ${EXAM_MINUTES} minut. Zdaje się od ${PASS} punktów.`} label="Zacznij egzamin" onClick={() => start('exam')} />
+                <Mode title="Powtórka błędów" text={wrongQs.length ? `${wrongQs.length} ${plural(wrongQs.length, 'pytanie', 'pytania', 'pytań')} do powtórzenia.` : 'Na razie nie masz błędów do powtórzenia.'}
+                  label="Powtórz" disabled={!wrongQs.length} onClick={() => start('review')} />
               </div>
-            </section>
+              <section className="mt-12 min-w-0 lg:order-1 lg:mt-0 lg:flex-1" aria-labelledby="dziedziny">
+                <div className="mb-3 flex items-center justify-between gap-4">
+                  <h2 id="dziedziny" className="h2">Dziedziny</h2>
+                  <Filters label="Rok egzaminu" items={[{ id: 'all', label: 'Wszystkie lata' }, ...bank.exams.map(x => ({ id: x.id, label: x.id }))]} value={exam} onChange={setExam} />
+                </div>
+                <ul className="border-b border-line">
+                  {domains.map(d => (
+                    <li key={d.id}>
+                      <button type="button" onClick={() => start('series', d.id)} title={`Zacznij serię: ${d.label}`} className="wiersz !flex w-[calc(100%+32px)] flex-wrap items-center gap-x-6 text-left">
+                        <span className="flex-1 sm:w-[210px] sm:flex-none">{DOMAIN_SHORT[d.id] ?? d.label}</span>
+                        <Bar value={d.total ? d.known / d.total : 0} className="order-3 mt-2.5 w-full sm:order-none sm:mt-0 sm:w-auto sm:flex-1" />
+                        <span className="small tabular-nums sm:w-[80px] sm:text-right"><span className="sr-only">umiesz </span>{d.known} z {d.total}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <p className="small mt-3">Kliknij dziedzinę, żeby zacząć serię tylko z niej.</p>
+                <div className="small mt-8 space-y-2">
+                  {progress.done > 0 && (
+                    <p>Wszystkich odpowiedzi: {progress.done}, poprawnych {Math.round(progress.correct / progress.done * 100)}%. <button type="button" onClick={() => { if (window.confirm('Wyzerować postępy w nauce? Tego nie da się cofnąć.')) updateProgress(() => EMPTY_PROGRESS); }} className="link">Wyzeruj postępy</button></p>
+                  )}
+                  <p>Odpowiedzi uwzględniają stan prawny z dnia egzaminu, więc część przepisów mogła się od tego czasu zmienić. Źródło: {bank.source}. ZmiennikPrawny nie jest serwisem Ministerstwa Sprawiedliwości. Postępy zapisują się tylko w Twojej przeglądarce.</p>
+                </div>
+              </section>
+            </div>
           </div>
         </>
       )}
@@ -253,14 +254,19 @@ export function Learn({ onQuiz }: { onQuiz: (on: boolean) => void }) {
   );
 }
 
+/** Cienki pasek postępu (0–1). */
+function Bar({ value, className = '' }: { value: number; className?: string }) {
+  return <span className={`block h-1 overflow-hidden rounded-full bg-line ${className}`} aria-hidden><i className="block h-full rounded-full bg-green transition-[width] duration-300" style={{ width: `${100 * value}%` }} /></span>;
+}
+
 function Mode({ title, text, label, main, disabled, onClick }: {
   title: string; text: string; label: string; main?: boolean; disabled?: boolean; onClick: () => void;
 }) {
   return (
-    <section className="mb-7">
-      <h2 className="h2 !text-[19px]">{title}</h2>
-      <p className="mb-3 mt-1">{text}</p>
-      <button type="button" onClick={onClick} disabled={disabled} className={`btn ${main ? 'btn-main' : ''}`}>{label}</button>
+    <section className="border-t border-line py-5">
+      <h2 className="font-semibold">{title}</h2>
+      <p className="mb-3.5 mt-0.5 text-muted">{text}</p>
+      <button type="button" onClick={onClick} disabled={disabled} className={`btn w-full sm:w-auto ${main ? 'btn-main' : ''}`}>{label}</button>
     </section>
   );
 }
@@ -325,28 +331,28 @@ function Quiz({ run, setRun, examMeta, domainLabel, onAnswer, onFinish, onQuit }
 
   const share = ((isExam ? answeredCount : run.index + (revealed ? 1 : 0)) / run.items.length) * 100;
   return (
-    <div ref={rootRef} className="mx-auto max-w-[720px] px-[18px] pb-12 pt-[env(safe-area-inset-top)] sm:px-6 sm:pt-4">
-      <div className="flex min-h-[48px] items-center justify-between gap-3">
+    <div ref={rootRef} className="mx-auto flex min-h-[100dvh] max-w-[720px] flex-col px-5 pt-[env(safe-area-inset-top)] sm:px-6 lg:min-h-0 lg:pb-16 lg:pt-6">
+      <div className="flex min-h-[52px] items-center justify-between gap-3">
         {/* W egzaminie „Zakończ” pokazuje wynik zamiast wyrzucać odpowiedzi */}
-        <button type="button" onClick={() => (isExam && answeredCount > 0 ? onFinish(run) : onQuit())} className="link min-h-[44px]">Zakończ</button>
+        <button type="button" onClick={() => (isExam && answeredCount > 0 ? onFinish(run) : onQuit())} className="min-h-[48px] pr-3 text-green hover:underline">Zakończ</button>
         <span className="tabular-nums">
           {isExam && <span className="mr-4"><span className="sr-only">Zostało </span>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span>}
           {run.index + 1} z {run.items.length}
         </span>
       </div>
-      <div className="-mx-[18px] h-[5px] bg-line sm:mx-0" aria-hidden><div className="h-full bg-green transition-[width] duration-300" style={{ width: `${share}%` }} /></div>
+      <Bar value={share / 100} />
 
-      <p className="small mt-6">Egzamin {q.e}, pytanie {q.n}. {domainLabel(q.d)}</p>
-      <h1 className="mt-2 text-[21px] font-bold leading-[1.3] sm:text-[24px]">{q.q}</h1>
+      <p className="small mt-7">Egzamin {q.e}, pytanie {q.n}. {domainLabel(q.d)}</p>
+      <h1 className="mt-2 text-[21px] font-semibold leading-[1.32] tracking-[-.012em] sm:text-[26px] sm:leading-[1.25]">{q.q}</h1>
 
-      <div className="mt-5 space-y-2" role="radiogroup" aria-label="Odpowiedzi">
+      <div className="mt-6 space-y-2.5" role="radiogroup" aria-label="Odpowiedzi">
         {q.o.map((o, i) => {
           const isChosen = chosen === i;
-          const look = revealed && i === q.a ? 'border-green bg-[#dcf2e5] font-bold' : revealed && isChosen ? 'border-red bg-[#fbe9e7]'
-            : isChosen ? 'border-green bg-mint font-bold' : revealed ? 'border-line' : 'border-[#6f7f77] hover:bg-[#eef4f0]';
+          const look = revealed && i === q.a ? 'border-green bg-mint font-semibold' : revealed && isChosen ? 'border-red bg-[#fbeceb]'
+            : isChosen ? 'border-green bg-mint font-semibold' : revealed ? 'border-line text-muted' : 'border-[#7b8a82] hover:border-ink hover:bg-soft';
           return (
             <button key={i} type="button" role="radio" aria-checked={isChosen} onClick={() => choose(i)} disabled={revealed}
-              className={`flex min-h-[54px] w-full items-center gap-3 rounded-lg border px-4 py-2.5 text-left leading-snug ${look}`}>
+              className={`flex min-h-[56px] w-full items-center gap-3 rounded-[10px] border px-4 py-3 text-left leading-snug transition-colors ${look}`}>
               <span>{LETTERS[i]})</span><span className="min-w-0">{o}</span>
               {revealed && (i === q.a || isChosen) && <span className="sr-only">{i === q.a ? '– poprawna odpowiedź' : '– błędna odpowiedź'}</span>}
             </button>
@@ -355,24 +361,27 @@ function Quiz({ run, setRun, examMeta, domainLabel, onAnswer, onFinish, onQuit }
       </div>
 
       {revealed && (
-        <div className="mt-5" aria-live="polite">
-          <p className="font-bold">{chosen === q.a ? 'Dobrze.' : `Źle. Prawidłowa odpowiedź: ${LETTERS[q.a]}).`}</p>
+        <div className="mt-6 pb-2" aria-live="polite">
+          <p className="h2">{chosen === q.a ? 'Dobrze.' : `Źle. Prawidłowa odpowiedź: ${LETTERS[q.a]}).`}</p>
           <p className="mt-1">Podstawa prawna: {q.b}</p>
           <p className="small mt-1">Stan prawny na dzień egzaminu{meta ? ` (${fmtDate(meta.date)})` : ''}.</p>
           <div className="mt-3"><AskLinks intro="Chcesz wyjaśnienia? Zapytaj w" prompt={ask} /></div>
         </div>
       )}
 
-      <div className="mt-6 flex gap-2">
-        {/* W serii „Poprzednie” służy tylko do podejrzenia, odpowiedzi nie da się zmienić */}
-        <button type="button" onClick={() => go(-1)} disabled={run.index === 0} className="btn">Poprzednie</button>
-        <button type="button" onClick={next} disabled={!isExam && !revealed} className="btn btn-main flex-1 sm:flex-none">
-          {last ? (isExam ? 'Zakończ i sprawdź' : 'Zobacz wynik') : 'Następne pytanie'}
-        </button>
+      {/* Na telefonie przyciski stoją przy dolnej krawędzi, pod kciukiem */}
+      <div className="sticky bottom-0 -mx-5 mt-auto bg-white/95 px-5 pb-[calc(16px+env(safe-area-inset-bottom))] pt-4 backdrop-blur-xl sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:mt-4 lg:p-0 lg:pt-4">
+        <div className="flex gap-2">
+          {/* W serii „Poprzednie” służy tylko do podejrzenia, odpowiedzi nie da się zmienić */}
+          <button type="button" onClick={() => go(-1)} disabled={run.index === 0} className="btn">Poprzednie</button>
+          <button type="button" onClick={next} disabled={!isExam && !revealed} className="btn btn-main flex-1 lg:flex-none">
+            {last ? (isExam ? 'Zakończ i sprawdź' : 'Zobacz wynik') : 'Następne pytanie'}
+          </button>
+        </div>
+        {isExam && !last && (
+          <button type="button" onClick={() => onFinish(run)} className="link mt-2 min-h-[44px] text-[15px]">Zakończ teraz (odpowiedzi: {answeredCount} z {run.items.length})</button>
+        )}
       </div>
-      {isExam && !last && (
-        <button type="button" onClick={() => onFinish(run)} className="link mt-3 min-h-[44px]">Zakończ teraz (odpowiedzi: {answeredCount} z {run.items.length})</button>
-      )}
     </div>
   );
 }
@@ -403,10 +412,10 @@ function Result({ run, examMeta, progress, before, onRetryWrong, onMenu }: {
   ].filter(Boolean).join(' ');
 
   return (
-    <div className="mx-auto max-w-[720px] px-[18px] pb-12 pt-8 sm:px-6">
-      <p>{isExam ? `Egzamin próbny ${run.examId}` : run.mode === 'review' ? 'Powtórka błędów' : 'Krótka seria'}</p>
+    <div className="mx-auto max-w-[720px] px-5 pb-16 pt-8 sm:px-6 lg:pt-14">
+      <p className="text-muted">{isExam ? `Egzamin próbny ${run.examId}` : run.mode === 'review' ? 'Powtórka błędów' : 'Krótka seria'}</p>
       <h1 className="h1 mt-1">{correct} z {total} poprawnie</h1>
-      <p className="mt-2 text-lg">
+      <p className="mt-3">
         {isExam && <b>{passed ? 'Zdane. ' : `Zabrakło ${PASS - correct} ${plural(PASS - correct, 'punktu', 'punktów', 'punktów')}. `}</b>}
         {isExam && `Próg to ${PASS} punktów. `}{skipped > 0 && `Bez odpowiedzi: ${skipped}. `}{news}
       </p>
@@ -416,15 +425,15 @@ function Result({ run, examMeta, progress, before, onRetryWrong, onMenu }: {
       </div>
 
       {wrong.length > 0 && (
-        <section className="mt-9">
-          <h2 className="h2 rule">Do powtórki</h2>
+        <section className="mt-12">
+          <h2 className="h2 mb-3">Do powtórki</h2>
           <ul>
             {wrong.map(q => {
               const a = run.answers[run.items.indexOf(q)];
               const meta = examMeta(q.e);
               return (
-                <li key={q.id} className="border-b border-line py-4">
-                  <p className="font-bold leading-snug">{q.q}</p>
+                <li key={q.id} className="border-t border-line py-5">
+                  <p className="font-semibold leading-snug">{q.q}</p>
                   {a !== null && a !== undefined && <p className="mt-2 text-red">Twoja odpowiedź: {LETTERS[a]}) {q.o[a]}</p>}
                   <p className="mt-1 text-green">Prawidłowa: {LETTERS[q.a]}) {q.o[q.a]}</p>
                   <p className="small mt-1">{q.b}. Egzamin {q.e}, pytanie {q.n}{meta ? `, stan prawny na ${fmtDate(meta.date)}` : ''}.</p>

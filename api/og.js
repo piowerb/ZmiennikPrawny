@@ -1,8 +1,8 @@
 // Obrazki podglądu linku (1200×630) dla stron aktów i projektów – to, co widać po wklejeniu linku
 // na LinkedInie, Facebooku czy w Messengerze:
-//   /og/akt/2026/1586.png      → zielona karta z tytułem aktu, sygnaturą i datą wejścia w życie
-//   /og/projekt/10/2644.png    → zielona karta z tytułem projektu, numerem druku i etapem
-// Czcionka Inter (licencja SIL OFL, plik api/_og/LICENSE-Inter.txt) i logo leżą w api/_og.
+//   /og/akt/2026/1586.png      → tytuł aktu, a na zielonym pasku data wejścia w życie
+//   /og/projekt/10/2644.png    → tytuł projektu, a na jasnym pasku etap prac
+// Czcionka Hanken Grotesk (licencja SIL OFL, plik api/_og/LICENSE-HankenGrotesk.txt) i logo leżą w api/_og.
 // Rysowanie: satori (układ → SVG) i resvg (SVG → PNG). Plik api/_og/resvg.wasm to kopia
 // node_modules/@resvg/resvg-wasm/index_bg.wasm – leży obok, żeby na pewno trafił na serwer.
 // Satori potrzebuje też pliku hb.wasm z harfbuzzjs, którego Vercel sam nie wykrywa – jest dopisany
@@ -20,12 +20,9 @@ let cache = null;
 function assets() {
   if (!cache) {
     cache = {
-      fonts: [
-        { name: 'Inter', data: asset('inter-700-latin.woff'), weight: 700, style: 'normal' },
-        { name: 'InterExt', data: asset('inter-700-latin-ext.woff'), weight: 700, style: 'normal' },
-        { name: 'Inter', data: asset('inter-500-latin.woff'), weight: 500, style: 'normal' },
-        { name: 'InterExt', data: asset('inter-500-latin-ext.woff'), weight: 500, style: 'normal' },
-      ],
+      fonts: ['latin', 'latin-ext'].flatMap(set => [500, 600].map(weight => ({
+        name: set === 'latin' ? 'Hanken' : 'HankenExt', data: asset(`hanken-grotesk-${set}-${weight}-normal.woff`), weight, style: 'normal',
+      }))),
       logo: `data:image/png;base64,${asset('logo.png').toString('base64')}`,
     };
   }
@@ -38,29 +35,23 @@ const h = (type, style, ...children) => {
   return { type, props: { style: { display: 'flex', ...style }, children: list.length === 1 ? list[0] : list } };
 };
 
-function titleSize(t) {
-  const n = t.length;
-  return n <= 60 ? 64 : n <= 100 ? 56 : n <= 150 ? 48 : n <= 210 ? 42 : 38;
-}
+const titleSize = n => (n <= 60 ? 68 : n <= 100 ? 58 : n <= 150 ? 48 : n <= 210 ? 41 : 36);
 const clipTitle = t => (t.length > 260 ? `${t.slice(0, 259).replace(/\s+\S*$/, '')}…` : t);
 
-/** Karta: logo, etykieta, tytuł, na dole dwie informacje. */
-export function card({ label, title, left, right }) {
+/** Karta jak ekran aktu: tytuł na białym, a pasek na dole mówi, kiedy (zielony) albo na jakim etapie (jasny). */
+export function card({ sig, title, label, value, green = false }) {
   const { logo } = assets();
   const t = clipTitle(title);
-  return h('div', {
-    width: '100%', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
-    padding: '56px 64px', background: 'linear-gradient(135deg, #005130 0%, #003d24 100%)', color: '#ffffff', fontFamily: 'Inter, InterExt',
-  },
-  h('div', { display: 'flex', alignItems: 'center', justifyContent: 'space-between' },
-    h('div', { display: 'flex', alignItems: 'center', gap: '18px' },
-      { type: 'img', props: { src: logo, width: 64, height: 64, style: { borderRadius: '16px' } } },
-      h('div', { fontSize: '34px', fontWeight: 700, letterSpacing: '-0.02em' }, 'ZmiennikPrawny')),
-    h('div', { display: 'flex', fontSize: '26px', fontWeight: 500, padding: '10px 22px', borderRadius: '999px', background: 'rgba(255,255,255,0.14)', color: '#e6f4ed' }, label)),
-  h('div', { display: 'flex', fontSize: `${titleSize(t)}px`, fontWeight: 700, lineHeight: 1.18, letterSpacing: '-0.015em', maxHeight: '340px', overflow: 'hidden' }, t),
-  h('div', { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '24px' },
-    h('div', { display: 'flex', fontSize: '30px', fontWeight: 500, color: '#cfe9dc' }, left),
-    right ? h('div', { display: 'flex', fontSize: '28px', fontWeight: 700, padding: '12px 24px', borderRadius: '16px', background: '#e6f4ed', color: '#005130' }, right) : null));
+  return h('div', { width: '100%', height: '100%', flexDirection: 'column', background: '#ffffff', color: '#14211b', fontFamily: 'Hanken, HankenExt', fontWeight: 600 },
+    h('div', { flexDirection: 'column', height: '432px', padding: '48px 64px 0' },
+      h('div', { alignItems: 'center', justifyContent: 'space-between' },
+        h('div', { alignItems: 'center', gap: '16px', fontSize: '30px', letterSpacing: '-0.01em' },
+          { type: 'img', props: { src: logo, width: 52, height: 52, style: { borderRadius: '13px' } } }, 'ZmiennikPrawny'),
+        h('div', { fontSize: '28px', fontWeight: 500, color: '#55635b' }, sig)),
+      h('div', { marginTop: '40px', fontSize: `${titleSize(t.length)}px`, lineHeight: 1.14, letterSpacing: '-0.025em', maxHeight: '280px', overflow: 'hidden' }, t)),
+    h('div', { flexDirection: 'column', justifyContent: 'center', height: '198px', padding: '0 64px 6px', background: green ? '#005130' : '#f3f6f4', color: green ? '#ffffff' : '#14211b' },
+      h('div', { fontSize: '30px', fontWeight: 500, color: green ? '#bcdacb' : '#55635b' }, label),
+      h('div', { fontSize: value.length > 26 ? '56px' : '84px', lineHeight: 1.1, letterSpacing: '-0.035em' }, value)));
 }
 
 let wasmReady = null;
@@ -78,22 +69,20 @@ export async function actCard(year, pos) {
   const e = isDead(a) ? null : a.entryIntoForce;
   const today = new Date().toISOString().slice(0, 10);
   return card({
-    label: cat.label,
+    sig: signature(a),
     title: shortTitle(a.title),
-    left: signature(a),
-    right: e ? `${e >= today ? 'Wchodzi w życie' : 'Obowiązuje od'} ${fmtDate(e)} r.` : null,
+    ...(e ? { label: e >= today ? 'Wchodzi w życie' : 'Obowiązuje od', value: fmtDate(e), green: true } : { label: 'Dziennik Ustaw', value: cat.label }),
   });
 }
 
 export async function projectCard(term, number) {
   const p = await fetchProcess(term, number);
   if (!p) return null;
-  const stage = p.eli ? 'Ustawa ogłoszona' : p.closed ? 'Prace zakończone' : PHASES[p.phase]?.label;
   return card({
-    label: 'Projekt ustawy',
+    sig: `Druk nr ${p.number}`,
     title: p.title,
-    left: `Druk nr ${p.number} · ${p.term}. kadencja Sejmu`,
-    right: stage,
+    label: `Projekt ustawy, ${p.term}. kadencja Sejmu`,
+    value: p.eli ? 'Ustawa ogłoszona' : p.closed ? 'Prace zakończone' : PHASES[p.phase]?.label ?? 'W trakcie prac',
   });
 }
 
@@ -111,7 +100,7 @@ export default async function handler(req, res) {
     if (type === 'projekt' && /^\d{1,2}$/.test(a) && /^\d{1,5}$/.test(b)) el = await projectCard(Number(a), b);
     if (type === 'egzamin' && /^\d{4}$/.test(a) && /^\d{1,3}$/.test(b)) {
       const q = find(a, b);
-      if (q) el = card({ label: `Aplikacja ${q.e} · pytanie ${q.n}`, title: plainQ(q), left: DOMAINS[q.d]?.label || 'Egzamin na aplikację', right: 'Sprawdź odpowiedź' });
+      if (q) el = card({ sig: `Pytanie ${q.n}`, title: plainQ(q), label: `Egzamin na aplikację ${q.e}`, value: DOMAINS[q.d]?.label || 'Sprawdź odpowiedź' });
     }
     if (!el) return fallback();
     const png = await renderPng(el);

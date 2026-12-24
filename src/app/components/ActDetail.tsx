@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { Bell, BellRing, CalendarPlus, Check, FileText, Link, Share } from 'lucide-react';
 import { canShare, shareOrCopy } from '../lib/share';
 import { LegalAct } from '../types/LegalAct';
 import { AiSummary } from './AiSummary';
-import { BackBar, Fact } from './ui';
+import { BackBar, Fact, titleClass } from './ui';
 import { Highlight, daysFromToday, effectiveShort, fmtLong, publishedFull } from '../lib/text';
 
 interface Props {
@@ -24,16 +25,18 @@ const isapPage = (a: LegalAct) =>
 const PUBLIC = 'https://app.zmiennikprawny.pl';
 const actPage = (a: LegalAct) => `${PUBLIC}/akt/${a.year}/${a.position}`;
 
-/** Jedno zdanie pod tytułem: czy akt już obowiązuje i od kiedy. */
-function statusLine(a: LegalAct): string {
-  if (a.dead) return a.status === 'nieaktualny tekst jednolity' ? 'To nieaktualny tekst jednolity.' : 'Ten akt już nie obowiązuje.';
-  if (!a.effectiveDate) return 'ISAP nie podaje daty wejścia w życie.';
-  const from = fmtLong(a.effectiveDate);
-  if (daysFromToday(a.effectiveDate) <= 0) return a.entryPlan.some(p => daysFromToday(p.date) > 0)
-    ? `Obowiązuje od ${from}, ale część przepisów wejdzie w życie później.` : `Obowiązuje od ${from}.`;
-  if (a.entryPlan.some(p => daysFromToday(p.date) <= 0)) return `Część przepisów już obowiązuje, reszta od ${from}.`;
-  if (a.entryPlan.length) return `Jeszcze nie obowiązuje. Wchodzi w życie w ${a.entryPlan.length} etapach, pierwszy ${fmtLong(a.entryPlan[0].date)}.`;
-  return `Jeszcze nie obowiązuje. Wchodzi w życie ${from}, ${effectiveShort(a.effectiveDate).replace(/^od /, '')}.`;
+/** Co pokazuje tablica: zdanie, najważniejsza data i dopisek. Bez daty zostaje samo zdanie. */
+function entry(a: LegalAct): { label: string; date?: string; note?: string } {
+  if (a.dead) return { label: a.status === 'nieaktualny tekst jednolity' ? 'To nieaktualny tekst jednolity.' : 'Ten akt już nie obowiązuje.' };
+  if (!a.effectiveDate) return { label: 'ISAP nie podaje daty wejścia w życie.' };
+  const plan = a.entryPlan.map(p => p.date);
+  const left = (iso: string) => ({ 0: 'dziś', 1: 'jutro' }[daysFromToday(iso)] ?? effectiveShort(iso));
+  if (daysFromToday(a.effectiveDate) <= 0) return {
+    label: 'Obowiązuje od', date: a.effectiveDate, note: plan.some(d => daysFromToday(d) > 0) ? 'Część przepisów wejdzie w życie później.' : undefined,
+  };
+  if (plan.some(d => daysFromToday(d) <= 0)) return { label: 'Część przepisów już obowiązuje, reszta od', date: a.effectiveDate, note: left(a.effectiveDate) };
+  if (plan.length) return { label: `Wchodzi w życie w ${plan.length} etapach, pierwszy`, date: plan[0] }; // ile zostało, mówi lista etapów pod datą
+  return { label: 'Wchodzi w życie', date: a.effectiveDate, note: left(a.effectiveDate) };
 }
 
 export function ActDetail({ act: a, search, topics, pushOn, onBack, onToggleTopic, onTag, onBody }: Props) {
@@ -52,37 +55,44 @@ export function ActDetail({ act: a, search, topics, pushOn, onBack, onToggleTopi
   const share = async () => {
     if (await shareOrCopy({ title: `${a.journalNumber} – ${a.title}`, url: actPage(a) }) === 'copied') flash('link');
   };
+  // Jeden temat obserwuje się od razu, przy kilku przycisk prowadzi do listy, na której można wybrać
+  const watch = () => tags.length === 1 ? onToggleTopic(tags[0]) : document.getElementById('tematy')?.scrollIntoView({
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center',
+  });
 
   return (
     <article>
       <BackBar onBack={onBack} />
-      <div className="lg:flex lg:items-start lg:gap-[72px]">
+      <div className="wejscie lg:flex lg:items-start lg:gap-16">
         <div className="min-w-0 lg:flex-1">
-          <p className="small mb-1 lg:hidden">{a.journalNumber}</p>
-          <h1 className={a.title.length > 150 ? 'h1 !text-[22px] sm:!text-[26px]' : 'h1'}><Highlight text={a.title} query={search} /></h1>
-          <p className="mt-2.5 text-lg">{statusLine(a)}</p>
+          <p className="small mb-1.5 lg:hidden">{a.journalNumber}</p>
+          <h1 className={titleClass(a.title)}><Highlight text={a.title.replace(/(\d{1,2}) (?=\p{L}+ \d{4} r\.)/gu, '$1\u00a0').replace(/(\d{4}) (?=r\.)/g, '$1\u00a0')} query={search} /></h1>
+          <EntryBoard act={a} />
 
-          <div className="mt-5 flex flex-wrap gap-2">
-            {a.pdfUrl && <a href={a.pdfUrl} target="_blank" rel="noopener noreferrer" className="btn btn-main">Tekst aktu (PDF)</a>}
-            {upcoming && !a.dead && <a href={`${actPage(a)}/kalendarz.ics`} className="btn">Dodaj do kalendarza</a>}
-            <button type="button" onClick={copySignature} className="btn">{copied === 'sig' ? 'Skopiowano' : 'Kopiuj sygnaturę'}</button>
-            <button type="button" onClick={share} className="btn">{copied === 'link' ? 'Skopiowano' : canShare() ? 'Udostępnij' : 'Kopiuj link'}</button>
+          <div className="mt-3 grid auto-cols-fr grid-flow-col gap-2 sm:flex sm:flex-wrap">
+            {a.pdfUrl && <a href={a.pdfUrl} target="_blank" rel="noopener noreferrer" className={`btn-main ${ACTION}`}><FileText size={22} aria-hidden />Tekst (PDF)</a>}
+            {upcoming && !a.dead && <a href={`${actPage(a)}/kalendarz.ics`} aria-label="Dodaj do kalendarza" className={ACTION}><CalendarPlus size={22} aria-hidden /><span><span className="max-sm:hidden">Do kalendarza</span><span className="sm:hidden">Kalendarz</span></span></a>}
+            {tags.length > 0 && <button type="button" onClick={watch} aria-pressed={tags.length === 1 ? watching : undefined} className={ACTION}>{watching ? <BellRing size={22} aria-hidden /> : <Bell size={22} aria-hidden />}{watching ? 'Obserwujesz' : 'Obserwuj'}</button>}
+            <button type="button" onClick={share} className={ACTION}>{copied === 'link' ? <Check size={22} aria-hidden /> : canShare() ? <Share size={22} aria-hidden /> : <Link size={22} aria-hidden />}{copied === 'link' ? 'Skopiowano' : canShare() ? 'Udostępnij' : 'Kopiuj link'}</button>
           </div>
 
           {a.newer && (
-            <p className="mt-6 border-l-4 border-green pl-4">
+            <p className="mt-6 rounded-[10px] bg-soft px-5 py-4">
               {a.newer.kind === 'consolidated' ? 'To pierwotna wersja, bez późniejszych zmian. Najnowszy tekst jednolity: ' : 'Nowszy tekst znajdziesz przy ustawie: '}
               <a href={`#/DU/${a.newer.year}/${a.newer.pos}`} className="link">Dz.U. {a.newer.year} poz.&nbsp;{a.newer.pos}</a>
             </p>
           )}
 
-          {!a.dead && <EntryPlan act={a} />}
           <AiSummary key={a.id} act={a} />
         </div>
 
-        <aside className="mt-10 lg:mt-1 lg:w-[290px] lg:shrink-0">
-          <dl className="border-t border-ink">
-            <Fact label="Sygnatura">{a.journalNumber}</Fact>
+        <aside className="mt-12 flex flex-col gap-12 lg:mt-1 lg:w-[300px] lg:shrink-0">
+          <dl className="order-2 border-b border-line lg:order-1">
+            <Fact label="Sygnatura">
+              <span className="flex items-center justify-between gap-4">{a.journalNumber}
+                <button type="button" onClick={copySignature} aria-label="Kopiuj sygnaturę" className="link -my-2 min-h-[40px]">{copied === 'sig' ? 'Skopiowano' : 'Kopiuj'}</button>
+              </span>
+            </Fact>
             <Fact label="Ogłoszenie">{a.publicationKnown ? publishedFull(a.publicationDate) : 'brak daty w ISAP'}</Fact>
             <Fact label="Rodzaj">{kind}</Fact>
             {status.length > 0 && <Fact label="Status">{status.join(' ')}</Fact>}
@@ -93,22 +103,22 @@ export function ActDetail({ act: a, search, topics, pushOn, onBack, onToggleTopi
           </dl>
 
           {tags.length > 0 && (
-            <section className="mt-8" aria-labelledby="tematy">
-              <h2 id="tematy" className="h2 rule !text-[19px]">Tematy</h2>
-              <ul>
+            <section className="order-1 lg:order-2" aria-labelledby="tematy">
+              <h2 id="tematy" className="h2 mb-3">Tematy</h2>
+              <ul className="border-b border-line">
                 {tags.map(t => {
                   const on = topics.includes(t.toLowerCase());
                   return (
-                    <li key={t} className="flex items-start justify-between gap-4 border-b border-line py-2.5">
-                      <button type="button" onClick={() => onTag(t)} className="link min-w-0 text-left" title="Pokaż akty z tym tematem">{t}</button>
-                      <button type="button" onClick={() => onToggleTopic(t)} aria-pressed={on} aria-label={`Obserwuj temat: ${t}`} className={`shrink-0 ${on ? 'font-bold' : 'text-muted hover:text-ink'}`}>
-                        {on ? 'Obserwujesz' : 'Obserwuj'}
+                    <li key={t} className="flex items-center justify-between gap-4 border-t border-line">
+                      <button type="button" onClick={() => onTag(t)} className="min-h-[48px] min-w-0 py-2 text-left hover:text-green hover:underline" title="Pokaż akty z tym tematem">{t}</button>
+                      <button type="button" onClick={() => onToggleTopic(t)} aria-pressed={on} aria-label={`${on ? 'Obserwujesz' : 'Obserwuj'} temat: ${t}`} className={`flex min-h-[44px] shrink-0 items-center gap-1.5 text-green hover:underline ${on ? 'font-semibold' : ''}`}>
+                        {on && <Check size={18} aria-hidden />}{on ? 'Obserwujesz' : 'Obserwuj'}
                       </button>
                     </li>
                   );
                 })}
               </ul>
-              <p role="status" className="small mt-2.5">
+              <p role="status" className="small mt-3">
                 {watching ? <a href="#/obserwowane" className="link">{pushOn ? 'Zobacz obserwowane' : 'Włącz powiadomienia'}</a> : 'Obserwuj temat, a zobaczysz kolejne akty w jednym miejscu.'}
               </p>
             </section>
@@ -119,24 +129,33 @@ export function ActDetail({ act: a, search, topics, pushOn, onBack, onToggleTopi
   );
 }
 
-/** Terminy przepisów, które wchodzą w życie wcześniej albo później niż reszta aktu. */
-function EntryPlan({ act: a }: { act: LegalAct }) {
-  if (!a.entryPlan.length && !a.entryNote) return null;
+// Na telefonie ikona nad podpisem, cztery w rzędzie; od 640 px zwykły przycisk z ikoną obok
+const ACTION = 'btn max-sm:min-h-[66px] max-sm:min-w-0 max-sm:flex-col max-sm:gap-1.5 max-sm:px-0.5 max-sm:text-[12px] max-sm:font-normal max-sm:leading-tight max-sm:tracking-[-.01em] sm:[&>svg]:size-[19px]';
+
+/** Tablica z datą: najważniejsza informacja o akcie. Pod nią terminy przepisów, które wchodzą w życie wcześniej albo później. */
+function EntryBoard({ act: a }: { act: LegalAct }) {
+  const { label, date, note } = entry(a);
+  if (!date) return <p className="mt-6 rounded-2xl bg-soft px-5 py-5 text-lg sm:px-8">{label}</p>;
+  const year = date.slice(0, 4);
   return (
-    <section aria-labelledby="etapy" className="mt-9">
-      <h2 id="etapy" className="h2 rule">Kiedy wchodzi w życie</h2>
-      {a.entryNote ? (
-        <p className="mt-3">{a.entryNote} <span className="text-muted">(za ISAP)</span></p>
-      ) : (
-        <ol>
-          {a.entryPlan.map(p => (
-            <li key={p.date} className="border-b border-line py-3 sm:flex sm:gap-7">
-              <span className="block shrink-0 sm:w-[190px]"><b>{fmtLong(p.date)}</b><span className="small block">{effectiveShort(p.date)}</span></span>
-              <span className="block min-w-0">{p.what ?? 'pozostałe przepisy'}</span>
-            </li>
-          ))}
-        </ol>
-      )}
+    <section aria-labelledby="etapy" className="mt-6 rounded-2xl bg-green px-5 py-5 text-white sm:px-8 sm:py-7">
+      <h2 id="etapy" className="sr-only">Kiedy wchodzi w życie</h2>
+      <p>
+        <span>{label}</span>
+        <strong className="mt-1 block text-[clamp(32px,10.4vw,46px)] font-semibold leading-[1.05] tracking-[-.035em] sm:text-[56px] lg:text-[64px]">{fmtLong(date, false)} <span className="text-na-zieleni">{year}</span></strong>
+        {note && <span className="mt-2 block text-na-zieleni">{note}</span>}
+      </p>
+      {a.entryNote ? <p className="mt-5 border-t border-white/25 pt-4">{a.entryNote} <span className="text-na-zieleni">(za ISAP)</span></p>
+        : a.entryPlan.length > 0 && (
+          <ol className="mt-5">
+            {a.entryPlan.map(p => (
+              <li key={p.date} className="border-t border-white/25 py-3 last:pb-0 sm:flex sm:gap-6">
+                <span className="block shrink-0 font-semibold sm:w-[190px]">{fmtLong(p.date)}<span className="block text-[15px] font-normal text-na-zieleni">{effectiveShort(p.date)}</span></span>
+                <span className="block min-w-0">{p.what ?? 'pozostałe przepisy'}</span>
+              </li>
+            ))}
+          </ol>
+        )}
     </section>
   );
 }

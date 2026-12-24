@@ -59,6 +59,7 @@
 - [Aspekty prawne projektu](#aspekty-prawne-projektu)
 - [Historia projektu](#historia-projektu)
 - [Funkcje](#funkcje)
+- [System projektowy](#system-projektowy)
 - [Technologie](#technologie)
 - [Uruchomienie lokalne](#uruchomienie-lokalne)
 - [Struktura projektu](#struktura-projektu)
@@ -138,8 +139,24 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 - **Szczegóły aktu** – sygnatura, data publikacji i wejścia w życie, organ, tematy, link do PDF i do strony w ISAP, kopiowanie sygnatury i linku
 - **Linki do aktów** – każdy akt ma własny adres (np. `/#/DU/2026/1539`), działa przycisk „wstecz”; własne adresy mają też zakładki `/#/obserwowane` i `/#/projekty` oraz wyniki wyszukiwania `/#/szukaj/fraza` (z wyszukiwarki na stronie głównej)
 - **Egzamin na aplikację** – 450 oficjalnych pytań z egzaminów wstępnych na aplikację adwokacką i radcowską z lat 2024–2026: szybka seria 20 pytań, egzamin próbny (150 pytań, 150 minut, próg 100 punktów) i powtórka błędnych odpowiedzi; przy każdym pytaniu poprawna odpowiedź i podstawa prawna, postępy zapisane w przeglądarce. Wejście: „Egzamin” w menu
-- **Ten sam wygląd co strona główna** – jedna czcionka, zielony pasek z wyszukiwarką i proste listy; ekran przewija się tylko w pionie, bez przesuwania na boki i powiększania palcami
+- **Ten sam wygląd co strona główna** – jeden system projektowy (opis niżej), na telefonie dolny pasek jak w aplikacjach na iPhone'a; ekran przewija się tylko w pionie, bez przesuwania na boki i powiększania palcami
+- **Data na pierwszym planie** – ekran aktu zaczyna się zieloną tablicą z datą wejścia w życie i etapami, a „Wkrótce” wykresem najbliższych 14 dni, w którym jeden kwadrat to jeden akt
 - **PWA** – instalacja na ekranie głównym telefonu albo na komputerze (przycisk w stopce: w Chrome i Edge otwiera okno instalacji, w Safari pokazuje obrazkową instrukcję), dopasowanie do notcha i Dynamic Island
+
+## System projektowy
+
+Strona, aplikacja i publiczne strony aktów mają jeden wygląd. Reguły są w `src/styles/index.css` (aplikacja), `api/_lib.js` (publiczne strony aktów) i `styl.css` w repozytorium [zmiennikprawny.pl](https://github.com/piowerb/zmiennikprawny.pl).
+
+| Element | Zasada |
+|---|---|
+| Kolor | biel, atrament `#14211b`, jedna szarość `#55635b`, jedna linia `#dfe5e1`, jedna zieleń `#005130`; czerwień tylko dla błędu i weta |
+| Zielona powierzchnia | zawsze mówi, kiedy coś wchodzi w życie; nie służy do ozdoby |
+| Pismo | na urządzeniach Apple systemowe (San Francisco), wszędzie indziej Hanken Grotesk; tekst 17 px, podpisy 15 px, tytuły 21–72 px |
+| Odstępy | wielokrotności 4 px, treść najwyżej 1160 px szerokości |
+| Listy | linie i typografia zamiast kart i cieni; dzień po lewej, akty po prawej |
+| Zaokrąglenia | 10 px na tym, co można kliknąć, 16 px na tablicy z datą |
+| Ruch | 0,18–0,28 s, tylko w odpowiedzi na działanie; wyłącza się przy ustawieniu „ogranicz ruch” |
+| Dostępność | kontrast co najmniej 4,5:1, widoczny fokus, przyciski główne co najmniej 44 px, obsługa klawiaturą |
 
 ## Technologie
 
@@ -148,7 +165,7 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 | Interfejs | React 18 + TypeScript |
 | Style | Tailwind CSS v4 |
 | Budowanie | Vite 6 |
-| Ikony | Lucide React (tylko w obrazkowej instrukcji instalacji) |
+| Ikony | Lucide React |
 | Dane | API Sejmu RP (ELI i proces legislacyjny) |
 | AI | Cloudflare Workers AI (Gemma 4 26B, zapasowo GLM-4.7 Flash) + Workers KV |
 | Backend | Cloudflare Worker: wyjaśnienia AI, projekty ustaw, akty „Wkrótce” i powiadomienia, harmonogram (Cron Trigger) co 15 minut |
@@ -187,6 +204,7 @@ src/
 │   ├── components/
 │   │   ├── ActList.tsx         # lista aktów pogrupowana po dniach
 │   │   ├── ui.tsx              # wspólne drobiazgi: filtry, komunikaty, pasek „Wróć”
+│   │   ├── DayChart.tsx        # wykres 14 dni w zakładce „Wkrótce”
 │   │   ├── ActDetail.tsx       # szczegóły aktu
 │   │   ├── TopicsPanel.tsx     # obserwowane tematy
 │   │   ├── AiSummary.tsx       # karta „Wyjaśnienie AI”
@@ -230,7 +248,7 @@ api/                            # funkcje serwerowe Vercel – publiczne strony 
 ├── egzamin.js                  # /egzamin… – publiczna baza pytań egzaminacyjnych
 ├── _egzamin.js                 # wspólne: pytania (public/nauka/…json), dziedziny
 ├── og.js                       # /og/… – obrazki podglądu linku (satori + resvg)
-└── _og/                        # czcionka Inter (SIL OFL) i logo do obrazków podglądu
+└── _og/                        # czcionka Hanken Grotesk (SIL OFL) i logo do obrazków podglądu
 worker/
 └── zp-ai-worker.js             # backend: wyjaśnienia AI, projekty ustaw, akty „Wkrótce” i powiadomienia (Cloudflare Worker)
 docs/                           # zrzuty ekranu do README
@@ -355,7 +373,7 @@ Aplikacja jest narzędziem (`noindex`), ale każdy akt ma też publiczną stron�
 | `/projekt/10/3157` | strona projektu: etap, opis Kancelarii Sejmu, przebieg prac; po ogłoszeniu ustawy prowadzi do strony aktu |
 | `/egzamin`, `/egzamin/2026`, `/egzamin/dziedzina/prawo-karne` | publiczna baza 450 pytań z egzaminów wstępnych na aplikację adwokacką i radcowską (2024–2026), według egzaminu i dziedziny |
 | `/egzamin/2026/1` | jedno pytanie: odpowiedzi A–C, poprawna odpowiedź (po kliknięciu), podstawa prawna, źródło i licencja CC BY-SA 4.0; link do ćwiczeń w aplikacji |
-| `/og/akt/2026/1586`, `/og/projekt/10/2644` | obrazek podglądu linku (1200×630, PNG) z tytułem na zielonej karcie – do LinkedIna, Facebooka, Messengera |
+| `/og/akt/2026/1586`, `/og/projekt/10/2644` | obrazek podglądu linku (1200×630, PNG) z tytułem i datą wejścia w życie – do LinkedIna, Facebooka, Messengera |
 | `/sitemap-akty.xml` | mapa witryny (akty z bieżącego i poprzedniego roku, miesiące, tematy, projekty ustaw) |
 
 Wyjaśnienie AI pojawia się na stronie aktu tylko wtedy, gdy już jest w pamięci Workera (`/summary?…&cached=1`). Wizyty Google nigdy nie zlecają nowych wyjaśnień, więc nie zużywają dziennego limitu ani nie generują kosztów.
@@ -402,7 +420,7 @@ Jeśli chcesz użyć tego projektu, rozwinąć go albo wdrożyć u siebie, najpi
 
 ### Licencje komponentów zewnętrznych
 
-Prawa zastrzeżone dotyczą mojego kodu i projektu aplikacji. Projekt korzysta też z bibliotek open source na ich własnych licencjach, m.in. React (MIT), Tailwind CSS (MIT) i ikony Lucide (ISC). Ich prawa należą do autorów tych bibliotek. Wyjaśnienia AI generują modele dostępne w Cloudflare Workers AI (m.in. Gemma od Google), na warunkach tej usługi. Pytania w części „Nauka” pochodzą z materiałów Ministerstwa Sprawiedliwości udostępnionych na licencji CC BY-SA 4.0 i nie są objęte zastrzeżeniem praw do mojego kodu.
+Prawa zastrzeżone dotyczą mojego kodu i projektu aplikacji. Projekt korzysta też z bibliotek open source na ich własnych licencjach, m.in. React (MIT), Tailwind CSS (MIT), ikony Lucide (ISC) i czcionka Hanken Grotesk (SIL OFL 1.1). Ich prawa należą do autorów tych bibliotek. Wyjaśnienia AI generują modele dostępne w Cloudflare Workers AI (m.in. Gemma od Google), na warunkach tej usługi. Pytania w części „Nauka” pochodzą z materiałów Ministerstwa Sprawiedliwości udostępnionych na licencji CC BY-SA 4.0 i nie są objęte zastrzeżeniem praw do mojego kodu.
 
 ---
 

@@ -20,30 +20,28 @@ export default async function handler(req, res) {
 
 const CSS = `
 .lata{display:flex;flex-wrap:wrap;gap:0 24px}
-.lata a{display:inline-flex;align-items:center;min-height:44px;border-bottom:3px solid transparent;text-decoration:none;color:var(--ink)}
-.lata a[aria-current]{border-color:var(--green);font-weight:700}
-.dz a[aria-current]{font-weight:700}
-.dz .m .n{display:inline!important}
+.lata a{display:inline-flex;align-items:center;min-height:44px;border-bottom:2px solid transparent;text-decoration:none;color:var(--ink)}
+.lata a:hover{color:var(--green)}
+.lata a[aria-current]{border-color:var(--green);font-weight:600}
+.dz a[aria-current]{font-weight:600}
 .top{display:flex;align-items:center;justify-content:space-between;min-height:44px}
-.bar{height:5px;background:var(--line);margin-top:0!important}
-.bar i{display:block;height:100%;background:var(--green)}
 .pyt{max-width:720px;margin:0 auto}
 .pyt>*+*{margin-top:20px}
-h1.q{font-size:21px;line-height:1.3;letter-spacing:-.01em;margin-top:8px}
-.opts{display:grid;gap:8px}
-.opt{width:100%;display:flex;align-items:center;gap:12px;text-align:left;border-radius:8px;border:1px solid #6f7f77;background:#fff;padding:10px 16px;min-height:54px;font:inherit;line-height:1.35;color:var(--ink);cursor:pointer}
-.opt:hover{background:#eef4f0}
-.opts.done .opt{cursor:default;background:#fff;border-color:var(--line)}
-.opts.done .opt.ok{border-color:var(--green);background:#dcf2e5;font-weight:700}
-.opts.done .opt.bad{border-color:var(--red);background:#fbe9e7}
-.res{border:0}
-.res summary{margin-left:0;color:var(--green);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;font-weight:400;list-style:none}
-.res summary::-webkit-details-marker{display:none}
+.pyt .bar{margin-top:0}
+h1.q{font-size:21px;line-height:1.32;letter-spacing:-.012em;margin-top:8px}
+.opts{display:grid;gap:10px}
+.opt{width:100%;display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 16px;border:1px solid #7b8a82;border-radius:10px;background:#fff;color:var(--ink);font:inherit;line-height:1.38;text-align:left;cursor:pointer;transition:background var(--ruch),border-color var(--ruch)}
+.opt:hover{border-color:var(--ink);background:var(--soft)}
+.opts.done .opt{cursor:default;background:#fff;border-color:var(--line);color:var(--muted)}
+.opts.done .opt.ok{border-color:var(--green);background:var(--mint);color:var(--ink);font-weight:600}
+.opts.done .opt.bad{border-color:var(--red);background:#fbeceb;color:var(--ink)}
+.res{border:0!important}
+.res summary{display:inline;color:var(--green);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;font-weight:400}
+.res summary::after{content:none}
 .res[open] summary{display:none}
-.res p{margin:0 0 8px}
-.src{max-width:820px}
+.res p{margin:0 0 8px;padding:0}
 .src p+p{margin-top:8px}
-@media (min-width:640px){h1.q{font-size:24px}}
+@media (min-width:640px){h1.q{font-size:26px;line-height:1.25}}
 `;
 
 const breadcrumbLd = items => ({

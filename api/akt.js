@@ -173,16 +173,14 @@ export function render(a, { today = todayPl(), ageDays = 9999, upcoming = false,
   const html = `
 <div class="cols"><div>
 <p class="small">${esc(sig)}</p>
-<h1${a.title.length > 150 ? ' class="long"' : ''} style="margin-top:4px">${esc(a.title).replace(/(\d{4}) (?=r\.)/g, '$1&nbsp;')}</h1>
-<p class="stan" style="margin-top:10px">${esc(when)}</p>
+<h1${a.title.length > 150 ? ' class="long"' : ''} style="margin-top:4px">${esc(a.title).replace(/(\d{1,2}) (?=\p{L}+ \d{4} r\.)/gu, '$1&nbsp;').replace(/(\d{4}) (?=r\.)/g, '$1&nbsp;')}</h1>
+${board(a, { when, plan, note: entryNote, plain: dead || cat.id === 'obwieszczenie' }, today)}
 <div class="btns">
 <a class="btn primary" href="${pdfUrl(a)}" rel="noopener">Tekst aktu (PDF)</a>
 ${calendarDate ? `<a class="btn" href="${actPath(a)}/kalendarz.ics" rel="nofollow">Dodaj do kalendarza</a>` : ''}
 <a class="btn" href="${appUrl(a)}">Otwórz w aplikacji</a>
 </div>
 ${newerBox}
-${plan.length ? `<section><h2>Kiedy wchodzi w życie</h2><ol class="etapy">${plan.map(p => `<li><span class="d"><b>${fmtDate(p.date)}</b><small>${p.date <= today ? 'już obowiązuje' : `za ${dni(daysBetween(today, p.date))}`}</small></span><span>${esc(p.what ?? 'pozostałe przepisy')}</span></li>`).join('')}</ol></section>`
-    : entryNote ? `<section><h2>Kiedy wchodzi w życie</h2><p>${esc(entryNote)} <span class="small">(za ISAP)</span></p></section>` : ''}
 ${ai}
 ${list('Zmienia akty', changed.map(refRow))}
 ${list('Uchyla akty', repealed.map(refRow))}
@@ -210,6 +208,21 @@ ${published && published >= '2000' && a.entryIntoForce && (cat.id === 'ustawa' |
   return page({ title, description, path: actPath(a), body: html, jsonLd, ogType: 'article', back: { href: '/akty', label: 'Nowe akty' }, image: `${SITE}/og/akt/${a.year}/${a.pos}` });
 }
 
+/** Tablica z datą: najważniejsza informacja o akcie, a pod nią terminy przepisów, które wchodzą w życie wcześniej albo później. */
+function board(a, { when, plan, note, plain }, today) {
+  const main = a.entryIntoForce;
+  if (plain || !main) return `<p class="tablica szara">${esc(when)}</p>`;
+  const started = plan.some(p => p.date <= today);
+  const [label, date] = main <= today ? ['Obowiązuje od', main]
+    : started ? ['Część przepisów już obowiązuje, reszta od', main]
+      : plan.length ? [`Wchodzi w życie w ${plan.length} etapach, pierwszy`, plan[0].date] : ['Wchodzi w życie', main];
+  const [, day, year] = fmtDate(date).match(/^(.+) (\d{4})$/);
+  const stages = plan.map(p => `<li><span class="d"><b>${fmtDate(p.date)}</b><small>${p.date <= today ? 'już obowiązuje' : `za ${dni(daysBetween(today, p.date))}`}</small></span><span>${esc(p.what ?? 'pozostałe przepisy')}</span></li>`);
+  return `<section class="tablica" aria-label="Kiedy wchodzi w życie" style="margin-top:24px"><p>${label} <strong>${day} <i>${year}</i></strong></p>
+<p>${esc(when)}</p>
+${stages.length ? `<ol class="etapy">${stages.join('')}</ol>` : note ? `<p style="margin-top:12px">${esc(note)} (za ISAP)</p>` : ''}</section>`;
+}
+
 function aiSection(s, a) {
   const list = arr => (Array.isArray(arr) ? arr.filter(x => typeof x === 'string' && x.trim()) : []);
   const zmiany = list(s.zmiany);
@@ -221,10 +234,11 @@ function aiSection(s, a) {
   };
   return `
 <section><h2>Co się zmienia</h2>
-<p>${esc(s.czego)}</p>
+<p class="small" style="margin-top:4px">Wyjaśnienie napisało AI na podstawie ${s.truncated ? 'początku aktu, bo cały tekst jest bardzo długi' : 'tekstu aktu'}.</p>
+<p style="margin-top:12px">${esc(s.czego)}</p>
 ${s.kogo ? `<p style="margin-top:8px"><b>Kogo dotyczy:</b> ${esc(s.kogo)}</p>` : ''}
-${zmiany.length ? `<ul class="zmiany" style="margin-top:12px">${zmiany.map(change).join('')}</ul>` : ''}
-<p class="small" style="margin-top:12px">Wyjaśnienie napisało AI na podstawie ${s.truncated ? 'początku aktu, bo cały tekst jest bardzo długi' : 'tekstu aktu'}. Może zawierać błędy, wiążący jest tekst w Dzienniku Ustaw. <a href="${LANDING}/#kontakt" data-report="${esc(signature(a))}">Zgłoś błąd</a></p>
+${zmiany.length ? `<ul class="zmiany" style="margin-top:20px">${zmiany.map(change).join('')}</ul>` : ''}
+<p class="small" style="margin-top:12px">Wyjaśnienie może zawierać błędy, wiążący jest tekst w Dzienniku Ustaw. <a href="${LANDING}/#kontakt" data-report="${esc(signature(a))}">Zgłoś błąd</a></p>
 <script>${REPORT_SCRIPT}</script>
 </section>
 ${pytania.length ? `<section><h2>Pytania</h2><div style="margin-top:0">${pytania.map(p => `<details><summary>${esc(p.q)}</summary><p>${esc(p.a)}</p></details>`).join('')}</div></section>` : ''}`;

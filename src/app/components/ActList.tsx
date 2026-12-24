@@ -1,6 +1,6 @@
 import { LegalAct } from '../types/LegalAct';
 import { isConsolidated } from '../../shared/status.js';
-import { CATEGORY, Highlight, dayHeading, fmtLong, inForceFrom, listTitle, otherDates } from '../lib/text';
+import { CATEGORY, Highlight, dayHeading, daysFromToday, effectiveShort, fmtLong, inForceFrom, listTitle, otherDates } from '../lib/text';
 import { Message } from './ui';
 
 interface Props {
@@ -14,22 +14,33 @@ interface Props {
   empty?: Parameters<typeof Message>[0];
 }
 
+export const daySection = (iso: string) => `dzien-${iso.slice(0, 10)}`;
+
+/** Rozkład: dzień po lewej (na telefonie nad listą), akty po prawej. Dzień zostaje widoczny przy przewijaniu. */
 export function ActList({ acts, search, groupBy, heading, onOpen, empty }: Props) {
   if (acts.length === 0) return empty ? <Message {...empty} /> : null;
 
-  const groups: { key: string; heading: string; items: LegalAct[] }[] = [];
-  if (groupBy === 'none') groups.push({ key: 'all', heading: heading ?? '', items: acts });
+  const groups: { id?: string; date: string; name: string; items: LegalAct[] }[] = [];
+  if (groupBy === 'none') groups.push({ date: heading ?? '', name: '', items: acts });
   else for (const a of acts) {
-    const date = groupBy === 'effective' ? a.effectiveDate! : a.publicationDate;
-    const key = date.slice(0, 10);
+    const iso = groupBy === 'effective' ? a.effectiveDate! : a.publicationDate;
+    const id = daySection(iso);
     const last = groups[groups.length - 1];
-    if (last && last.key === key) last.items.push(a);
-    else groups.push({ key, heading: dayHeading(date), items: [a] });
+    if (last && last.id === id) last.items.push(a);
+    else {
+      const h = dayHeading(iso);
+      groups.push({ id, date: h.date, name: groupBy === 'effective' && daysFromToday(iso) > 1 ? `${h.name}, ${effectiveShort(iso)}` : h.name, items: [a] });
+    }
   }
 
   return groups.map(g => (
-    <section key={g.key} aria-label={g.heading} className="mb-8">
-      <h2 className="h2 rule sticky top-0 z-10 bg-white pt-2">{g.heading}</h2>
+    <section key={g.id ?? 'all'} id={g.id} aria-label={[g.date, g.name].filter(Boolean).join(', ')} className="mb-10 md:mb-14 md:grid md:grid-cols-[200px_1fr] md:gap-8 lg:gap-16">
+      <div className="sticky top-0 z-10 -mx-5 bg-white/95 px-5 backdrop-blur-xl sm:-mx-6 sm:px-6 md:static md:m-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
+        <h2 className="flex items-baseline justify-between gap-4 py-2.5 md:sticky md:top-0 md:block md:py-3">
+          <span className="text-[21px] font-semibold leading-tight tracking-[-.018em] md:block md:text-[28px]">{g.date}</span>
+          {g.name && <span className="small font-normal md:mt-1 md:block">{g.name}</span>}
+        </h2>
+      </div>
       <ul>
         {g.items.map(a => <li key={a.id}><ActRow act={a} search={search} groupBy={groupBy} onOpen={onOpen} /></li>)}
       </ul>
@@ -38,23 +49,32 @@ export function ActList({ acts, search, groupBy, heading, onOpen, empty }: Props
 }
 
 function ActRow({ act: a, search, groupBy, onOpen }: { act: LegalAct; search: string; groupBy: Props['groupBy']; onOpen: Props['onOpen'] }) {
-  const number = groupBy === 'none' ? `${a.year} poz. ${a.position}` : String(a.position);
-  // We „Wkrótce” data wejścia w życie jest już w nagłówku, więc obok tytułu stoi data ogłoszenia
-  const when = groupBy === 'effective' ? `ogłoszono ${fmtLong(a.publicationDate, false)}` : inForceFrom(a);
+  const number = groupBy === 'none' ? `${a.year} poz. ${a.position}` : `poz. ${a.position}`;
+  // We „Wkrótce” data wejścia w życie jest już w nagłówku, więc przy tytule stoi data ogłoszenia
+  const when = groupBy === 'effective' ? '' : inForceFrom(a);
+  const published = groupBy === 'effective' ? `ogłoszono ${fmtLong(a.publicationDate, false)}` : '';
   const note = groupBy === 'none' && isConsolidated(a) && !a.dead ? 'aktualny tekst jednolity' : a.dead ? '' : otherDates(a);
+  const ahead = !a.dead && !!a.effectiveDate && daysFromToday(a.effectiveDate) >= 0;
   return (
     <a
       href={`#/${a.id}`}
       onClick={e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); onOpen(a); }}
-      className="block border-b border-line py-[11px] hover:bg-[#eef4f0] sm:-mx-2.5 sm:flex sm:gap-6 sm:px-2.5 sm:py-[13px]"
+      className="wiersz lg:flex lg:gap-6 lg:py-4"
     >
-      <span className={`hidden shrink-0 text-muted sm:block ${groupBy === 'none' ? 'w-[118px]' : 'w-12'}`}>{number}</span>
-      <span className="block min-w-0 flex-1 leading-[1.42] sm:leading-normal"><Highlight text={listTitle(a.title)} query={search} /></span>
-      <span className="hidden w-[130px] shrink-0 text-muted md:block">{CATEGORY[a.category]}</span>
-      <span className="small mt-0.5 block sm:hidden">{[groupBy === 'none' ? number : `poz. ${number}`, when, note].filter(Boolean).join(', ')}</span>
-      <span className="hidden w-[190px] shrink-0 text-right sm:block">
-        {when}{note && <span className="small block leading-tight">{note}</span>}
+      {when && (
+        <span className="hidden w-[184px] shrink-0 lg:block">
+          <span className={ahead ? 'font-semibold' : 'text-muted'}>{when}</span>
+          {note && <span className="small block">{note}</span>}
+        </span>
+      )}
+      <span className="block min-w-0 flex-1 leading-[1.42] lg:leading-normal">
+        <Highlight text={listTitle(a.title)} query={search} />
+        {!when && note && <span className="small hidden lg:block">{note}</span>}
       </span>
+      <span className="small mt-1 block lg:hidden">
+        {when && <><span className={ahead ? 'font-semibold text-ink' : ''}>{when}</span>, </>}{[number, published, note].filter(Boolean).join(', ')}
+      </span>
+      <span className="small hidden w-[168px] shrink-0 pt-0.5 text-right lg:block">{number}<span className="block">{published || CATEGORY[a.category]}</span></span>
     </a>
   );
 }

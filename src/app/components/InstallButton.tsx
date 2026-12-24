@@ -72,7 +72,7 @@ export function InstallButton() {
 
   return (
     <div>
-      <button type="button" onClick={onClick} aria-expanded={deferred ? undefined : hint} className="link min-h-[34px]">{label}</button>
+      <button type="button" onClick={onClick} aria-expanded={deferred ? undefined : hint} className="min-h-[32px] hover:text-ink hover:underline">{label}</button>
       {hint && manual && <InstallGuide guide={manual} />}
     </div>
   );

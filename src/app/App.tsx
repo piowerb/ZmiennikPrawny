@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Bell, CalendarDays, FileText, GraduationCap, Landmark, Search, X, type LucideIcon } from 'lucide-react';
 import { fetchActByEli, fetchQuickList, fetchRecentLegalActs, fetchUpcomingActs, parseSignature, searchAllActs } from './services/isapService';
 import { LegalAct, LegalActCategory } from './types/LegalAct';
 import { ActList } from './components/ActList';
+import { DayChart } from './components/DayChart';
 import { ActDetail } from './components/ActDetail';
 import { TopicsPanel } from './components/TopicsPanel';
 import { daysFromToday, matches, searchTerms } from './lib/text';
@@ -29,8 +31,9 @@ const FILTERS: { id: 'all' | LegalActCategory; label: string }[] = [
   { id: 'rozporzadzenie', label: 'Rozporządzenia' },
   { id: 'ogloszenie', label: 'Obwieszczenia' },
 ];
-const HEADINGS: Record<Tab, string> = {
-  latest: 'Nowe akty', soon: 'Wkrótce wejdą w życie', watch: 'Obserwowane tematy', projects: 'Projekty ustaw',
+// Druga część tytułu jest tylko na komputerze; na telefonie obok tytułu stoi filtr
+const HEADINGS: Record<Tab, [string, string?]> = {
+  latest: ['Nowe akty'], soon: ['Wkrótce', 'wejdą w życie'], watch: ['Obserwowane tematy'], projects: ['Projekty', 'ustaw'],
 };
 const SOON_DAYS = 14;
 const ELI_HASH = /^#\/(DU\/\d{4}\/\d+)$/;
@@ -364,53 +367,50 @@ export default function App() {
   const isDetail = !!(selected || selectedProject);
   const clearFilters = () => { setSearch(''); setRefine(null); setFilter('all'); };
 
-  // Na telefonie krótsze nazwy, żeby całe menu zmieściło się w jednym rzędzie
-  const menu: { id: Tab | 'learn'; label: string; short: string; dot?: boolean }[] = [
-    { id: 'latest', label: 'Nowe akty', short: 'Nowe' },
-    { id: 'soon', label: 'Wkrótce', short: 'Wkrótce' },
-    { id: 'watch', label: 'Obserwowane', short: 'Tematy', dot: watchedNew > 0 },
-    { id: 'projects', label: 'Projekty ustaw', short: 'Projekty' },
-    { id: 'learn', label: 'Egzamin', short: 'Egzamin' },
+  // Na telefonie menu jest dolnym paskiem z ikonami i krótszymi nazwami
+  const menu: { id: Tab | 'learn'; label: string; short: string; icon: LucideIcon; dot?: boolean }[] = [
+    { id: 'latest', label: 'Nowe akty', short: 'Nowe', icon: FileText },
+    { id: 'soon', label: 'Wkrótce', short: 'Wkrótce', icon: CalendarDays },
+    { id: 'watch', label: 'Obserwowane', short: 'Tematy', icon: Bell, dot: watchedNew > 0 },
+    { id: 'projects', label: 'Projekty ustaw', short: 'Projekty', icon: Landmark },
+    { id: 'learn', label: 'Egzamin', short: 'Egzamin', icon: GraduationCap },
   ];
   // Akt otwarty z linku w zakładce „Projekty” należy do aktów, nie do projektów
   const current = learn ? 'learn' : selected && tab === 'projects' ? 'latest' : tab;
   // W szczegółach i w trakcie testu telefon pokazuje tylko treść z paskiem „Wróć” albo „Zakończ”
-  const bare = isDetail || quiz ? 'hidden sm:block' : '';
+  const bare = isDetail || quiz ? 'max-lg:hidden' : '';
   const view = { search, onOpen: openAct };
-
-  const nav = (cls: string, short: boolean) => (
-    <nav aria-label="Menu" className={cls}>
-      {menu.map(m => (
-        <button key={m.id} type="button" onClick={() => go(m.id)} aria-current={current === m.id ? 'page' : undefined} className="tab min-h-[48px] whitespace-nowrap text-green">
-          {short ? m.short : m.label}
-          {m.dot && <span className="ml-1 inline-block size-[7px] rounded-full bg-red align-super"><span className="sr-only"> – nowe akty</span></span>}
-        </button>
-      ))}
-    </nav>
-  );
+  const searchLabel = current === 'projects' ? 'Tytuł albo numer druku' : 'Tytuł, temat albo numer';
+  const dot = <span className="size-2 rounded-full bg-red"><span className="sr-only"> – nowe akty</span></span>;
 
   return (
-    <div ref={mainRef} className="h-full overflow-y-auto overflow-x-hidden overscroll-none">
+    <>
+    <div ref={mainRef} className={`h-full overflow-y-auto overflow-x-hidden overscroll-none ${quiz ? '' : 'nad-paskiem'}`}>
       <header className={`${bare} pt-[env(safe-area-inset-top)]`}>
-        <div className="wrap flex items-end justify-between gap-6">
-          <a href="https://zmiennikprawny.pl" className="flex items-center gap-2.5 py-2.5 text-[19px] font-bold sm:text-xl"><img src={logo} alt="" className="size-[34px] sm:size-9" />ZmiennikPrawny</a>
-          {nav('hidden gap-6 md:flex', false)}
+        <div className="wrap flex items-center gap-3 py-2 lg:min-h-[72px] lg:gap-10">
+          <a href="https://zmiennikprawny.pl" className="flex shrink-0 items-center gap-2.5 font-semibold tracking-[-.01em]">
+            <img src={logo} alt="" className="size-9 lg:size-8" /><span className={learn ? 'py-2.5' : 'sr-only lg:not-sr-only'}>ZmiennikPrawny</span>
+          </a>
+          <nav aria-label="Menu" className="hidden gap-7 text-[15px] lg:flex">
+            {menu.map(m => (
+              <button key={m.id} type="button" onClick={() => go(m.id)} aria-current={current === m.id ? 'page' : undefined}
+                className={`flex min-h-[44px] items-center gap-1.5 whitespace-nowrap border-b-2 hover:text-green ${current === m.id ? 'border-green font-semibold' : 'border-transparent'}`}>
+                {m.label}{m.dot && dot}
+              </button>
+            ))}
+          </nav>
+          {!learn && (
+            <form role="search" className="relative min-w-0 flex-1 lg:ml-auto lg:max-w-[340px]" onSubmit={e => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); }}>
+              <Search size={20} aria-hidden className="pointer-events-none absolute left-3.5 top-[13px] text-muted" />
+              <input type="search" enterKeyHint="search" value={search} aria-label={searchLabel} placeholder={searchLabel}
+                onChange={e => { setSearch(e.target.value); if (isDetail) go(current); }} className="field w-full !pl-[42px] !pr-11" />
+              {search && <button type="button" onClick={() => setSearch('')} aria-label="Wyczyść wyszukiwanie" className="absolute right-0 top-0 grid size-12 place-items-center text-muted hover:text-ink"><X size={20} aria-hidden /></button>}
+            </form>
+          )}
         </div>
       </header>
 
-      {!learn && (
-        <form role="search" className={`${bare} bg-green`} onSubmit={e => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); }}>
-          <div className="wrap flex gap-2 py-3.5 sm:py-5">
-            <input type="search" enterKeyHint="search" value={search} aria-label={current === 'projects' ? 'Tytuł albo numer druku' : 'Tytuł, temat albo numer aktu'}
-              placeholder={current === 'projects' ? 'Tytuł albo numer druku' : 'Tytuł, temat albo numer'}
-              onChange={e => { setSearch(e.target.value); if (isDetail) go(current); }} className="field flex-1 !border-0" />
-            <button type="submit" className="shrink-0 rounded-lg bg-[#bfe3d0] px-[18px] font-bold text-[#00331e] hover:bg-[#d6f0e3] sm:px-7">Szukaj</button>
-          </div>
-        </form>
-      )}
-      <div className={`${bare} border-b border-line md:!hidden`}>{nav('wrap flex justify-between text-sm min-[380px]:text-base', true)}</div>
-
-      <main className={learn ? '' : 'wrap pb-12 pt-0 sm:pt-7'}>
+      <main className={learn ? '' : `wrap pb-14 lg:pb-20 ${isDetail ? 'lg:pt-6' : 'pt-3 lg:pt-14'}`}>
         {learn ? <Learn onQuiz={setQuiz} /> : selected ? (
           <ActDetail act={selected} search={search} topics={topics} pushOn={push === 'on'} onBack={closeAct} onToggleTopic={toggleTopic}
             onTag={t => applyRefine('tag', t)} onBody={b => applyRefine('body', b)} />
@@ -418,17 +418,17 @@ export default function App() {
           <ProjectDetail project={selectedProject} search={search} onBack={closeAct} />
         ) : (
           <>
-            <div className="mb-3 flex flex-wrap items-end justify-between gap-x-8 sm:mb-4">
-              <h1 className={`h1 ${tab === 'watch' ? 'py-5 sm:py-0' : 'sr-only sm:not-sr-only'}`}>{HEADINGS[tab]}</h1>
+            <div className="mb-3 flex min-h-[44px] items-center justify-between gap-x-4 gap-y-4 lg:mb-10 lg:flex-wrap lg:gap-x-8">
+              <h1 className="h1 shrink-0 max-w-full">{HEADINGS[tab][0]}{HEADINGS[tab][1] && <span className="max-lg:hidden"> {HEADINGS[tab][1]}</span>}</h1>
               {tab === 'projects' ? <Filters label="Etap prac" items={phaseFilters} value={phase} onChange={setPhase} />
                 : tab !== 'watch' && <Filters label="Rodzaj aktu" items={FILTERS} value={filter} onChange={setFilter} />}
             </div>
 
             {refine && tab !== 'projects' && (
-              <p className="mb-4">{refine.kind === 'tag' ? 'Temat' : 'Organ'}: <b>{refine.value}</b>. <button type="button" onClick={() => setRefine(null)} className="link">Pokaż wszystkie</button></p>
+              <p className="mb-6">{refine.kind === 'tag' ? 'Temat' : 'Organ'}: <b>{refine.value}</b>. <button type="button" onClick={() => setRefine(null)} className="link">Pokaż wszystkie</button></p>
             )}
             {missingAct && (
-              <p role="alert" className="mb-4 border-l-4 border-red pl-4">
+              <p role="alert" className="mb-6 rounded-[10px] bg-[#fbeceb] px-5 py-4">
                 Nie udało się otworzyć aktu {missingAct}. Sprawdź numer pozycji albo wpisz sygnaturę w wyszukiwarkę. <button type="button" onClick={() => setMissingAct(null)} className="link">Zamknij</button>
               </p>
             )}
@@ -446,10 +446,10 @@ export default function App() {
                 <Message title="Nie udało się pobrać projektów ustaw" text="Sprawdź połączenie z internetem i spróbuj ponownie." action={{ label: 'Spróbuj ponownie', onClick: loadProjects }} />
               ) : projState !== 'done' ? <ListSkeleton /> : (
                 <>
-                  {phase !== 'all' && <p className="mb-4">{PHASE_META[phase].hint}.</p>}
+                  {phase !== 'all' && <p className="mb-5 text-muted">{PHASE_META[phase].hint}.</p>}
                   <ProjectList projects={projShown} search={search} onOpen={openProject}
                     empty={{ title: 'Brak pasujących projektów', text: 'Lista obejmuje projekty z ruchem w ostatnich 120 dniach. Spróbuj zmienić etap lub frazę.', action: query || phase !== 'all' ? { label: 'Wyczyść filtry', onClick: () => { setSearch(''); setPhase('all'); } } : undefined }} />
-                  <p className="small mt-4">
+                  <p className="small mt-6">
                     Projekty, nad którymi trwały prace w ostatnich 120 dniach.{projUpdated && ` Aktualizacja: ${new Date(projUpdated).toLocaleString('pl-PL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.`}
                   </p>
                 </>
@@ -490,6 +490,7 @@ export default function App() {
               )
             ) : tab === 'soon' ? (
               <>
+                {soon.length > 0 && <DayChart acts={soon} days={SOON_DAYS} />}
                 <ActList {...view} acts={soon} groupBy="effective"
                   empty={query || refine || filter !== 'all'
                     ? { title: 'Nic pasującego nie wchodzi w życie w ciągu 14 dni', text: query ? `Starsze akty z frazą „${query}” znajdziesz w zakładce „Nowe akty”.` : 'Spróbuj zmienić filtry.', action: query ? { label: 'Szukaj w nowych aktach', onClick: () => setTab('latest') } : { label: 'Wyczyść filtry', onClick: clearFilters } }
@@ -505,29 +506,41 @@ export default function App() {
       </main>
 
       {!quiz && (
-        <footer className="small border-t border-line">
-          <div className="wrap flex flex-wrap justify-between gap-x-16 gap-y-6 pb-[calc(32px+env(safe-area-inset-bottom))] pt-7">
+        <footer className="small bg-soft">
+          <div className="wrap flex flex-wrap justify-between gap-x-16 gap-y-8 py-10 lg:py-12">
             <div className="max-w-[520px]">
               <p><b className="text-ink">ZmiennikPrawny</b> to niezależny serwis, niezwiązany z Sejmem ani rządem. Dane o aktach pochodzą z API Sejmu.</p>
               <p className="mt-2">Informacje nie są poradą prawną. Moc prawną ma wyłącznie tekst ogłoszony w Dzienniku Ustaw.</p>
             </div>
-            <div className="flex gap-x-14">
-              <ul className="space-y-1">
-                <li><a href="/kalendarz" className="hover:underline">Kalendarz</a></li>
-                <li><a href="/vacatio-legis" className="hover:underline">Vacatio legis</a></li>
-                <li><a href="/dla-stron" className="hover:underline">Widżet i RSS</a></li>
+            <div className="flex flex-wrap gap-x-14 [&_a]:inline-block [&_a]:py-1 [&_a:hover]:text-ink [&_a:hover]:underline">
+              <ul>
+                <li><a href="/kalendarz">Kalendarz</a></li>
+                <li><a href="/vacatio-legis">Vacatio legis</a></li>
+                <li><a href="/dla-stron">Widżet i RSS</a></li>
                 <li><InstallButton /></li>
               </ul>
-              <ul className="space-y-1">
-                <li><a href="https://zmiennikprawny.pl/jak-powstal" className="hover:underline">O projekcie</a></li>
-                <li><a href="https://zmiennikprawny.pl/prywatnosc" className="hover:underline">Prywatność</a></li>
-                <li><a href="https://zmiennikprawny.pl/regulamin" className="hover:underline">Regulamin</a></li>
-                <li><a href="https://github.com/piowerb/ZmiennikPrawny" target="_blank" rel="noopener noreferrer" className="hover:underline">Kod na GitHubie</a></li>
+              <ul>
+                <li><a href="https://zmiennikprawny.pl/jak-powstal">O projekcie</a></li>
+                <li><a href="https://zmiennikprawny.pl/prywatnosc">Prywatność</a></li>
+                <li><a href="https://zmiennikprawny.pl/regulamin">Regulamin</a></li>
+                <li><a href="https://github.com/piowerb/ZmiennikPrawny" target="_blank" rel="noopener noreferrer">Kod na GitHubie</a></li>
               </ul>
             </div>
           </div>
         </footer>
       )}
     </div>
+
+    {!quiz && (
+      <nav aria-label="Menu" className="pasek">
+        {menu.map(m => (
+          <button key={m.id} type="button" onClick={() => go(m.id)} aria-current={current === m.id ? 'page' : undefined}>
+            <span className="relative"><m.icon size={24} strokeWidth={current === m.id ? 2.1 : 1.7} aria-hidden />{m.dot && <span className="absolute -right-0.5 -top-0.5 flex">{dot}</span>}</span>
+            {m.short}
+          </button>
+        ))}
+      </nav>
+    )}
+    </>
   );
 }
