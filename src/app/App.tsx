@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Bell, CalendarDays, FileText, GraduationCap, Landmark, Search, X, type LucideIcon } from 'lucide-react';
 import { fetchActByEli, fetchQuickList, fetchRecentLegalActs, fetchUpcomingActs, parseSignature, searchAllActs } from './services/isapService';
 import { LegalAct, LegalActCategory } from './types/LegalAct';
@@ -12,7 +12,6 @@ import { Project, ProjectPhase } from './types/Project';
 import { fetchProjects, termOf } from './services/projectsService';
 import { ProjectList } from './components/ProjectList';
 import { ProjectDetail } from './components/ProjectDetail';
-import { Learn } from './components/Learn';
 import { InstallButton } from './components/InstallButton';
 import { Filters, ListSkeleton, Message } from './components/ui';
 import { PHASE_META, PHASE_ORDER, matchesProject } from './lib/phases';
@@ -20,6 +19,13 @@ import { PushState, disablePush, enablePush, getPushState, syncPushTopics } from
 
 // @ts-ignore
 import logo from '../imports/logo_zmiennikprawny_96.webp';
+
+// Egzamin to osobny plik: lista aktów pokazuje się szybciej, a plik dociąga się w tle zaraz po niej.
+// Gdy się nie pobierze (brak sieci albo w międzyczasie wyszła nowa wersja), pomaga odświeżenie.
+const loadLearn = () => import('./components/Learn');
+const Learn = lazy(() => loadLearn().then(m => ({ default: m.Learn })).catch(() => ({
+  default: (_: { onQuiz: (on: boolean) => void }) => <div className="wrap"><Message title="Nie udało się wczytać egzaminu" text="Odśwież stronę i spróbuj ponownie." action={{ label: 'Odśwież', onClick: () => window.location.reload() }} /></div>,
+})));
 
 type Tab = 'latest' | 'soon' | 'watch' | 'projects';
 type LoadState = 'idle' | 'loading' | 'error' | 'done';
@@ -183,6 +189,7 @@ export default function App() {
     if (loading || projPrefetched.current || projState !== 'idle') return;
     const run = () => {
       projPrefetched.current = true;
+      loadLearn().catch(() => {});
       setProjState(s => (s === 'idle' ? 'loading' : s));
       fetchProjects()
         .then(data => { setProjects(data.projects); setProjUpdated(data.updated); setProjState('done'); })
@@ -411,7 +418,7 @@ export default function App() {
       </header>
 
       <main className={learn ? '' : `wrap pb-14 lg:pb-20 ${isDetail ? 'lg:pt-6' : 'pt-3 lg:pt-14'}`}>
-        {learn ? <Learn onQuiz={setQuiz} /> : selected ? (
+        {learn ? <Suspense fallback={<div className="wrap py-6"><ListSkeleton /></div>}><Learn onQuiz={setQuiz} /></Suspense> : selected ? (
           <ActDetail act={selected} search={search} topics={topics} pushOn={push === 'on'} onBack={closeAct} onToggleTopic={toggleTopic}
             onTag={t => applyRefine('tag', t)} onBody={b => applyRefine('body', b)} />
         ) : selectedProject ? (

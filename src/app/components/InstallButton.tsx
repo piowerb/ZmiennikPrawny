@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
-import { InstallGuide, type Guide } from './InstallGuide';
+import { Suspense, lazy, useEffect, useState } from 'react';
+import type { Guide } from './InstallGuide';
+
+const InstallGuide = lazy(() => import('./InstallGuide').then(m => ({ default: m.InstallGuide })).catch(() => ({ default: (_: { guide: Guide }) => <></> })));
 
 // Instalacja aplikacji (PWA) – przycisk w stopce.
 // Chrome i Edge dają zdarzenie beforeinstallprompt: przycisk otwiera wtedy systemowe okienko instalacji.
@@ -73,7 +75,7 @@ export function InstallButton() {
   return (
     <div>
       <button type="button" onClick={onClick} aria-expanded={deferred ? undefined : hint} className="min-h-[32px] hover:text-ink hover:underline">{label}</button>
-      {hint && manual && <InstallGuide guide={manual} />}
+      {hint && manual && <Suspense fallback={null}><InstallGuide guide={manual} /></Suspense>}
     </div>
   );
 }
