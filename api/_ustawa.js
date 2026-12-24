@@ -64,7 +64,9 @@ async function lawPage(law, a) {
   const n = changes.length;
   const since = changes.length ? changes[changes.length - 1].date.slice(0, 4) : '';
 
-  const board = next ? `<div class="tablica"><p>Najbliższa zmiana wejdzie w życie</p><strong>${fmtDate(next.date)}</strong><p>za ${dni(daysBetween(today, next.date))}${future.length > 1 ? `, a potem jeszcze ${future.length - 1} ${plural(future.length - 1, 'ogłoszona zmiana', 'ogłoszone zmiany', 'ogłoszonych zmian')}` : ''}</p></div>`
+  const atOnce = future.filter(c => c.date === next.date).length;
+  const later = future.length - atOnce;
+  const board = next ? `<div class="tablica"><p>${atOnce > 1 ? 'Najbliższe zmiany wejdą' : 'Najbliższa zmiana wejdzie'} w życie</p><strong>${fmtDate(next.date)}</strong><p>za ${dni(daysBetween(today, next.date))}${atOnce > 1 ? `, ${atOnce} ${plural(atOnce, 'zmiana', 'zmiany', 'zmian')} naraz` : ''}${later ? `, a później jeszcze ${later} ${plural(later, 'zmiana', 'zmiany', 'zmian')}` : ''}</p></div>`
     : last ? `<div class="tablica"><p>Ostatnia zmiana obowiązuje od</p><strong>${fmtDate(last.date)}</strong><p>Na razie nie ogłoszono kolejnych zmian.</p></div>` : '';
 
   const item = c => {
@@ -121,7 +123,7 @@ ${fact('Źródło', `<a href="${isapUrl(law)}" rel="noopener">Strona ustawy w IS
   });
 }
 
-/** Kolumna to rok, kwadrat to jedna zmiana; pusty kwadrat dopiero wejdzie w życie. */
+/** Kolumna to rok, kwadrat to jedna zmiana; pusty dopiero wejdzie w życie. Przy ustawach zmienianych bardzo często kwadraty stają się kreskami, żeby wykres nie zajął całego ekranu. */
 function chart(changes, today) {
   const first = Number(changes[changes.length - 1].date.slice(0, 4));
   const lastYear = Math.max(Number(today.slice(0, 4)), Number(changes[0].date.slice(0, 4)));
@@ -130,15 +132,18 @@ function chart(changes, today) {
   const top = Math.max(...byYear.map(l => l.length));
   const w = Math.max(cols, 40) * 10;
   const step = w / cols;
+  const pitch = Math.min(10, 140 / top);
+  const flat = pitch < 10;
+  const tall = flat ? pitch * .72 : 8;
   const squares = byYear.flatMap((list, i) => list.map((c, k) => {
-    const potem = c.date > today, s = potem ? 6.6 : 8, o = potem ? .7 : 0;
-    return `<rect x="${+(i * step + (step - 8) / 2 + o).toFixed(1)}" y="${(top - k - 1) * 10 + 1 + o}" width="${s}" height="${s}" rx="1.5"${potem ? ' class="potem"' : ''}/>`;
+    const potem = c.date > today, o = potem ? (flat ? .4 : .7) : 0;
+    return `<rect x="${+(i * step + (step - 8) / 2 + o).toFixed(1)}" y="${+((top - k - 1) * pitch + 1 + o).toFixed(2)}" width="${8 - 2 * o}" height="${+(tall - 2 * o).toFixed(2)}" rx="${flat ? .6 : 1.5}"${potem ? ` class="potem"${flat ? ' style="stroke-width:.8"' : ''}` : ''}/>`;
   })).join('');
   const busiest = byYear.reduce((b, l, i) => (l.length > b.n ? { n: l.length, y: first + i } : b), { n: 0, y: first });
   const future = changes.filter(c => c.date > today).length;
-  return `<svg class="wykres" viewBox="0 0 ${w} ${top * 10 + 2}" role="img" aria-label="Liczba zmian w kolejnych latach. Najwięcej w ${busiest.y} roku: ${busiest.n}.">${squares}</svg>
+  return `<svg class="wykres" viewBox="0 0 ${w} ${+(top * pitch + 2).toFixed(1)}" role="img" aria-label="Liczba zmian w kolejnych latach. Najwięcej w ${busiest.y} roku: ${busiest.n}.">${squares}</svg>
 <p class="lata"><span>${first}</span><span>${lastYear}</span></p>
-<p class="small" style="margin-top:8px">Jeden kwadrat to jedna zmiana. Najwięcej było w ${busiest.y} roku: ${busiest.n}.${future ? ' Puste kwadraty dopiero wejdą w życie.' : ''}</p>`;
+<p class="small" style="margin-top:8px">${flat ? 'Jedna kreska' : 'Jeden kwadrat'} to jedna zmiana. Najwięcej było w ${busiest.y} roku: ${busiest.n}.${future ? ` Puste dopiero wejdą w życie.` : ''}</p>`;
 }
 
 function listPage(res) {
