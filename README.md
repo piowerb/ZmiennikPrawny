@@ -227,7 +227,7 @@ src/
 │   └── types/
 │       ├── LegalAct.ts         # typ aktu prawnego
 │       └── Project.ts          # typ projektu ustawy
-├── shared/                     # wspólne dla aplikacji i stron: organ wydający, status aktu, terminy wejścia w życie, krótkie tytuły, etapy projektów
+├── shared/                     # wspólne dla aplikacji i stron: organ wydający, daty ogłoszenia, status aktu, terminy wejścia w życie, krótkie tytuły, etapy projektów
 ├── imports/                    # logo aplikacji
 └── styles/                     # Tailwind i własne style (jeden plik)
 public/                         # manifest PWA, ikony i sw.js (service worker powiadomień)
@@ -253,6 +253,7 @@ api/                            # funkcje serwerowe Vercel – publiczne strony 
 worker/
 └── zp-ai-worker.js             # backend: wyjaśnienia AI, projekty ustaw, akty „Wkrótce” i powiadomienia (Cloudflare Worker)
 docs/                           # zrzuty ekranu do README
+.github/                        # cotygodniowe sprawdzanie strony i aplikacji (GitHub Actions)
 ```
 
 ## Źródło danych (API Sejmu RP)

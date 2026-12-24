@@ -25,7 +25,7 @@ More than 1,600 acts were published in the Journal of Laws in 2026 by early Dece
 ## What it does
 
 - **Latest acts** from the last 30 days, grouped by day, with search (understands common code abbreviations such as KSH, KC, KPC, VAT, GDPR/RODO; falls back to the whole Journal of Laws by title or citation, e.g. "2024 poz. 1061") and filters
-- **List or table** – on desktop, acts can be shown as a sortable table with PDF links
+- **Date first** – every act opens with a green board showing when it takes effect; the "coming into force" tab has a 14-day chart where one square is one act
 - **"Coming into force"** – everything taking effect in the next 14 days, including acts published months earlier with a long *vacatio legis*
 - **Watched topics** with push notifications and an optional **weekly digest**; one-tap topic presets (Business owner, Employee, Tenant & landlord, Driver, Parent, Patient)
 - **AI explanations** – what the act is about, who it affects, the key changes and answers to common questions, each with a reference to the provision; dates always come from official data, never from the model; available for acts from the last 90 days and those not yet in force, with a „report an error” e-mail link under each explanation
@@ -57,6 +57,7 @@ Being a law student, I treated the legal side of the product as seriously as the
 | Notifications | Web Push with VAPID signatures implemented on Web Crypto – no third-party libraries or services |
 | Data | Official Polish Sejm API (ELI and legislative process) |
 | Analytics | Cloudflare Web Analytics (cookieless) |
+| Monitoring | GitHub Actions: a weekly check of the website, the app, data freshness and domain expiry |
 
 ```text
 Browser / PWA ──► api.sejm.gov.pl (latest acts)
