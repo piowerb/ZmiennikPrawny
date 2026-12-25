@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, BookOpen, CalendarDays, FileText, GraduationCap, Landmark, Search, X, type LucideIcon } from 'lucide-react';
+import { Bell, BookOpen, CalendarDays, FileText, Landmark, Search, X, type LucideIcon } from 'lucide-react';
 import { fetchActByEli, fetchQuickList, fetchRecentLegalActs, fetchUpcomingActs, parseSignature, searchAllActs } from './services/isapService';
 import { LegalAct, LegalActCategory } from './types/LegalAct';
 import { ActList } from './components/ActList';
@@ -434,13 +434,13 @@ export default function App() {
 
   // Na telefonie menu jest dolnym paskiem z ikonami i krótszymi nazwami
   // To samo menu mają publiczne strony (api/_lib.js); „Ustawy” to jedna z nich
-  const menu: { id: Tab | 'learn' | 'laws'; label: string; short: string; icon: LucideIcon; dot?: boolean; href?: string }[] = [
+  const menu: { id: Tab | 'learn' | 'laws'; label: string; short: string; icon?: LucideIcon; dot?: boolean; href?: string }[] = [
     { id: 'latest', label: 'Nowe akty', short: 'Nowe', icon: FileText },
     { id: 'soon', label: 'Kalendarz', short: 'Kalendarz', icon: CalendarDays },
     { id: 'laws', label: 'Ustawy', short: 'Ustawy', icon: BookOpen, href: '/ustawy' },
     { id: 'watch', label: 'Tematy', short: 'Tematy', icon: Bell, dot: watchedNew > 0 },
     { id: 'projects', label: 'Projekty', short: 'Projekty', icon: Landmark },
-    { id: 'learn', label: 'Egzamin', short: 'Egzamin', icon: GraduationCap },
+    { id: 'learn', label: 'Egzamin', short: 'Egzamin' }, // bez ikony, czyli bez miejsca na dolnym pasku; na telefonie wejście jest w „Ustawach”
   ];
   // Akt otwarty z linku w zakładce „Projekty” należy do aktów, nie do projektów
   const current = learn ? 'learn' : selected && tab === 'projects' ? 'latest' : tab;
@@ -602,6 +602,7 @@ export default function App() {
     {!quiz && (
       <nav aria-label="Menu" className="pasek">
         {menu.map(m => {
+          if (!m.icon) return null;
           const inside = <><span className="relative"><m.icon size={24} strokeWidth={current === m.id ? 2.1 : 1.7} aria-hidden />{m.dot && <span className="absolute -right-0.5 -top-0.5 flex">{dot}</span>}</span>{m.short}</>;
           return m.href ? <a key={m.id} href={m.href}>{inside}</a>
             : <button key={m.id} type="button" onClick={() => go(m.id as Tab | 'learn')} aria-current={current === m.id ? 'page' : undefined}>{inside}</button>;

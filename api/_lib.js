@@ -389,7 +389,7 @@ body{padding-bottom:calc(55px + env(safe-area-inset-bottom))}
   .brand{min-height:76px;font-size:20px}
   .brand img{width:44px;height:44px;border-radius:11px}
   .menu{display:flex}
-  .pasek{display:none}
+  .pasek,.tel{display:none}
   body{padding-bottom:0}
   .szukaj{flex:1;max-width:340px;margin-left:auto;padding:0}
   main{padding:48px 0 104px}
@@ -432,7 +432,7 @@ const MENU = [
   ['/ustawy', 'Ustawy', 'Ustawy', '<path d="M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>'],
   ['/#/obserwowane', 'Tematy', 'Tematy', '<path d="M10.268 21a2 2 0 0 0 3.464 0M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>'],
   ['/projekty', 'Projekty', 'Projekty', '<path d="M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2l8 5H4z"/>'],
-  ['/egzamin', 'Egzamin', 'Egzamin', '<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0zM22 10v6M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>'],
+  ['/egzamin', 'Egzamin'], // bez ikony, czyli bez miejsca na dolnym pasku; na telefonie wejście jest w „Ustawach”
 ];
 const inMenu = (href, path) => path.startsWith(href) || (href === '/akty' && path.startsWith('/akt/')) || (href === '/projekty' && path.startsWith('/projekt/')) || (href === '/ustawy' && path.startsWith('/ustawa/'));
 
@@ -474,7 +474,7 @@ export function page({ title, description, path, body, jsonLd = [], robots = 'in
 ${ld}
 </head>
 <body>
-<nav class="pasek" aria-label="Menu">${MENU.map(([href, , short, icon]) => `<a href="${href}"${inMenu(href, path) ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="${inMenu(href, path) ? 2.1 : 1.7}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>${short}</a>`).join('')}</nav>
+<nav class="pasek" aria-label="Menu">${MENU.filter(m => m[3]).map(([href, , short, icon]) => `<a href="${href}"${inMenu(href, path) ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="${inMenu(href, path) ? 2.1 : 1.7}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>${short}</a>`).join('')}</nav>
 <header><div class="wrap">
 <a class="brand" href="${LANDING}/"><img src="/logo-144.webp" alt="" width="44" height="44">ZmiennikPrawny</a>
 <nav class="menu" aria-label="Menu">${MENU.map(([href, label]) => `<a href="${href}"${inMenu(href, path) ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>

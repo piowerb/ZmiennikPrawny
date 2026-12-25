@@ -11,6 +11,7 @@ import { comparisonFor } from './_zestawienie.js';
 import { comparePage } from './_porownanie.js';
 import { reviewSummary } from './_poprawki.js';
 import { homeExample, nearest, withExactDates } from './_terminy.js';
+import { bank } from './_egzamin.js';
 import { LAWS, lawBySlug, lawTopic } from '../src/shared/ustawy.js';
 
 const ID = /^DU\/(\d{4})\/(\d{1,5})$/;
@@ -226,7 +227,8 @@ async function listPage(res) {
 <h1>Ustawy i historia ich zmian</h1>
 <p class="lead">Przy każdej ustawie jest dzień najbliższej zmiany, a gdy żadnej nie ogłoszono, dzień ostatniej. W środku znajdziesz aktualny tekst i całą historię.</p>
 ${group('Konstytucja i kodeksy', rows(codes))}
-${group('Inne ustawy', rows(rest))}`;
+${group('Inne ustawy', rows(rest))}
+<div class="tel">${group('Do nauki', [`<li><a href="/egzamin"><span class="t">Egzamin wstępny na aplikację</span><span class="m">${bank().questions.length} pytań z podstawą prawną</span></a></li>`])}</div>`; // tylko tam, gdzie jest dolny pasek: na komputerze Egzamin jest w menu
   return send(res, 200, page({
     title: 'Ustawy i historia zmian: kodeksy, podatki, prawo pracy | ZmiennikPrawny',
     description: `${LAWS.length} najważniejszych ustaw: aktualny tekst, ostatnie zmiany i te, które dopiero wejdą w życie.`,
