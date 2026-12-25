@@ -15,6 +15,7 @@ const WORKER = 'https://ai.zmiennikprawny.pl';
 const DAY = 864e5;
 const TRIES = 3;
 const REMIND_DAYS = 14;
+const DOMAIN = 'kontrola:termin-domeny';
 
 export const today = (now = new Date()) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(now);
 const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / DAY);
@@ -101,10 +102,12 @@ export const CHECKS = {
   'Egzamin': async () => {
     need((await get(`${APP}/egzamin`)).includes('oficjalnych pytań'), 'brak pytań');
   },
-  'Domena': async () => {
-    let events;
-    try { events = JSON.parse(await (await fetch('https://rdap.dns.pl/domain/zmiennikprawny.pl', { signal: AbortSignal.timeout(30000) })).text()).events; } catch { /* rejestr nie odpowiada: to nie awaria strony */ }
-    const end = events?.find(e => /expiration/.test(e.eventAction))?.eventDate?.slice(0, 10);
+  // Gdy rejestr nie odpowiada, liczy się ostatni znany termin
+  'Domena': async env => {
+    let end;
+    try { end = (await json(`${APP}/domena.json`)).end; } catch { /* to nie awaria strony */ }
+    if (end) await env?.CACHE.put(DOMAIN, end);
+    else end = await env?.CACHE.get(DOMAIN);
     if (!end) return 'rejestr nie podał terminu';
     need(-daysAgo(end) > 45, `wygasa ${end}, opłać ją w OVH`);
     return `opłacona do ${end}`;
@@ -118,7 +121,7 @@ const STATE = 'kontrola:stan';
 /** Jedno sprawdzenie; wynik trafia do pamięci. */
 export async function runCheck(env, name) {
   let result;
-  try { result = { day: today(), ok: true, info: await CHECKS[name]() || '' }; }
+  try { result = { day: today(), ok: true, info: await CHECKS[name](env) || '' }; }
   catch (e) { result = { day: today(), ok: false, info: e.message }; }
   await env.CACHE.put(key(name), JSON.stringify(result), { expirationTtl: 60 * 60 * 24 * 60 });
   console.log(`[kontrola] ${result.ok ? 'OK' : 'BŁĄD'} ${name} ${result.info}`);

@@ -129,6 +129,10 @@
       "destination": "/api/akt?year=:year&pos=:pos&widok=tekst"
     },
     {
+      "source": "/domena.json",
+      "destination": "/api/akt?widok=domena"
+    },
+    {
       "source": "/akty",
       "destination": "/api/akty"
     },

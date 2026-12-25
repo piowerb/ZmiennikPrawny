@@ -15,7 +15,20 @@ const MAX_AGE_AI_DAYS = 90; // jak w Workerze: nowe wyjaśnienia tylko dla świe
 const KEPT_AI_DAYS = 270;   // gotowe zostają w pamięci Workera 180 dni od powstania, więc pytamy o nie dłużej
 const INDEX_DAYS = 731;     // starsze akty Google i tak odrzucał, a przez nie wolniej trafiał na nowe
 
+/** Do kiedy opłacona jest domena. Rejestr .pl odrzuca zapytania ze wspólnych adresów Cloudflare, więc worker/zp-kontrola.js pyta o to tutaj. */
+async function domainEnd(res) {
+  try {
+    const r = await fetch('https://rdap.dns.pl/domain/zmiennikprawny.pl', { signal: AbortSignal.timeout(15000) });
+    const end = (await r.json()).events.find(e => /expiration/.test(e.eventAction)).eventDate.slice(0, 10);
+    return send(res, 200, JSON.stringify({ end }), 'application/json', 86400);
+  } catch (e) {
+    console.error('domena', e);
+    return send(res, 502, '{"error":"registry"}', 'application/json', 0);
+  }
+}
+
 export default async function handler(req, res) {
+  if (req.query.widok === 'domena') return domainEnd(res);
   const year = Number(req.query.year);
   const pos = Number(req.query.pos);
   if (!Number.isInteger(year) || !Number.isInteger(pos) || year < 1918 || year > 2100 || pos < 1 || pos > 99999) {
