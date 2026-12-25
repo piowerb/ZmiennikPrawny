@@ -7,7 +7,7 @@ import { readPdf } from './_brzmienie.js';
 import { fixSummary } from './_poprawki.js';
 import { checkSummary, linesOf } from './_przepisy.js';
 
-const VERSION = 1;   // zmień, gdy zmieni się sposób sprawdzania albo lista poprawek
+const VERSION = 2;   // zmień, gdy zmieni się sposób sprawdzania albo lista poprawek
 const cache = () => getCache({ namespace: 'wyjasnienie' });
 
 /** Sprawdza wyjaśnienie; gdy tekstu aktu nie da się pobrać, oddaje je bez zmian. */

@@ -65,6 +65,9 @@ const mentions = (part, subs) => subs.every(([unit, n]) => {
   return MARK[unit](n).test(flat) || new RegExp(`${unit.replace('.', '\\.')} ?${bare(n)}(?![\\w])`, 'i').test(flat) || part.some(l => MARK[unit](n).test(l));
 });
 
+/** Ustawa zmienia ustawę, a rozporządzenie (pisane paragrafami) – rozporządzenie. */
+const changed = lines => (lines.some(l => /^Art\. ?1\./.test(l)) ? 'zmienianej ustawy' : 'zmienianego rozporządzenia');
+
 /** Sprawdzony numer przepisu; `null`, gdy takiego przepisu nie ma nigdzie w akcie. */
 export function checkRef(lines, whole, kind, n, tail) {
   kind = kind.toLowerCase();
@@ -78,7 +81,7 @@ export function checkRef(lines, whole, kind, n, tail) {
   if (first && mine && depth(mine, first) === first.length) return whole.replace('ust.', 'pkt');
   const flips = flipped && mine && depth(mine, flipped) === flipped.length && whole.replace(/ust\.|pkt/g, u => flip[u]);
   const other = amended(lines, kind, n).filter(p => mentions(p, subs));
-  if (other.length) return `${whole} zmienianej ustawy`;
+  if (other.length) return `${whole} ${changed(lines)}`;
   if (flips) return flips;
   if (mine) {
     const single = subs.length === 1 && flip[subs[0][0]];
@@ -86,7 +89,7 @@ export function checkRef(lines, whole, kind, n, tail) {
     const good = subs.slice(0, depth(mine, subs));
     return [`${kind} ${n}`, ...good.map(([u, v]) => `${u} ${v}`)].join(' ');
   }
-  return amended(lines, kind, n).length ? `${kind} ${n} zmienianej ustawy` : null;
+  return amended(lines, kind, n).length ? `${kind} ${n} ${changed(lines)}` : null;
 }
 
 const SUP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', a: 'ᵃ', b: 'ᵇ', c: 'ᶜ', d: 'ᵈ', e: 'ᵉ', f: 'ᶠ', g: 'ᵍ' };
@@ -104,8 +107,8 @@ export function checkText(lines, text) {
     });
     if (bad && !good) lost = true;
     const parts = done.split(/;\s*/).map(p => p.replace(/^[\s,]+|[\s,]+$/g, '')).filter(Boolean);
-    // dwa odwołania do tej samej ustawy: „zmienianej ustawy” raz, na końcu
-    const short = [...new Set(parts)].join('; ').replace(/ zmienianej ustawy(?=(?:, | i |; )[^;]*zmienianej ustawy)/g, '');
+    // dwa odwołania do tej samej ustawy: dopisek raz, na końcu
+    const short = [...new Set(parts)].join('; ').replace(/ (zmienianej ustawy|zmienianego rozporządzenia)(?=(?:, | i |; )[^;]*\1)/g, '');
     return `(${short})`;
   });
   return lost ? '' : sup(out);

@@ -2,6 +2,7 @@
 // Uruchamiane ręcznie: Actions → „Sprawdzanie wyjaśnień AI”. Wynik to lista miejsc do przeczytania, nie wyrok:
 // liczba zapisana w akcie słownie („czternaście dni”) też trafi na listę.
 
+import { gzipSync } from 'node:zlib';
 import { readPdf } from '../api/_brzmienie.js';
 import { checkRef, linesOf, REF } from '../api/_przepisy.js';
 
@@ -23,13 +24,14 @@ for (const a of all) {
   let lines;
   try { lines = linesOf(await readPdf(`${SEJM}/${a.ELI}/text.pdf`)); } catch (e) { console.log(`POMINIĘTY ${a.ELI} ${e.message}`); continue; }
   checked++;
+  if (process.env.ZRZUT) console.log(`ZRZUT ${gzipSync(JSON.stringify({ eli: a.ELI, title: a.title, s, lines })).toString('base64')}`);
   const text = squeeze(lines.join(' ').replace(/(\p{L})- (\p{Ll})/gu, '$1$2'));
   const claims = [s.czego, ...(s.zmiany || []), ...(s.pytania || []).map(p => `${p.q} → ${p.a}`)];
   for (const c of claims) {
     for (const [whole, kind, n, tail] of c.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹ᵃ-ᵍ]+/g, x => `[${[...x].map(y => '0123456789'['⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(y)] ?? 'a').join('')}]`).matchAll(REF)) {
       refs++;
       const ref = checkRef(lines, whole, kind, n, tail);
-      if (ref !== whole && !/zmienianej ustawy/.test(c)) { badRefs++; console.log(`PRZEPIS ${a.ELI} „${whole}” → „${ref}” | ${c}`); }
+      if (ref !== whole && !/zmieniane(j ustawy|go rozporządzenia)/.test(c)) { badRefs++; console.log(`PRZEPIS ${a.ELI} „${whole}” → „${ref}” | ${c}`); }
     }
     const plain = squeeze(c.replace(/\([^()]*(?:art\.|§)[^()]*\)/gi, '').replace(/(art\.|ust\.|pkt|lit\.|§|poz\.)\s*[\dа-яa-z]+/gi, ''));
     for (const [n] of plain.matchAll(/\d+(?:[.,]\d+)?/g)) {
