@@ -308,7 +308,7 @@ main .wrap>.dzien{margin-top:36px}
 .przebieg small{margin-top:2px;font-size:15px;line-height:1.45;color:var(--muted)}
 .przebieg li::before{content:"";position:absolute;left:5px;top:9px;bottom:-9px;width:2px;background:var(--line)}
 .przebieg li:last-child::before{content:none}
-.przebieg li::after{content:"";position:absolute;left:0;top:6px;width:12px;height:12px;border:2px solid #93a69b;border-radius:50%;background:#fff}
+.przebieg li::after{content:"";box-sizing:border-box;position:absolute;left:0;top:6px;width:12px;height:12px;border:2px solid #93a69b;border-radius:50%;background:#fff}
 .przebieg li:first-child::after{border-color:var(--green);background:var(--green)}
 .zmiany{border-bottom:1px solid var(--line)}
 .zmiany li{padding:12px 0;border-top:1px solid var(--line)}

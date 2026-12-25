@@ -104,7 +104,7 @@ export function AiSummary({ act }: { act: LegalAct }) {
     setState({ kind: 'loading' });
     try {
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 120000);
+      const timer = setTimeout(() => ctrl.abort(), 200000);
       const res = await fetch(`${AI_URL}/summary?eli=${encodeURIComponent(eli)}`, { signal: ctrl.signal });
       clearTimeout(timer);
       const data = await res.json().catch(() => ({}));

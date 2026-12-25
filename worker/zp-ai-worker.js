@@ -26,7 +26,7 @@ const CLIENT_LIMIT = 20; // nowe wyjaśnienia na dobę z jednego adresu IP
 const CACHE_TTL = 60 * 60 * 24 * 180; // 180 dni
 const SEJM = 'https://api.sejm.gov.pl/eli/acts';
 // Strony aktów sprawdzają tę listę, zanim zapytają o wyjaśnienie
-const FEATURES = ['cached-only', 'weekly', 'pregen', 'laws'];
+const FEATURES = ['cached-only', 'weekly', 'pregen', 'laws', 'verify'];
 
 const ALLOWED_ORIGINS = [
   'https://app.zmiennikprawny.pl',
@@ -191,6 +191,7 @@ async function generateSummary(env, eli, log, defer, takeSlot = async () => true
   ];
   let parsed = null;
   let usedModel = null;
+  let verified = false;
   let aiError = false;
   for (const model of MODELS) {
     try {
@@ -199,17 +200,20 @@ async function generateSummary(env, eli, log, defer, takeSlot = async () => true
       if (typeof raw !== 'string') raw = JSON.stringify(raw);
       parsed = checkSummary(parseSummary(raw), text);
       log(`model ${model.label}`, parsed ? 'OK' : `zła odpowiedź: ${raw.slice(0, 200)}`);
-      if (parsed) {
-        usedModel = model;
-        parsed = readableAmounts(await proofread(env, model, parsed, log));
-        break;
-      }
+      if (!parsed) continue;
+      usedModel = model;
+      parsed = await verify(env, await proofread(env, model, parsed, log), text, log);
+      if (!parsed) continue;
+      parsed = readableAmounts(parsed);
+      verified = true;
+      break;
     } catch (e) {
+      parsed = null;
       log(`model ${model.label} BŁĄD`, String(e && e.message || e));
       aiError = true;
     }
   }
-  if (!parsed) return { error: aiError ? 'ai_unavailable' : 'bad_output', status: aiError ? 503 : 502 };
+  if (!verified) return { error: aiError ? 'ai_unavailable' : 'bad_output', status: aiError ? 503 : 502 };
 
   const result = {
     eli,
@@ -217,6 +221,7 @@ async function generateSummary(env, eli, log, defer, takeSlot = async () => true
     model: `${usedModel.label} (Cloudflare Workers AI)`,
     generated: new Date().toISOString(),
     truncated,
+    verified,
   };
   defer(Promise.all([
     env.CACHE.put(key, JSON.stringify(result), PINNED.has(eli) ? {} : { expirationTtl: CACHE_TTL }),
@@ -326,6 +331,93 @@ export async function proofread(env, model, o, log) {
     log('korekta BŁĄD', String(e && e.message || e));
     return o;
   }
+}
+
+const VERIFY_PROMPT = `Jesteś kontrolerem jakości. Dostaniesz TEKST AKTU prawnego i ponumerowane ZDANIA, które mają go wyjaśniać zwykłym językiem. Sprawdź każde zdanie osobno, porównując je z tekstem aktu.
+Zdanie jest błędne (ok: false), gdy:
+- odwraca sens przepisu albo warunku (np. „jeśli nie zachodzi” zamiast „jeśli zachodzi”, „do 31 grudnia” zamiast „po 31 grudnia”, „musi przekraczać” zamiast „nie może przekraczać”),
+- pomija zakres, warunek albo wyjątek tak, że czytelnik zrozumie przepis szerzej lub inaczej, niż mówi akt,
+- przypisuje liczbie, kwocie albo terminowi inne znaczenie niż w akcie (np. kwota bazowa podana jako maksymalne wynagrodzenie),
+- mówi o czymś, czego w tekście aktu nie ma, albo jest niezrozumiałe.
+Zwykłe uproszczenie, skrót i inna kolejność słów nie są błędem. Numerów przepisów w nawiasach nie oceniaj.
+Najpierw przepisz z aktu krótki fragment, którego dotyczy zdanie, potem jednym zdaniem porównaj: co mówi akt, a co zdanie. Dopiero na końcu oceń. Przy błędnym zdaniu napisz poprawkę: jedno albo dwa proste zdania zgodne z tekstem aktu, z tym samym przepisem w nawiasie na końcu.
+Odpowiedz WYŁĄCZNIE poprawnym obiektem JSON:
+{"zdania":[{"n":1,"fragment":"do 25 słów z aktu","porownanie":"akt: …, zdanie: …","ok":true},{"n":2,"fragment":"do 25 słów z aktu","porownanie":"akt: …, zdanie: …","ok":false,"poprawka":"poprawione zdanie (art. 1)"}]}`;
+
+// W próbie na zdaniach ze znanymi błędami GLM przepuszczał odwrócony sens, a Gemma z włączonym rozumowaniem go wyłapała.
+// Gdy rozumowanie trwa za długo, druga próba odbywa się bez niego.
+const VERIFY_TRIES = [
+  { thinking: true, maxTokens: 8000, timeout: 60000 },
+  { thinking: false, maxTokens: 5000, timeout: 45000 },
+];
+
+/**
+ * Porównanie gotowego wyjaśnienia z tekstem aktu, zdanie po zdaniu.
+ * Błędne zdanie zastępuje poprawka, a gdy jej nie ma albo powołuje się na coś spoza aktu, zdanie znika.
+ * Bez udanej kontroli wyjaśnienie nie jest pokazywane.
+ */
+export async function verify(env, o, source, log) {
+  const claims = [o.czego, ...o.zmiany, ...o.pytania.map(p => `${p.q} ${p.a}`)];
+  const messages = [
+    { role: 'system', content: VERIFY_PROMPT },
+    { role: 'user', content: `TEKST AKTU:\n${source}\n\nZDANIA:\n${claims.map((c, i) => `${i + 1}. ${c}`).join('\n')}` },
+  ];
+  for (const { thinking, maxTokens, timeout } of VERIFY_TRIES) {
+    const name = `kontrola ${thinking ? 'z rozumowaniem' : 'bez rozumowania'}`;
+    let timer;
+    try {
+      const out = await Promise.race([
+        env.AI.run(MODELS[0].id, { messages, max_tokens: maxTokens, temperature: 0, chat_template_kwargs: { enable_thinking: thinking } }),
+        new Promise((_, no) => { timer = setTimeout(() => no(new Error('za długo')), timeout); }),
+      ]);
+      let raw = out?.response ?? out?.choices?.[0]?.message?.content ?? '';
+      if (typeof raw !== 'string') raw = JSON.stringify(raw);
+      const verdicts = parseVerdicts(raw, claims.length);
+      if (!verdicts) { log(name, `zła odpowiedź: ${raw.slice(0, 200)}`); continue; }
+      log(name, `błędne zdania: ${verdicts.filter(v => !v.ok).length} z ${claims.length}`);
+      return applyVerdicts(o, verdicts, source);
+    } catch (e) {
+      log(`${name} BŁĄD`, String(e && e.message || e));
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  throw new Error('kontrola nieudana');
+}
+
+/** Oceny po kolei dla każdego zdania; null, gdy którejś brakuje. */
+export function parseVerdicts(raw, count) {
+  const s = String(raw).replace(/<think>[\s\S]*?<\/think>/gi, '');
+  const from = s.search(/\{\s*"zdania"/);
+  let list;
+  try { list = JSON.parse(s.slice(from, s.lastIndexOf('}') + 1)).zdania; } catch { return null; }
+  if (!Array.isArray(list)) return null;
+  const by = new Map(list.map(v => [Number(v?.n), v]));
+  const out = Array.from({ length: count }, (_, i) => by.get(i + 1));
+  return out.every(v => typeof v?.ok === 'boolean') ? out : null;
+}
+
+export function applyVerdicts(o, verdicts, source) {
+  const provision = /\((?=[^()]*(?:art\.|§))[^()]*\)/;
+  const fix = (text, v, max) => {
+    if (v.ok) return text;
+    const fixed = typeof v.poprawka === 'string' ? v.poprawka.trim() : '';
+    if (!fixed || fixed.length > max) return '';
+    const from = text.match(provision);
+    return from && !provision.test(fixed) ? `${fixed.replace(/\.$/, '')} ${from[0]}` : fixed;
+  };
+  const [first, ...rest] = verdicts;
+  const czego = fix(o.czego, first, 600);
+  if (!czego) return null;
+  const zmiany = o.zmiany.map((z, i) => fix(z, rest[i], 300)).filter(Boolean);
+  const pytania = o.pytania.map((p, i) => {
+    const v = rest[o.zmiany.length + i];
+    let a = fix(p.a, v, 500);
+    if (!v.ok && a.startsWith(p.q)) a = a.slice(p.q.length).trim();   // model przepisał też pytanie
+    return { q: p.q, a };
+  }).filter(p => p.a);
+  if (!zmiany.length && !pytania.length) return null;
+  return checkSummary(tidySummary({ ...o, czego, zmiany, pytania }), source);
 }
 
 /** „1 500 000 tys. zł” → „1,5 mld zł”. Liczy kod, nie model; kwoty, których nie da się skrócić dokładnie, zostają. */
@@ -1004,14 +1096,20 @@ export async function pregenerateIfDue(env, now = Date.now(), fetchFn = fetch) {
     .sort((a, b) => (b.promulgation || '').localeCompare(a.promulgation || ''));
   let next = null;
   for (const a of ustawy) {
-    if (!(await env.CACHE.get(`sum:${PROMPT_VERSION}:${a.ELI}`))) { next = a.ELI; break; }
+    if (await env.CACHE.get(`sum:${PROMPT_VERSION}:${a.ELI}`) || await env.CACHE.get(`skip:${a.ELI}`)) continue;
+    next = a.ELI;
+    break;
   }
   if (!next) return `wszystkie ustawy z ${PREGEN_DAYS} dni mają wyjaśnienie (${ustawy.length})`;
 
   const pending = [];
   const out = await generateSummary(env, next, (step, extra = '') => console.log(`[zp-pregen] ${next} ${step} ${extra}`), p => pending.push(p));
   await Promise.all(pending);
-  if (out.error) return `${next}: ${out.error}`;
+  if (out.error) {
+    // Nieudany akt czeka 6 godzin, żeby nie wstrzymywać następnych
+    await env.CACHE.put(`skip:${next}`, out.error, { expirationTtl: 60 * 60 * 6 });
+    return `${next}: ${out.error}`;
+  }
   await env.CACHE.put(`pregen:${day}`, String(done + 1), { expirationTtl: 60 * 60 * 48 });
   return `${next}: wyjaśnienie gotowe (${done + 1}/${PREGEN_DAILY} dziś)`;
 }
