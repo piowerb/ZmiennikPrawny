@@ -1,16 +1,15 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
-import type { Guide } from './InstallGuide';
 
-const InstallGuide = lazy(() => import('./InstallGuide').then(m => ({ default: m.InstallGuide })).catch(() => ({ default: (_: { guide: Guide; onClose: () => void }) => <></> })));
+const InstallGuide = lazy(() => import('./InstallGuide').then(m => ({ default: m.InstallGuide })).catch(() => ({ default: (_: { onClose: () => void }) => <></> })));
 
-// Instalacja aplikacji (PWA) – przycisk w stopce.
+// Instalacja aplikacji (PWA) na komputerze – wiersz w „Tematach”, pod powiadomieniami.
 // Chrome i Edge dają zdarzenie beforeinstallprompt: przycisk otwiera wtedy systemowe okienko instalacji.
-// Safari go nie ma, więc tam przycisk otwiera okienko z obrazkową instrukcją.
-// Gdy aplikacja jest już zainstalowana (działa we własnym oknie), przycisku nie ma.
+// Safari na Macu go nie ma, więc tam przycisk otwiera okienko z obrazkową instrukcją.
+// Na telefonie i w zainstalowanej aplikacji wiersza nie ma.
 
 type PromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> };
 
-// Zdarzenie potrafi przyjść, zanim React zamontuje stopkę – łapiemy je od razu przy wczytaniu modułu
+// Zdarzenie potrafi przyjść, zanim React pokaże ten wiersz – łapiemy je od razu przy wczytaniu modułu
 let deferred: PromptEvent | null = null;
 const listeners = new Set<() => void>();
 if (typeof window !== 'undefined') {
@@ -31,16 +30,8 @@ const installed = () =>
 
 const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
 const isMobile = /Android|iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-const isSafari = /Safari\//.test(ua) && !/Chrome|Chromium|CriOS|Edg|FxiOS|Firefox|OPR/.test(ua);
-const safariVersion = Number(ua.match(/Version\/(\d+)/)?.[1] || 0);
-
-// Instrukcja dla Safari: na Macu „Dodaj do Docka” jest od Safari 17, na iPhonie i iPadzie – ekran początkowy
-function safariGuide(): Guide | null {
-  if (!isSafari) return null;
-  if (isMobile) return 'ios';
-  if (safariVersion >= 17) return 'mac';
-  return null;
-}
+// „Dodaj do Docka” jest w Safari od wersji 17
+const macSafari = !isMobile && /Safari\//.test(ua) && !/Chrome|Chromium|CriOS|Edg|FxiOS|Firefox|OPR/.test(ua) && Number(ua.match(/Version\/(\d+)/)?.[1] || 0) >= 17;
 
 export function InstallButton() {
   const [, rerender] = useState(0);
@@ -53,11 +44,7 @@ export function InstallButton() {
     return () => { listeners.delete(f); };
   }, []);
 
-  if (done || installed()) return null;
-  const manual = safariGuide();
-  if (!deferred && !manual) return null;
-
-  const label = isMobile ? 'Dodaj do ekranu głównego' : 'Zainstaluj na komputerze';
+  if (isMobile || done || installed() || (!deferred && !macSafari)) return null;
 
   const onClick = async () => {
     if (deferred) {
@@ -73,9 +60,13 @@ export function InstallButton() {
   };
 
   return (
-    <>
-      <button type="button" onClick={onClick} aria-haspopup={deferred ? undefined : 'dialog'} className="min-h-[32px] hover:text-ink hover:underline">{label}</button>
-      {hint && manual && <Suspense fallback={null}><InstallGuide guide={manual} onClose={() => setHint(false)} /></Suspense>}
-    </>
+    <section className="mt-10" aria-labelledby="instaluj">
+      <h2 id="instaluj" className="h2 mb-3">Aplikacja na komputerze</h2>
+      <div className="flex items-center justify-between gap-5 border-t border-line py-4">
+        <p className="text-[15px] leading-[1.45] text-muted">ZmiennikPrawny otworzy się we własnym oknie, bez paska przeglądarki.</p>
+        <button type="button" onClick={onClick} aria-haspopup={deferred ? undefined : 'dialog'} className="btn shrink-0">Zainstaluj</button>
+      </div>
+      {hint && <Suspense fallback={null}><InstallGuide onClose={() => setHint(false)} /></Suspense>}
+    </section>
   );
 }

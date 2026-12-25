@@ -13,7 +13,6 @@ import { Project, ProjectPhase } from './types/Project';
 import { fetchProjects, termOf } from './services/projectsService';
 import { ProjectList } from './components/ProjectList';
 import { ProjectDetail } from './components/ProjectDetail';
-import { InstallButton } from './components/InstallButton';
 import { Filters, ListSkeleton, Message, Notice, Toast } from './components/ui';
 import { lawIdOf, topicLabel } from '../shared/ustawy.js';
 import { PHASE_META, PHASE_ORDER, matchesProject } from './lib/phases';
@@ -21,6 +20,8 @@ import { PushState, disablePush, enablePush, getPushState, showWelcome, syncPush
 
 // @ts-ignore
 import logo from '../imports/logo_zmiennikprawny_144.webp';
+
+const MAIL = ['kontakt', 'zmiennikprawny.pl'].join('@');
 
 // Egzamin to osobny plik: lista aktów pokazuje się szybciej, a plik dociąga się w tle zaraz po niej.
 // Gdy się nie pobierze (brak sieci albo w międzyczasie wyszła nowa wersja), pomaga odświeżenie.
@@ -562,24 +563,23 @@ export default function App() {
       {!quiz && !learn && !isDetail && tab === 'latest' && acts.some(a => a.note) && <p className="small wrap -mt-6 pb-10">Zdania pod tytułami ustaw przygotowało AI na podstawie tekstu aktu.</p>}
       {!quiz && (
         <footer className="small bg-soft">
-          <div className="wrap flex flex-wrap justify-between gap-x-16 gap-y-8 py-10 lg:py-12">
+          <div className="wrap flex flex-wrap justify-between gap-x-16 gap-y-8 py-12">
             <div className="max-w-[520px]">
-              <p><b className="text-ink">ZmiennikPrawny</b> to niezależny serwis, niezwiązany z Sejmem ani rządem. Dane o aktach pochodzą z API Sejmu.</p>
-              <p className="mt-2">Informacje nie są poradą prawną. Moc prawną ma wyłącznie tekst ogłoszony w Dzienniku Ustaw.</p>
+              <p><b className="text-ink">ZmiennikPrawny</b> to niezależny serwis, niezwiązany z Sejmem ani rządem. Dane o aktach pochodzą z API Sejmu.</p>
+              <p className="mt-2">Informacje nie są poradą prawną. Moc prawną ma wyłącznie tekst ogłoszony w Dzienniku Ustaw.</p>
             </div>
-            <div className="flex flex-wrap gap-x-14 [&_a]:inline-block [&_a]:py-1 [&_a:hover]:text-ink [&_a:hover]:underline">
+            <div className="flex flex-wrap gap-x-[clamp(20px,8vw,64px)] [&_a]:inline-block [&_a]:py-1 [&_a:hover]:text-ink [&_a:hover]:underline">
               <ul>
-                <li><a href="/ustawy">Ustawy</a></li>
-                <li><a href="/kalendarz">Kalendarz</a></li>
+                <li><a href="https://zmiennikprawny.pl/jak-powstal">Jak powstał</a></li>
                 <li><a href="/vacatio-legis">Vacatio legis</a></li>
                 <li><a href="/dla-stron">Widżet i RSS</a></li>
-                <li><InstallButton /></li>
+                <li><a href="https://github.com/piowerb/ZmiennikPrawny" target="_blank" rel="noopener noreferrer">GitHub</a></li>
               </ul>
               <ul>
-                <li><a href="https://zmiennikprawny.pl/jak-powstal">O projekcie</a></li>
+                <li><a href={`mailto:${MAIL}`}>{MAIL}</a></li>
+                <li><a href="https://www.linkedin.com/company/zmiennikprawny-pl/" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
                 <li><a href="https://zmiennikprawny.pl/prywatnosc">Prywatność</a></li>
                 <li><a href="https://zmiennikprawny.pl/regulamin">Regulamin</a></li>
-                <li><a href="https://github.com/piowerb/ZmiennikPrawny" target="_blank" rel="noopener noreferrer">Kod na GitHubie</a></li>
               </ul>
             </div>
           </div>

@@ -149,7 +149,7 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 - **Egzamin na aplikację** – 450 oficjalnych pytań z egzaminów wstępnych na aplikację adwokacką i radcowską z lat 2024–2026: szybka seria 20 pytań, egzamin próbny (150 pytań, 150 minut, próg 100 punktów) i powtórka błędnych odpowiedzi; przy każdym pytaniu poprawna odpowiedź i podstawa prawna, postępy zapisane w przeglądarce. Wejście: „Egzamin” w menu
 - **Ten sam wygląd co strona główna** – jeden system projektowy (opis niżej), na telefonie dolny pasek jak w aplikacjach na iPhone'a; ekran przewija się tylko w pionie, bez przesuwania na boki i powiększania palcami
 - **Data na pierwszym planie** – ekran aktu zaczyna się zieloną tablicą z datą wejścia w życie i etapami, a „Kalendarz” wykresem najbliższych 14 dni, w którym jeden kwadrat to jeden akt
-- **PWA** – instalacja na ekranie głównym telefonu albo na komputerze (przycisk w stopce: w Chrome i Edge otwiera okno instalacji, w Safari pokazuje obrazkową instrukcję), dopasowanie do notcha i Dynamic Island
+- **PWA** – instalacja na ekranie głównym telefonu albo na komputerze (na komputerze przycisk w „Tematach”: w Chrome i Edge otwiera okno instalacji, w Safari pokazuje obrazkową instrukcję), dopasowanie do notcha i Dynamic Island
 
 ## System projektowy
 

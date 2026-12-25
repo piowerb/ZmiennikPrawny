@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Plus } from 'lucide-react';
 import { lawIdOf, topicLabel } from '../../shared/ustawy.js';
+import { InstallButton } from './InstallButton';
 import type { PushState } from '../services/pushService';
 
 interface Props {
@@ -86,6 +87,7 @@ export function TopicsPanel({ topics, counts, onAdd, onAddMany, onRemove, push, 
             on={weekly} disabled={pushBusy} onToggle={onWeeklyToggle} />
         )}
         <p className="small border-t border-line pt-3">Bez konta i bez e-maila. Tematy zapisują się w tej przeglądarce, a po włączeniu powiadomień także na serwerze.</p>
+        <InstallButton />
       </section>
     </div>
   );

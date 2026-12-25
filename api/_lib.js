@@ -361,7 +361,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:32px 
 footer p{max-width:520px}
 footer p+p{margin-top:8px}
 footer b{color:var(--ink)}
-footer nav{display:flex;flex-wrap:wrap;gap:0 56px}
+footer nav{display:flex;flex-wrap:wrap;gap:0 clamp(20px,8vw,64px)}
 footer li a{display:inline-block;padding:4px 0;color:inherit;text-decoration:none}
 footer li a:hover{color:var(--ink);text-decoration:underline}
 
@@ -419,6 +419,8 @@ body{padding-bottom:calc(55px + env(safe-area-inset-bottom))}
 
 // iPhone nie zawsze słucha „touch-action”, więc gest powiększania blokujemy też w skrypcie
 const NO_PINCH = "<script>document.addEventListener('gesturestart',function(e){e.preventDefault()})</script>";
+// Adres e-mail składa dopiero przeglądarka, żeby nie zbierały go boty czytające sam kod strony
+const MAIL = "<script>(function(){var m=document.getElementById('mail');if(!m)return;var e=['kontakt',['zmiennikprawny','pl'].join('.')].join('\\x40'),a=document.createElement('a');a.href='mai'+'lto:'+e;a.textContent=e;m.replaceWith(a)})()</script>";
 
 // To samo menu co w aplikacji (src/app/App.tsx): adres, nazwa, krótsza nazwa w dolnym pasku i ikona z zestawu Lucide
 const MENU = [
@@ -480,20 +482,22 @@ ${back ? `<a class="back" href="${esc(back.href)}">${esc(back.label)}</a>` : ''}
 ${body}
 </div></main>
 <footer><div class="wrap" data-nosnippet>
-<div><p><b>ZmiennikPrawny</b> to niezależny serwis, niezwiązany z Sejmem ani rządem. Dane o aktach pochodzą z API Sejmu.</p>
-<p>Informacje nie są poradą prawną. Moc prawną ma wyłącznie tekst ogłoszony w Dzienniku Ustaw.</p></div>
+<div><p><b>ZmiennikPrawny</b> to niezależny serwis, niezwiązany z Sejmem ani rządem. Dane o aktach pochodzą z API Sejmu.</p>
+<p>Informacje nie są poradą prawną. Moc prawną ma wyłącznie tekst ogłoszony w Dzienniku Ustaw.</p></div>
 <nav aria-label="Więcej"><ul>
-<li><a href="${SITE}/">Aplikacja</a></li>
-<li><a href="/ustawy">Ustawy</a></li>
+<li><a href="${LANDING}/jak-powstal">Jak powstał</a></li>
 <li><a href="/vacatio-legis">Vacatio legis</a></li>
 <li><a href="/dla-stron">Widżet i RSS</a></li>
+<li><a href="https://github.com/piowerb/ZmiennikPrawny" target="_blank" rel="noopener">GitHub</a></li>
 </ul><ul>
-<li><a href="${LANDING}/jak-powstal">O projekcie</a></li>
+<li><span id="mail">kontakt [at] zmiennikprawny.pl</span></li>
+<li><a href="https://www.linkedin.com/company/zmiennikprawny-pl/" target="_blank" rel="noopener">LinkedIn</a></li>
 <li><a href="${LANDING}/prywatnosc">Prywatność</a></li>
 <li><a href="${LANDING}/regulamin">Regulamin</a></li>
 </ul></nav>
 </div></footer>
 ${NO_PINCH}
+${MAIL}
 ${BEACON}
 </body>
 </html>`;
