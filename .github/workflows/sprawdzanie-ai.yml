@@ -1,0 +1,26 @@
+name: Sprawdzanie wyjaśnień AI
+
+on:
+  workflow_dispatch:
+    inputs:
+      ile:
+        description: Ile wyjaśnień sprawdzić
+        default: '60'
+      pokaz:
+        description: Akty do pokazania w całości, np. 2026/1586,2026/1541
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  sprawdz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - run: npm install --no-save --no-package-lock --ignore-scripts --prefix /tmp/pdf unpdf@1 && mkdir -p node_modules && cp -r /tmp/pdf/node_modules/. node_modules/
+      - run: node .github/sprawdz-ai.mjs
+        env:
+          ILE: ${{ inputs.ile }}
+          POKAZ: ${{ inputs.pokaz }}
