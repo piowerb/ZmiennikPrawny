@@ -16,6 +16,9 @@ export default async function handler(req, res) {
     const [cur, prev, recent, upcoming, proj, comparisons] = await Promise.all([fetchYear(y), fetchYear(y - 1), fetchRecent(90).catch(() => []), fetchUpcoming().catch(() => []),
       fetchProjectList().catch(() => ({ projects: [] })), Promise.all(LAWS.map(keptComparison))]);
 
+    // Niepełna mapa kazałaby Google zapomnieć o tysiącach stron, więc lepiej poprosić, żeby wrócił za 10 minut
+    if (!prev.length || (!cur.length && today.slice(5) > '01-10')) throw new Error(`brak listy aktów: ${cur.length} z ${y}, ${prev.length} z ${y - 1}`);
+
     const urls = [];
     const add = (loc, lastmod, changefreq) => urls.push({ loc, lastmod, changefreq });
 
