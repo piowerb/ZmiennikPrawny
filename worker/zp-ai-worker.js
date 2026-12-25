@@ -176,7 +176,7 @@ async function actText(env, eli, log, takeSlot = async () => true) {
 }
 
 /** Zwraca { result } albo { error, status }. `deep`: dokładna kontrola, na którą nikt nie czeka (przygotowanie z góry). */
-async function generateSummary(env, eli, log, defer, { takeSlot, deep = false } = {}) {
+async function generateSummary(env, eli, log, defer, { takeSlot = async () => true, deep = false } = {}) {
   const key = `sum:${PROMPT_VERSION}:${eli}`;
   const metaRes = await fetch(`${SEJM}/${eli}`, { cf: { cacheTtl: 3600 } });
   if (!metaRes.ok) return { error: 'not_found', status: 404 };
