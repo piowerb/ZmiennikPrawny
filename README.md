@@ -13,6 +13,7 @@
     <img alt="Cloudflare Workers AI" src="https://img.shields.io/badge/Cloudflare_Workers_AI-F38020?style=flat-square&logo=cloudflare&logoColor=white" />
     <br />
     <img alt="Dane: API Sejmu RP" src="https://img.shields.io/badge/dane-API_Sejmu_RP-005130?style=flat-square" />
+    <a href="https://github.com/piowerb/ZmiennikPrawny/actions/workflows/testy.yml"><img alt="Testy" src="https://img.shields.io/github/actions/workflow/status/piowerb/ZmiennikPrawny/testy.yml?branch=main&style=flat-square&label=testy" /></a>
     <img alt="Ostatnia zmiana" src="https://img.shields.io/github/last-commit/piowerb/ZmiennikPrawny?style=flat-square&label=ostatnia%20zmiana" />
   </p>
 
@@ -65,6 +66,7 @@
 - [System projektowy](#system-projektowy)
 - [Technologie](#technologie)
 - [Uruchomienie lokalne](#uruchomienie-lokalne)
+- [Testy](#testy)
 - [Struktura projektu](#struktura-projektu)
 - [Źródło danych (API Sejmu RP)](#źródło-danych-api-sejmu-rp)
 - [ZmiennikPrawny AI](#zmiennikprawny-ai)
@@ -186,7 +188,7 @@ Strona, aplikacja i publiczne strony aktów mają jeden wygląd. Reguły są w `
 
 ## Uruchomienie lokalne
 
-Wymagania: **Node.js 20+**.
+Wymagania: **Node.js 22+**.
 
 ```bash
 git clone https://github.com/piowerb/ZmiennikPrawny.git
@@ -201,10 +203,24 @@ Wersja produkcyjna:
 
 ```bash
 npm run typy   # sprawdza typy
+npm test       # testy
 npm run build
 ```
 
 Zbudowane pliki trafią do folderu `dist/`.
+
+## Testy
+
+`npm test` uruchamia testy wbudowane w Node.js, a GitHub robi to przy każdej zmianie. Oczekiwane wyniki są zapisane ręcznie, według zasad techniki prawodawczej, a nie skopiowane z tego, co zwraca program.
+
+| Plik | Czego pilnuje |
+|---|---|
+| `nowelizacje.test.js` | nanoszenia ustawy zmieniającej na tekst: albo wynik jest pewny, albo widać dosłowną treść polecenia |
+| `daty.test.js` | dat wejścia w życie, vacatio legis, etapów i błędnych dat z API |
+| `wyjasnienia.test.js` | kontroli numerów przepisów w wyjaśnieniach AI |
+| `strony.test.js` | tytułów, plików kalendarza, zabezpieczenia przed wstrzyknięciem kodu i ustawień serwera |
+
+Osobno porównuję wynik programu z tekstami Kancelarii Sejmu: w 821 z 841 zmian (97%) był identyczny.
 
 ## Struktura projektu
 
@@ -258,7 +274,7 @@ api/                            # funkcje serwerowe Vercel – publiczne strony 
 ├── _poprawki.js              # pojedyncze zdania poprawione ręcznie po porównaniu z aktem
 ├── _dotychczas.js            # /stare/DU/… – dotychczasowe brzmienie zmienianych przepisów, z którego korzysta AI
 ├── _sprawdzamy.js           # /jak-sprawdzamy (kontrola i lista poprawek) i /stan.json (kiedy pobrano dane)
-├── _opisy.js                 # jedno zdanie pod tytułem ustawy na liście
+├── _opisy.js                 # jedno zdanie o tym, co zmienia ustawa, na listy
 ├── akty.js                     # /akty, /akty/2026/12, /akty/temat/podatki – listy aktów
 ├── sitemap.js                  # /sitemap-akty.xml
 ├── nowe.js                     # /nowe.json – szybka lista na start aplikacji (pamięć CDN)
@@ -276,8 +292,9 @@ api/                            # funkcje serwerowe Vercel – publiczne strony 
 worker/
 ├── zp-ai-worker.js             # backend: wyjaśnienia AI, projekty ustaw, nadchodzące akty i powiadomienia (Cloudflare Worker)
 └── zp-kontrola.js              # codzienna kontrola działania z e-mailem przy awarii (Cloudflare Worker)
+test/                           # testy (node --test, bez dodatkowych bibliotek)
 docs/                           # zrzuty ekranu do README
-.github/                        # sprawdzanie strony i aplikacji po zmianach w kodzie (GitHub Actions)
+.github/                        # testy przy każdej zmianie i sprawdzanie działającej strony (GitHub Actions)
 ```
 
 ## Źródło danych (API Sejmu RP)

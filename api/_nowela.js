@@ -213,7 +213,17 @@ function sentencesOf(text) {
 /** Oznaczenie na początku przepisu: „Art. 5. 1. ”, „§ 3. ”, „2a. ”, „1) ” */
 const labelOf = t => /^(?:Art\. \S+ )?(?:§ \S+\. |\d+[a-z]*\. |\d+[a-z]*\) |[a-z]{1,2}\) )?/.exec(t)[0];
 
-const count = (text, part) => (part ? text.split(part).length - 1 : 0);
+/** Miejsca, w których `part` stoi jako osobne wyrazy: „100 zł” nie pasuje do „1100 zł”, a „5%” do „15%”. */
+function placesOf(text, part) {
+  const out = [];
+  if (!part) return out;
+  const inside = (a, b) => /[\p{L}\p{N}]/u.test(a) && /[\p{L}\p{N}]/u.test(b);
+  for (let i = text.indexOf(part); i >= 0; i = text.indexOf(part, i + part.length)) {
+    const end = i + part.length;
+    if (!inside(text[i - 1] ?? '', part[0]) && !inside(part.at(-1), text[end] ?? '')) out.push(i);
+  }
+  return out;
+}
 
 /** Zamiany wyrazów. Zwraca [{find, put}] albo null, gdy polecenie zawiera coś jeszcze. */
 function wordOps(text) {
@@ -311,9 +321,10 @@ function run(leaf, law, base) {
     for (const place of places) {
       const texts = [...byPath(under(place)).values()].map(p => ({ ...p, now: p.t }));
       for (const op of ops) {
-        const hits = texts.filter(p => count(p.now, op.find));
-        if (hits.length !== 1 || count(hits[0].now, op.find) !== 1) return literal();
-        hits[0].now = clean(hits[0].now.replace(op.find, () => op.put));
+        const hits = texts.flatMap(p => placesOf(p.now, op.find).map(at => ({ p, at })));
+        if (hits.length !== 1) return literal();
+        const [{ p, at }] = hits;
+        p.now = clean(p.now.slice(0, at) + op.put + p.now.slice(at + op.find.length));
       }
       out.push(...texts.filter(p => p.now !== p.t).map(p => ({ art: p.art, path: p.path, before: p.t, after: p.now })));
     }

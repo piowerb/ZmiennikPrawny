@@ -77,6 +77,7 @@ Search-engine visits never trigger new AI summaries: act pages only read summari
 ```bash
 npm ci
 npm run dev     # http://localhost:5173
+npm test
 npm run build
 ```
 
