@@ -24,3 +24,4 @@ jobs:
         env:
           ILE: ${{ inputs.ile }}
           POKAZ: ${{ inputs.pokaz }}
+          ZRZUT: 1
