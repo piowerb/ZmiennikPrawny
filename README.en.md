@@ -59,7 +59,7 @@ Being a law student, I treated the legal side of the product as seriously as the
 | Notifications | Web Push with VAPID signatures implemented on Web Crypto – no third-party libraries or services |
 | Data | Official Polish Sejm API (ELI and legislative process) |
 | Analytics | Cloudflare Web Analytics (cookieless) |
-| Monitoring | GitHub Actions: a weekly check of the website, the app, data freshness and domain expiry |
+| Monitoring | a separate Cloudflare Worker (`worker/zp-kontrola.js`): daily checks of the website, the app, data freshness, AI summaries and domain expiry, with an e-mail only when something breaks |
 
 ```text
 Browser / PWA ──► api.sejm.gov.pl (latest acts)
