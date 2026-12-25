@@ -109,7 +109,7 @@ Requires Node.js 22 or newer. The server-side pages in `api/` run on Vercel (`ve
 
 `npm test` runs on Node's built-in test runner, and GitHub Actions repeats it on every push. The tests cover applying amending acts to the text of a statute, entry-into-force dates and wrong dates in the API, checking provision numbers in AI explanations, retries when the Sejm API is slow or refuses, page titles, calendar files and HTML injection. Expected results are written by hand from the Polish rules of legislative drafting, not copied from the program's output.
 
-If the Sejm API is down for longer, the server returns the last good version of a page for up to 3 days.
+If the Sejm API is down for longer, the server returns the last good version of a page for one more day. Otherwise no page is cached past midnight, so "tomorrow" and "in 5 days" are always right.
 
 ## Licence
 

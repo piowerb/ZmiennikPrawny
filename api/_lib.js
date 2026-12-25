@@ -566,17 +566,29 @@ function cspFor(html) {
   ].join('; ');
 }
 
+const plTime = new Intl.DateTimeFormat('pl-PL', { timeZone: TZ, hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' });
+/** Ile sekund zostało do północy w Polsce. */
+export function toMidnight(now = new Date()) {
+  const { hour, minute, second } = Object.fromEntries(plTime.formatToParts(now).map(p => [p.type, Number(p.value)]));
+  return 86400 - hour * 3600 - minute * 60 - second;
+}
+
+/** Jak długo serwer Vercela trzyma odpowiedź: świeżą przez maxAge, potem podaje ją dalej, gdy w tle pobiera się nowa.
+ *  Strony piszą „jutro” i „za 5 dni”, więc żadna nie przeżywa północy. Tylko gdy API Sejmu nie działa,
+ *  zamiast błędu przez dobę zostaje ostatnia dobra wersja (pełna data jest na niej zawsze). */
+export function cacheControl(type, maxAge, now) {
+  const left = type === 'text/html' ? toMidnight(now) : Infinity;
+  const fresh = Math.min(maxAge, left);
+  return `public, max-age=${Math.min(300, left)}, s-maxage=${fresh}, stale-while-revalidate=${Math.min(86400, left - fresh)}, stale-if-error=86400`;
+}
+
 export function send(res, status, body, type, maxAge = 3600, extra = {}) {
   res.statusCode = status;
   res.setHeader('Content-Type', `${type}; charset=utf-8`);
   if (type === 'text/html' && !Object.keys(extra).some(k => k.toLowerCase() === 'content-security-policy')) {
     res.setHeader('Content-Security-Policy', cspFor(body));
   }
-  // Pamięć Vercela: odpowiedź świeża przez maxAge, potem podawana dalej, gdy w tle pobiera się nowa.
-  // Gdy API Sejmu nie działa, przez 3 dni zamiast błędu zostaje ostatnia dobra wersja strony.
-  res.setHeader('Cache-Control', status < 400 || status === 404
-    ? `public, max-age=300, s-maxage=${maxAge}, stale-while-revalidate=86400, stale-if-error=259200`
-    : 'no-store');
+  res.setHeader('Cache-Control', status < 400 || status === 404 ? cacheControl(type, maxAge) : 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   for (const [k, v] of Object.entries(extra)) res.setHeader(k, v);
   res.end(body);

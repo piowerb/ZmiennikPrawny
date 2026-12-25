@@ -309,7 +309,7 @@ Aplikacja korzysta z publicznego API Sejmu RP w standardzie ELI (European Legisl
 - Strony aktów (`/akt/…`), archiwum i mapa witryny korzystają dodatkowo z listy rocznika: `https://api.sejm.gov.pl/eli/acts/DU/{rok}` i szczegółów aktu: `https://api.sejm.gov.pl/eli/acts/DU/{rok}/{pozycja}` (akty zmienione, podstawa prawna, druki sejmowe)
 - Projekty ustaw: `https://api.sejm.gov.pl/sejm/term{kadencja}/processes` (lista i przebieg prac), a bieżąca kadencja z `https://api.sejm.gov.pl/sejm/term`
 - PDF aktu pochodzi z ISAP, np. `https://isap.sejm.gov.pl/isap.nsf/download.xsp/WDU20260001539/O/D20261539.pdf`
-- Gdy API odpowiada wolno albo odmawia, serwer pyta jeszcze raz, a przy dłuższej awarii podaje ostatnią dobrą wersję strony (do 3 dni)
+- Gdy API odpowiada wolno albo odmawia, serwer pyta jeszcze raz, a przy dłuższej awarii podaje ostatnią dobrą wersję strony (przez dobę)
 - Dokumentacja: [api.sejm.gov.pl/eli_pl.html](https://api.sejm.gov.pl/eli_pl.html) i [api.sejm.gov.pl/sejm.html](https://api.sejm.gov.pl/sejm.html)
 - Portal ISAP: [isap.sejm.gov.pl](https://isap.sejm.gov.pl/)
 
@@ -399,7 +399,7 @@ Service worker w telefonie ◄────────────────�
 
 ## Strony aktów, RSS i widżet
 
-Aplikacja jest narzędziem (`noindex`), ale każdy akt ma też publiczną stronę, którą Google może zaindeksować. Strony generują funkcje serwerowe w katalogu `api/`, a Vercel trzyma je w pamięci podręcznej (świeże akty 1 godz., starsze 24 godz.).
+Aplikacja jest narzędziem (`noindex`), ale każdy akt ma też publiczną stronę, którą Google może zaindeksować. Strony generują funkcje serwerowe w katalogu `api/`, a Vercel trzyma je w pamięci podręcznej (świeże akty 1 godz., starsze dłużej, ale nigdy po północy, żeby „jutro” i „za 5 dni” były zawsze aktualne).
 
 | Adres | Co pokazuje |
 |---|---|

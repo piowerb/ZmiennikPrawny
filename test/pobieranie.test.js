@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { afterEach, describe, test } from 'node:test';
-import { fetchJson, fetchRetry, send } from '../api/_lib.js';
+import { cacheControl, fetchJson, fetchRetry, send, toMidnight } from '../api/_lib.js';
 
 const prawdziwy = globalThis.fetch;
 afterEach(() => { globalThis.fetch = prawdziwy; });
@@ -65,7 +65,16 @@ describe('pamięć serwera', () => {
     return h['Cache-Control'];
   };
   test('dobra strona zostaje na wypadek awarii, a błąd nigdy', () => {
-    assert.match(naglowki(200), /stale-if-error=259200/);
+    assert.match(naglowki(200), /stale-if-error=86400/);
     assert.equal(naglowki(503), 'no-store');
+  });
+  test('strona z „jutro” i „za 5 dni” nie przeżywa północy', () => {
+    const zycie = (type, maxAge, now) => { const c = cacheControl(type, maxAge, new Date(now)); return [/s-maxage=(\d+)/, /revalidate=(\d+)/].reduce((n, re) => n + Number(re.exec(c)[1]), 0); };
+    assert.equal(toMidnight(new Date('2026-12-26T22:59:00Z')), 60);   // 23:59 w Polsce
+    assert.equal(toMidnight(new Date('2026-07-01T22:00:00Z')), 86400); // północ, czas letni
+    for (const [maxAge, now] of [[3600, '2026-12-26T10:00:00Z'], [86400, '2026-12-26T10:00:00Z'], [21600, '2026-12-26T22:59:00Z']]) {
+      assert.equal(zycie('text/html', maxAge, now), toMidnight(new Date(now)));
+    }
+    assert.equal(zycie('text/calendar', 3600, '2026-12-26T22:59:00Z'), 90000); // pliki z samymi datami mogą leżeć dłużej
   });
 });
