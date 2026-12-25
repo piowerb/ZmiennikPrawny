@@ -118,7 +118,8 @@ export const fold = (s: string) => s.toLowerCase().replace(/[ąćęłńóśźż]
 export const searchTerms = (query: string): string[] => {
   const q = query.trim().toLowerCase().replace(/\s+/g, ' ');
   if (!q) return [];
-  return ALIASES[q.replace(/[.\s]/g, '')] ?? [q];
+  const alias = (t: string) => ALIASES[t.replace(/[.\s]/g, '')];
+  return alias(q) ?? alias(q.replace(/^ustaw[aęy] o /, '')) ?? [q];
 };
 
 const LAW_NAMES = LAWS.map(law => ({ law, name: fold(law.name).replace(/^ustawa o /, '') }));
