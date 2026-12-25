@@ -617,6 +617,7 @@ function json(body, status, headers, maxAge = 0) {
 
 const SEJM_API = 'https://api.sejm.gov.pl/sejm';
 const PROJ_KEY = 'projects:v2';
+const PROJ_SHAPE = 2;                // po zmianie zapisywanych pól zwiększ: projekty pobiorą się od nowa partiami, a do tego czasu widać stare
 const PROJ_TERM_FALLBACK = 10;       // gdy API nie poda kadencji
 const PROJ_WINDOW_DAYS = 120;
 const PROJ_DETAILS_PER_RUN = 40;     // 1 + 2 + 40 = 43 < 50
@@ -687,7 +688,7 @@ async function rebuildProjects(env, prev) {
     const cands = lists.flat().sort((a, b) => b.changeDate.localeCompare(a.changeDate));
 
     const prevItems = (prev && prev.items) || {};
-    const stale = cands.filter(c => !prevItems[c.key] || prevItems[c.key].changeDate !== c.changeDate);
+    const stale = cands.filter(c => prevItems[c.key]?.changeDate !== c.changeDate || prevItems[c.key].v !== PROJ_SHAPE);
     const recheck = dueForRecheck(cands, prevItems, Date.now());
     const toFetch = [...stale, ...recheck].slice(0, PROJ_DETAILS_PER_RUN);
 
@@ -702,7 +703,7 @@ async function rebuildProjects(env, prev) {
     for (const f of fetched) {
       if (!f) continue;
       const p = slimProject(f.d, f.c.term);
-      if (p) items[f.c.key] = { ...p, checked: Date.now() }; else delete items[f.c.key];
+      if (p) items[f.c.key] = { ...p, v: PROJ_SHAPE, checked: Date.now() }; else delete items[f.c.key];
     }
 
     const staleKeys = new Set(stale.map(c => c.key));
@@ -764,7 +765,7 @@ export function slimProject(d, term = PROJ_TERM_FALLBACK) {
     .map(s => ({
       name: String(s.stageName).trim(),
       date: s.date || null,
-      decision: s.decision ? String(s.decision).trim() : null,
+      decision: s.decision || s.position ? String(s.decision || s.position).trim() : null, // position: czy Senat wniósł poprawki
     }));
   const dated = stages.filter(s => s.date);
   const last = dated[dated.length - 1] || stages[stages.length - 1] || null;
@@ -793,7 +794,7 @@ export function slimProject(d, term = PROJ_TERM_FALLBACK) {
 const PHASE_ORDER = { signed: 0, president: 1, senate: 2, sejm: 3, veto: 4, tribunal: 5 };
 
 function publicView(blob) {
-  const projects = Object.values(blob.items || {}).map(({ checked, ...p }) => p).sort((a, b) =>
+  const projects = Object.values(blob.items || {}).map(({ checked, v, ...p }) => p).sort((a, b) =>
     (PHASE_ORDER[a.phase] - PHASE_ORDER[b.phase]) ||
     String(b.lastDate || '').localeCompare(String(a.lastDate || '')) ||
     ((b.term || 0) - (a.term || 0)) ||
