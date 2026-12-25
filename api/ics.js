@@ -7,6 +7,7 @@
 //   /kalendarz/2027-01-01        – lista aktów, które wchodzą w życie danego dnia
 // Działa w Kalendarzu Google, Apple i Outlooku.
 
+import { NOTE, lawNotes } from './_opisy.js';
 import {
   LANDING, SITE, actItem, actUrl, category, clip, dni, entryStages, esc, fetchAct, fetchEffective, fetchRecent, fetchUpcoming, fmtDate, fmtNum,
   issuingBody, matchesTopic, notFound, page, plural, send, serverError, shortTitle, signature, todayPl, topicsOf, vacatioDays, group,
@@ -289,6 +290,9 @@ async function dayPage(res, date) {
     return serverError(res, e);
   }
   const today = todayPl();
+  // Ustawy z jednym zdaniem o tym, co zmieniają, idą na początek: samych tytułów nikt nie przeczyta
+  const notes = await lawNotes(acts), noted = a => (notes[a.ELI] ? 0 : 1);
+  acts = [...acts].sort((a, b) => noted(a) - noted(b));
   const groups = [['ustawa', 'Ustawy'], ['rozporzadzenie', 'Rozporządzenia'], [null, 'Inne akty']].map(([id, label]) =>
     [label, acts.filter(a => { const c = category(a.type, a.title).id; return id ? c === id : c !== 'ustawa' && c !== 'rozporzadzenie'; })]).filter(([, list]) => list.length);
   const n = acts.length;
@@ -302,7 +306,8 @@ async function dayPage(res, date) {
 <p class="lead">${n
     ? `Tego dnia w życie ${verb} ${n} ${plural(n, 'akt', 'akty', 'aktów')} z Dziennika Ustaw${kinds ? `: ${kinds}` : ''}.${date > today ? ' Lista może się jeszcze wydłużyć, gdy zostaną ogłoszone nowe akty.' : ''}`
     : 'Według danych z API Sejmu tego dnia żadna ustawa ani rozporządzenie nie zaczyna obowiązywać.'}</p>
-${groups.map(([label, list]) => group(label, list.map(a => actItem(a, today)))).join('')}
+${groups.map(([label, list]) => group(label, list.map(a => actItem(a, today, undefined, notes[a.ELI])))).join('')}
+${Object.keys(notes).length ? `<p class="small">${NOTE}</p>` : ''}
 <div class="btns"><a class="btn" href="/kalendarz/${shiftDay(date, -1)}">${esc(fmtDate(shiftDay(date, -1)))}</a><a class="btn" href="/kalendarz/${shiftDay(date, 1)}">${esc(fmtDate(shiftDay(date, 1)))}</a></div>
 <div class="box">Akty mogą mieć przepisy, które zaczynają obowiązywać w innym terminie niż cały akt. Szczegóły są w przepisach końcowych. Wszystkie nadchodzące daty dodasz do <a href="/kalendarz">swojego kalendarza</a>.</div>`;
 

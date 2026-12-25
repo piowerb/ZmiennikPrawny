@@ -54,8 +54,11 @@ export async function lawHandler(req, res) {
 const json = (res, data, headers) => send(res, 200, JSON.stringify(data), 'application/json', 10800, headers);
 
 /** Tytuł dla wyszukiwarki; Google ucina po około 60 znakach, więc przy długich nazwach skrót idzie na początek, a nazwa serwisu odpada. */
-export function pageTitle({ name, short }) {
-  const base = short ? `${short.charAt(0).toUpperCase()}${short.slice(1)}: zmiany i aktualny tekst – ${name.charAt(0).toLowerCase()}${name.slice(1)}` : `${name}: zmiany i aktualny tekst`;
+export function pageTitle({ name, short }, changes = [], today = todayPl()) {
+  // „zmiany 2026 i 2027”: ten rok i następny, ale tylko wtedy, gdy naprawdę są w nich zmiany
+  const year = Number(today.slice(0, 4)), years = [year, year + 1].filter(y => changes.some(c => c.date.startsWith(`${y}-`) || c.next?.startsWith(`${y}-`)));
+  const what = years.length ? `zmiany ${years.join(' i ')}, aktualny tekst` : 'zmiany i aktualny tekst';
+  const base = short ? `${short.charAt(0).toUpperCase()}${short.slice(1)}: ${what} – ${name.charAt(0).toLowerCase()}${name.slice(1)}` : `${name}: ${what}`;
   return base.length > 60 ? base : `${base} | ZmiennikPrawny`;
 }
 
@@ -169,7 +172,7 @@ ${fact('Źródło', `<a href="${isapUrl(law)}" rel="noopener">Strona ustawy w IS
 </aside></div>`;
 
   return page({
-    title: pageTitle(law),
+    title: pageTitle(law, changes, today),
     description: `${law.name}: ${next ? `najbliższa zmiana ${fmtDate(next.date)}` : last ? `ostatnia zmiana ${fmtDate(last.date)}` : 'historia zmian'}. ${n} ${plural(n, 'zmiana', 'zmiany', 'zmian')} od ${since} roku, aktualny tekst i teksty jednolite.`,
     path: `/ustawa/${law.slug}`,
     image: `${SITE}/og/ustawa/${law.slug}`,

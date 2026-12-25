@@ -143,7 +143,10 @@ export function render(a, { today = todayPl(), ageDays = 9999, upcoming = false,
   const about = summary?.czego || [cat.label, body ? `– ${body}` : '', topics.length ? `. Tematy: ${topics.slice(0, 3).join(', ')}` : ''].join(' ');
   const description = clip(`${sig}. ${effSentence} ${about}`.replace(/\s+/g, ' ').replace(/\s\./g, '.').trim(), 158);
   // Sygnatura na początku: tak ludzie szukają aktów („dz.u. 2026 poz. 1678”), a Google ucina koniec długich tytułów
-  const title = `${sig} – ${searchName(a)}`;
+  // Przy nowych aktach zaraz za nią jest data, bo to o nią najczęściej chodzi: „Dz.U. 2026 poz. 1762: od 1 stycznia 2027 – zmiana ustawy…”
+  const fresh = !dead && !isConsolidated(a) && a.entryIntoForce && daysBetween(a.entryIntoForce, today) <= 30;
+  const name = cat.id === 'ustawa' ? listTitle(a.title) : shortTitle(a.title);
+  const title = fresh ? `${sig}: od ${fmtDate(a.entryIntoForce)} – ${clip(name.charAt(0).toLowerCase() + name.slice(1), 78)}` : `${sig} – ${searchName(a)}`;
 
   const newer = newerText(a);
   const newerBox = newer ? `<p class="uwaga">${newer.kind === 'consolidated' ? 'To pierwotna wersja, bez późniejszych zmian. Najnowszy tekst jednolity: ' : 'Nowszy tekst znajdziesz przy ustawie: '}<a href="/akt/${newer.year}/${newer.pos}">Dz.U. ${newer.year} poz.&nbsp;${newer.pos}</a></p>` : '';
