@@ -83,7 +83,7 @@ export default {
     // Pod adresem workers.dev nie działa caches.default, na którym opiera się limit na osobę
     if (url.hostname.endsWith('.workers.dev')) return json({ error: 'not_cached' }, 404, cors);
 
-    const out = await generateSummary(env, eli, log, p => ctx.waitUntil(p), () => takeClientSlot(request));
+    const out = await generateSummary(env, eli, log, p => ctx.waitUntil(p), { takeSlot: () => takeClientSlot(request) });
     if (out.error) return json({ error: out.error }, out.status, cors);
     return json({ ...out.result, cached: false }, 200, cors, 3600);
   },
@@ -102,6 +102,10 @@ export default {
       catch (e) { console.log('[zp-push] cron BŁĄD', String(e)); push = 'błąd'; }
       // Wysyłka powiadomień też zużywa limit zapytań
       if (/wysłano|błąd/.test(push)) return;
+      try {
+        const check = await recheckIfDue(env);
+        if (check) { console.log('[zp-check] cron:', check); return; }
+      } catch (e) { console.log('[zp-check] cron BŁĄD', String(e)); }
       try { console.log('[zp-pregen] cron:', await pregenerateIfDue(env)); }
       catch (e) { console.log('[zp-pregen] cron BŁĄD', String(e)); }
     })());
@@ -149,22 +153,8 @@ async function readSummary(env, eli) {
   return old && !/milion|miliard|bilion|\bml[nd]\b/i.test(JSON.stringify(old)) ? old : null;
 }
 
-/** Zwraca { result } albo { error, status }. */
-async function generateSummary(env, eli, log, defer, takeSlot = async () => true) {
-  const key = `sum:${PROMPT_VERSION}:${eli}`;
-  const metaRes = await fetch(`${SEJM}/${eli}`, { cf: { cacheTtl: 3600 } });
-  if (!metaRes.ok) return { error: 'not_found', status: 404 };
-  const meta = await metaRes.json();
-  log('meta', eli);
-  const published = new Date(meta.promulgation || meta.announcementDate || 0);
-  const ageDays = (Date.now() - published.getTime()) / 864e5;
-  const upcoming = typeof meta.entryIntoForce === 'string' && meta.entryIntoForce >= warsawToday();
-  if (!PINNED.has(eli) && !(ageDays <= MAX_DAYS) && !upcoming) return { error: 'too_old', status: 403 };
-
-  const dayKey = `gen:${new Date().toISOString().slice(0, 10)}`;
-  const used = parseInt((await env.CACHE.get(dayKey)) || '0', 10);
-  if (used >= DAILY_LIMIT) return { error: 'limit', status: 429 };
-
+/** Tekst aktu z PDF-u: { text, truncated } albo { error, status }. */
+async function actText(env, eli, log, takeSlot = async () => true) {
   const pdfRes = await fetch(`${SEJM}/${eli}/text.pdf`);
   if (!pdfRes.ok) return { error: 'no_text', status: 404 };
   // Dopiero tutaj, żeby akty bez opublikowanego jeszcze PDF-u nie zużywały limitu
@@ -182,8 +172,28 @@ async function generateSummary(env, eli, log, defer, takeSlot = async () => true
     return { error: 'no_text', status: 502 };
   }
   if (text.length < 80) return { error: 'no_text', status: 404 };
-  const truncated = text.length > MAX_CHARS;
-  if (truncated) text = text.slice(0, MAX_CHARS);
+  return { text: text.slice(0, MAX_CHARS), truncated: text.length > MAX_CHARS };
+}
+
+/** Zwraca { result } albo { error, status }. `deep`: dokładna kontrola, na którą nikt nie czeka (przygotowanie z góry). */
+async function generateSummary(env, eli, log, defer, { takeSlot, deep = false } = {}) {
+  const key = `sum:${PROMPT_VERSION}:${eli}`;
+  const metaRes = await fetch(`${SEJM}/${eli}`, { cf: { cacheTtl: 3600 } });
+  if (!metaRes.ok) return { error: 'not_found', status: 404 };
+  const meta = await metaRes.json();
+  log('meta', eli);
+  const published = new Date(meta.promulgation || meta.announcementDate || 0);
+  const ageDays = (Date.now() - published.getTime()) / 864e5;
+  const upcoming = typeof meta.entryIntoForce === 'string' && meta.entryIntoForce >= warsawToday();
+  if (!PINNED.has(eli) && !(ageDays <= MAX_DAYS) && !upcoming) return { error: 'too_old', status: 403 };
+
+  const dayKey = `gen:${new Date().toISOString().slice(0, 10)}`;
+  const used = parseInt((await env.CACHE.get(dayKey)) || '0', 10);
+  if (used >= DAILY_LIMIT) return { error: 'limit', status: 429 };
+
+  const act = await actText(env, eli, log, takeSlot);
+  if (act.error) return act;
+  const { text, truncated } = act;
 
   const messages = [
     { role: 'system', content: SYSTEM_PROMPT },
@@ -191,7 +201,7 @@ async function generateSummary(env, eli, log, defer, takeSlot = async () => true
   ];
   let parsed = null;
   let usedModel = null;
-  let verified = false;
+  let verified = null;
   let aiError = false;
   for (const model of MODELS) {
     try {
@@ -202,13 +212,12 @@ async function generateSummary(env, eli, log, defer, takeSlot = async () => true
       log(`model ${model.label}`, parsed ? 'OK' : `zła odpowiedź: ${raw.slice(0, 200)}`);
       if (!parsed) continue;
       usedModel = model;
-      parsed = await verify(env, await proofread(env, model, parsed, log), text, log);
-      if (!parsed) continue;
-      parsed = readableAmounts(parsed);
-      verified = true;
+      const check = await verify(env, await proofread(env, model, parsed, log), text, log, deep);
+      if (!check.summary) continue;
+      parsed = readableAmounts(check.summary);
+      verified = check.level;
       break;
     } catch (e) {
-      parsed = null;
       log(`model ${model.label} BŁĄD`, String(e && e.message || e));
       aiError = true;
     }
@@ -226,6 +235,7 @@ async function generateSummary(env, eli, log, defer, takeSlot = async () => true
   defer(Promise.all([
     env.CACHE.put(key, JSON.stringify(result), PINNED.has(eli) ? {} : { expirationTtl: CACHE_TTL }),
     env.CACHE.put(dayKey, String(used + 1), { expirationTtl: 60 * 60 * 48 }),
+    verified === 'quick' && queueForCheck(env, eli),
   ]));
   return { result };
 }
@@ -344,26 +354,27 @@ Najpierw przepisz z aktu krótki fragment, którego dotyczy zdanie, potem jednym
 Odpowiedz WYŁĄCZNIE poprawnym obiektem JSON:
 {"zdania":[{"n":1,"fragment":"do 25 słów z aktu","porownanie":"akt: …, zdanie: …","ok":true},{"n":2,"fragment":"do 25 słów z aktu","porownanie":"akt: …, zdanie: …","ok":false,"poprawka":"poprawione zdanie (art. 1)"}]}`;
 
-// W próbie na zdaniach ze znanymi błędami GLM przepuszczał odwrócony sens, a Gemma z włączonym rozumowaniem go wyłapała.
-// Gdy rozumowanie trwa za długo, druga próba odbywa się bez niego.
-const VERIFY_TRIES = [
-  { thinking: true, maxTokens: 8000, timeout: 60000 },
-  { thinking: false, maxTokens: 5000, timeout: 45000 },
-];
+// W próbie na zdaniach ze znanymi błędami GLM przepuszczał odwrócony sens, a Gemma z rozumowaniem wyłapała wszystkie sześć.
+// Rozumowanie trwa jednak 2–3 minuty, więc gdy ktoś czeka na wyjaśnienie, najpierw jest szybka kontrola, a dokładna robi się potem w tle.
+const CHECKS = {
+  deep: { thinking: true, maxTokens: 16000, timeout: 300000 },
+  quick: { thinking: false, maxTokens: 5000, timeout: 60000 },
+};
 
 /**
  * Porównanie gotowego wyjaśnienia z tekstem aktu, zdanie po zdaniu.
  * Błędne zdanie zastępuje poprawka, a gdy jej nie ma albo powołuje się na coś spoza aktu, zdanie znika.
- * Bez udanej kontroli wyjaśnienie nie jest pokazywane.
+ * Zwraca { summary, level }; bez udanej kontroli rzuca błąd, więc wyjaśnienie nie jest pokazywane.
  */
-export async function verify(env, o, source, log) {
+export async function verify(env, o, source, log, deep = false) {
   const claims = [o.czego, ...o.zmiany, ...o.pytania.map(p => `${p.q} ${p.a}`)];
   const messages = [
     { role: 'system', content: VERIFY_PROMPT },
     { role: 'user', content: `TEKST AKTU:\n${source}\n\nZDANIA:\n${claims.map((c, i) => `${i + 1}. ${c}`).join('\n')}` },
   ];
-  for (const { thinking, maxTokens, timeout } of VERIFY_TRIES) {
-    const name = `kontrola ${thinking ? 'z rozumowaniem' : 'bez rozumowania'}`;
+  for (const level of deep ? ['deep', 'quick'] : ['quick', 'quick']) {
+    const { thinking, maxTokens, timeout } = CHECKS[level];
+    const name = `kontrola ${thinking ? 'dokładna' : 'szybka'}`;
     let timer;
     try {
       const out = await Promise.race([
@@ -375,7 +386,7 @@ export async function verify(env, o, source, log) {
       const verdicts = parseVerdicts(raw, claims.length);
       if (!verdicts) { log(name, `zła odpowiedź: ${raw.slice(0, 200)}`); continue; }
       log(name, `błędne zdania: ${verdicts.filter(v => !v.ok).length} z ${claims.length}`);
-      return applyVerdicts(o, verdicts, source);
+      return { summary: applyVerdicts(o, verdicts, source), level };
     } catch (e) {
       log(`${name} BŁĄD`, String(e && e.message || e));
     } finally {
@@ -383,6 +394,51 @@ export async function verify(env, o, source, log) {
     }
   }
   throw new Error('kontrola nieudana');
+}
+
+const CHECK_QUEUE = 'verify:queue';
+const CHECK_DAILY = 8;
+
+async function queueForCheck(env, eli) {
+  const queue = await env.CACHE.get(CHECK_QUEUE, 'json') || [];
+  if (!queue.includes(eli)) await env.CACHE.put(CHECK_QUEUE, JSON.stringify([...queue, eli].slice(-100)));
+}
+
+/** Dokładna kontrola jednego wyjaśnienia, które ktoś dostał po szybkiej. Zwraca null, gdy nie ma nic do zrobienia. */
+export async function recheckIfDue(env, now = Date.now()) {
+  const [eli, ...rest] = await env.CACHE.get(CHECK_QUEUE, 'json') || [];
+  if (!eli) return null;
+  const countKey = `verify:${new Date(now).toISOString().slice(0, 10)}`;
+  const done = parseInt((await env.CACHE.get(countKey)) || '0', 10);
+  if (done >= CHECK_DAILY) return null;
+
+  const log = (step, extra = '') => console.log(`[zp-check] ${eli} ${step} ${extra}`);
+  const key = `sum:${PROMPT_VERSION}:${eli}`;
+  const stored = await env.CACHE.get(key, 'json');
+  if (!stored || stored.verified !== 'quick') {
+    await env.CACHE.put(CHECK_QUEUE, JSON.stringify(rest));
+    return `${eli}: już sprawdzone`;
+  }
+  await env.CACHE.put(countKey, String(done + 1), { expirationTtl: 60 * 60 * 48 });
+  const act = await actText(env, eli, log);
+  let check = null;
+  if (!act.error) {
+    try { check = await verify(env, stored, act.text, log, true); } catch { /* spróbujemy jeszcze raz */ }
+  }
+  // W czasie kontroli ktoś mógł dopisać do kolejki następny akt
+  const others = (await env.CACHE.get(CHECK_QUEUE, 'json') || []).filter(e => e !== eli);
+  if (check?.level !== 'deep') {
+    await env.CACHE.put(CHECK_QUEUE, JSON.stringify([...others, eli]));
+    return `${eli}: bez wyniku, wraca do kolejki`;
+  }
+  if (check.summary) {
+    const result = { ...stored, ...readableAmounts(check.summary), verified: 'deep', generated: new Date(now).toISOString() };
+    await env.CACHE.put(key, JSON.stringify(result), PINNED.has(eli) ? {} : { expirationTtl: CACHE_TTL });
+  } else {
+    await env.CACHE.delete(key); // opis całego aktu był błędny i nie dało się go poprawić
+  }
+  await env.CACHE.put(CHECK_QUEUE, JSON.stringify(others));
+  return `${eli}: sprawdzone (${done + 1}/${CHECK_DAILY} dziś)`;
 }
 
 /** Oceny po kolei dla każdego zdania; null, gdy którejś brakuje. */
@@ -1103,7 +1159,7 @@ export async function pregenerateIfDue(env, now = Date.now(), fetchFn = fetch) {
   if (!next) return `wszystkie ustawy z ${PREGEN_DAYS} dni mają wyjaśnienie (${ustawy.length})`;
 
   const pending = [];
-  const out = await generateSummary(env, next, (step, extra = '') => console.log(`[zp-pregen] ${next} ${step} ${extra}`), p => pending.push(p));
+  const out = await generateSummary(env, next, (step, extra = '') => console.log(`[zp-pregen] ${next} ${step} ${extra}`), p => pending.push(p), { deep: true });
   await Promise.all(pending);
   if (out.error) {
     // Nieudany akt czeka 6 godzin, żeby nie wstrzymywać następnych
