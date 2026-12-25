@@ -69,6 +69,10 @@
       "destination": "/api/akty?ustawa=spis"
     },
     {
+      "source": "/ustawa/:nazwa([a-z0-9-]{2,80})/porownanie",
+      "destination": "/api/akty?ustawa=:nazwa&widok=porownanie"
+    },
+    {
       "source": "/ustawa/:nazwa([a-z0-9-]{2,80})",
       "destination": "/api/akty?ustawa=:nazwa"
     },
@@ -195,6 +199,9 @@
     }
   ],
   "functions": {
+    "api/akty.js": {
+      "maxDuration": 30
+    },
     "api/og.js": {
       "includeFiles": "{api/_og/**,public/nauka/**,node_modules/.pnpm/harfbuzzjs@*/node_modules/harfbuzzjs/hb.wasm}",
       "maxDuration": 15

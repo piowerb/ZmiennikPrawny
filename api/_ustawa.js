@@ -6,6 +6,8 @@ import {
   LANDING, SITE, actPath, actUrl, category, clip, daysBetween, dni, esc, fetchAct, fetchCachedSummary, fmtDate, group, isapUrl, listTitle, notFound, page,
   plural, row, send, signature, todayPl,
 } from './_lib.js';
+import { readComparison } from './_brzmienie.js';
+import { comparePage } from './_porownanie.js';
 import { LAWS, lawBySlug, lawTopic } from '../src/shared/ustawy.js';
 
 const ID = /^DU\/(\d{4})\/(\d{1,5})$/;
@@ -30,7 +32,19 @@ export async function lawHandler(req, res) {
   const law = lawBySlug(String(req.query.ustawa));
   const a = law && await fetchAct(law.year, law.pos);
   if (!a?.title) return notFound(res, 'Nie ma takiej ustawy');
+  if (req.query.widok === 'porownanie') {
+    const pdf = unifiedText(law, a);
+    if (!pdf) return notFound(res, 'Ta ustawa nie ma tekstu do porównania');
+    const today = todayPl();
+    return send(res, 200, comparePage(law, await readComparison(pdf), changesOf(a).filter(c => c.date > today).reverse(), pdf), 'text/html', 43200);
+  }
   return send(res, 200, await lawPage(law, a), 'text/html', 21600);
+}
+
+/** Adres aktualnego tekstu ujednoliconego (PDF) w API Sejmu. */
+function unifiedText(law, a) {
+  const file = (a.texts || []).find(t => t.type === 'U')?.fileName;
+  return file && `https://api.sejm.gov.pl/eli/acts/DU/${law.year}/${law.pos}/text/U/${file}`;
 }
 
 /** Akty zmieniające ustawę, od najpóźniejszej daty; bez tych, przy których Sejm nie podaje dnia zmiany. */
@@ -56,7 +70,7 @@ async function lawPage(law, a) {
     if (c.act?.promulgation && daysBetween(c.act.promulgation, today) <= 270) c.ai = await fetchCachedSummary(`DU/${c.year}/${c.pos}`);
   }));
 
-  const unified = (a.texts || []).find(t => t.type === 'U')?.fileName;
+  const unified = unifiedText(law, a);
   const consolidated = (a.references?.['Inf. o tekście jednolitym'] || []).map(r => ID.exec(r?.id || '')).filter(Boolean)
     .map(m => ({ year: Number(m[1]), pos: Number(m[2]) })).sort((x, y) => y.year - x.year || y.pos - x.pos);
   const next = future[0];
@@ -89,7 +103,8 @@ async function lawPage(law, a) {
 <h1 style="margin-top:4px">${esc(law.name)}</h1>
 ${board}
 <div class="btns">
-${unified ? `<a class="btn primary" href="https://api.sejm.gov.pl/eli/acts/DU/${law.year}/${law.pos}/text/U/${esc(unified)}" rel="noopener">Aktualny tekst (PDF)</a>` : ''}
+${unified ? `<a class="btn primary" href="${esc(unified)}" rel="noopener">Aktualny tekst (PDF)</a>` : ''}
+${unified && next ? `<a class="btn" href="/ustawa/${law.slug}/porownanie">Porównaj brzmienie</a>` : ''}
 <a class="btn" href="${SITE}/#/obserwuj/${encodeURIComponent(lawTopic(law))}">Obserwuj tę ustawę</a>
 </div>
 ${n ? `<section><h2>${n} ${plural(n, 'zmiana', 'zmiany', 'zmian')} od ${since} roku</h2>${chart(changes, today)}</section>` : ''}

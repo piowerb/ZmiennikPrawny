@@ -124,6 +124,7 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 - **Wkrótce w życie** – akty, które zaczną obowiązywać w ciągu 14 dni, z odliczaniem dni – także opublikowane dawno, np. nowelizacja ogłoszona w lutym, a obowiązująca od lutego następnego roku
 - **Obserwowane tematy** – własna lista słów (zapisana w przeglądarce, bez konta) z oznaczeniem nowych aktów od ostatniej wizyty; temat można też dodać przyciskiem „Obserwuj” przy akcie (okno wyboru, potwierdzenie i „Cofnij”) albo na publicznej stronie tematu; gotowe zestawy jednym kliknięciem: Przedsiębiorca, Pracownik, Najemca i właściciel, Kierowca, Rodzic, Pacjent
 - **Ustawa na górze wyników** – po wpisaniu „KSH” albo „ustawa o VAT” nad listą nowelizacji jest sama ustawa: najbliższa zmiana, aktualny tekst i historia
+- **Stare i nowe brzmienie obok siebie** – `/ustawa/pit/porownanie` czyta oznaczenia zmian z tekstu ujednoliconego Kancelarii Sejmu (PDF) i pokazuje różnice słowo po słowie, z dniem wejścia w życie; gdy daty nie da się odczytać, mówi o tym wprost
 - **Obserwowanie ustawy** – przy 37 najważniejszych ustawach „Obserwuj tę ustawę” łapie każdą jej zmianę po numerze z odnośników ISAP, także gdy zmienia ją ustawa o zupełnie innym tytule
 - **Powiadomienia** – po włączeniu telefon albo komputer daje znać, gdy w Dzienniku Ustaw pojawi się akt z obserwowanego tematu; kliknięcie otwiera ten akt. Dla chętnych także podsumowanie tygodnia w poniedziałek rano
 - **Dodaj do kalendarza** – plik `.ics` z datą wejścia aktu w życie i przypomnieniem dzień wcześniej (Kalendarz Google, Apple, Outlook)
@@ -241,6 +242,8 @@ api/                            # funkcje serwerowe Vercel – publiczne strony 
 ├── _lib.js                     # wspólne: pobieranie z API Sejmu, opis aktu, daty, szablon strony
 ├── akt.js                      # /akt/2026/1586 – strona aktu
 ├── _ustawa.js                  # /ustawy i /ustawa/kodeks-pracy – historia zmian ustawy
+├── _porownanie.js             # /ustawa/…/porownanie – stare i nowe brzmienie obok siebie
+├── _brzmienie.js              # odczyt oznaczeń zmian z PDF-u Kancelarii Sejmu
 ├── akty.js                     # /akty, /akty/2026/12, /akty/temat/podatki – listy aktów
 ├── sitemap.js                  # /sitemap-akty.xml
 ├── nowe.js                     # /nowe.json – szybka lista na start aplikacji (pamięć CDN)

@@ -56,6 +56,13 @@ const CHECKS = {
     need(daysAgo(updated.slice(0, 10)) <= 3, `ostatnia aktualizacja ${updated}`);
     return `${projects.length}, aktualizacja ${updated.slice(0, 10)}`;
   },
+  // Układ PDF-ów Kancelarii Sejmu może się kiedyś zmienić; w jednej z tych ustaw zawsze coś czeka na wejście w życie
+  'Porównanie brzmienia': async () => {
+    const pages = await Promise.all(['vat', 'pit', 'kodeks-spolek-handlowych'].map(s => get(`${APP}/ustawa/${s}/porownanie`)));
+    const found = pages.reduce((n, p) => n + p.split('class="por"').length - 1, 0);
+    need(found, 'żadna z trzech ustaw nie pokazuje zmian');
+    return `${found} zmian w trzech ustawach`;
+  },
   'Wyjaśnienia AI': async () => {
     const { items } = await json(`${APP}/nowe.json`);
     const acts = items.filter(a => a.type === 'Ustawa' && daysAgo(a.promulgation) >= 3).slice(0, 5);
