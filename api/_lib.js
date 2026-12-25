@@ -13,30 +13,51 @@ const TZ = 'Europe/Warsaw';
 
 // ─── Pobieranie danych ──────────────────────────────────────────────────────
 
-/** API Sejmu przy większym ruchu odrzuca pojedyncze zapytania. Druga próba po chwili zwykle się udaje; po przekroczeniu czasu nie ponawiamy. */
-export async function fetchTwice(url, options) {
-  const again = () => new Promise(r => setTimeout(r, 400 + Math.random() * 500)).then(() => fetch(url, options));
-  try {
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const SLOW = 3500;
+
+/** API Sejmu przy większym ruchu odrzuca pojedyncze zapytania albo długo nie odpowiada.
+ *  Druga próba rusza po odmowie albo gdy pierwsza trwa zbyt długo (wygrywa szybsza), trzecia po dwóch odmowach.
+ *  Po przekroczeniu czasu z `signal` nie ponawiamy. */
+export async function fetchRetry(url, options, slow = SLOW) {
+  let done = false;
+  const late = () => options?.signal?.aborted;
+  const once = async () => {
     const res = await fetch(url, options);
-    return res.status === 429 || res.status >= 500 ? await again() : res;
+    if (res.status === 429 || res.status >= 500) throw new Error(`HTTP ${res.status} ${url}`);
+    done = true;
+    return res;
+  };
+  const first = once();
+  const refused = first.then(() => {}, () => late() || wait(400 + Math.random() * 500));
+  const second = Promise.race([refused, wait(slow)]).then(() => (done || late() ? first : once()));
+  try {
+    return await Promise.any([first, second]);
   } catch (e) {
-    if (options?.signal?.aborted) throw e;
-    return again();
+    if (late()) throw e;
+    await wait(1200 + Math.random() * 800);
+    return fetch(url, options);
   }
 }
 
-async function getJson(url, timeoutMs = 9000) {
+/** JSON spod adresu albo null, gdy go nie ma (404). */
+export async function fetchJson(url, timeoutMs = 12000) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const res = await fetchTwice(url, { signal: ctrl.signal, headers: { Accept: 'application/json' } });
+    const res = await fetchRetry(url, { signal: ctrl.signal, headers: { Accept: 'application/json' } });
     if (res.status === 404) return null;
     if (!res.ok) throw new Error(`HTTP ${res.status} ${url}`);
-    const data = await res.json();
-    return Array.isArray(data?.items) ? { ...data, items: data.items.map(a => fixDates(a)) } : fixDates(data);
+    return await res.json();
   } finally {
     clearTimeout(t);
+    ctrl.abort(); // wolniejsza z dwóch prób nie jest już potrzebna
   }
+}
+
+async function getJson(url, timeoutMs) {
+  const data = await fetchJson(url, timeoutMs);
+  return Array.isArray(data?.items) ? { ...data, items: data.items.map(a => fixDates(a)) } : data && fixDates(data);
 }
 
 /** Jeden akt z pełnymi danymi (odniesienia, druki sejmowe) albo null, gdy nie istnieje. */
@@ -552,8 +573,9 @@ export function send(res, status, body, type, maxAge = 3600, extra = {}) {
     res.setHeader('Content-Security-Policy', cspFor(body));
   }
   // Pamięć Vercela: odpowiedź świeża przez maxAge, potem podawana dalej, gdy w tle pobiera się nowa.
+  // Gdy API Sejmu nie działa, przez 3 dni zamiast błędu zostaje ostatnia dobra wersja strony.
   res.setHeader('Cache-Control', status < 400 || status === 404
-    ? `public, max-age=300, s-maxage=${maxAge}, stale-while-revalidate=86400`
+    ? `public, max-age=300, s-maxage=${maxAge}, stale-while-revalidate=86400, stale-if-error=259200`
     : 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   for (const [k, v] of Object.entries(extra)) res.setHeader(k, v);

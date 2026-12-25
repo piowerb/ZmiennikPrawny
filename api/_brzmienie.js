@@ -1,4 +1,4 @@
-import { fetchTwice } from './_lib.js';
+import { fetchRetry } from './_lib.js';
 
 // Porównanie „jest / będzie” z tekstu ujednoliconego Kancelarii Sejmu.
 // W tym PDF-ie zmiany ogłoszone, ale jeszcze nieobowiązujące, są zaznaczone tak: [dotychczasowe brzmienie] <nowe brzmienie>,
@@ -289,7 +289,7 @@ export function compare(pages, today) {
 }
 
 export async function readPdf(url) {
-  const res = await fetchTwice(url, { signal: AbortSignal.timeout(20000) });
+  const res = await fetchRetry(url, { signal: AbortSignal.timeout(20000) });
   if (!res.ok) throw new Error(`PDF: HTTP ${res.status}`);
   return pagesOf(new Uint8Array(await res.arrayBuffer()));
 }

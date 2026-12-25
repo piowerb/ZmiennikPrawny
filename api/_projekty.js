@@ -2,7 +2,7 @@
 // Etapy liczone tak samo jak w Workerze (worker/zp-ai-worker.js: phaseOf, slimProject),
 // a nazwy etapów takie same jak w aplikacji (src/app/lib/phases.ts).
 
-import { WORKER } from './_lib.js';
+import { WORKER, fetchJson } from './_lib.js';
 
 const SEJM_API = 'https://api.sejm.gov.pl/sejm';
 
@@ -66,22 +66,9 @@ function readProcess(d, term) {
   };
 }
 
-async function getJson(url, ms) {
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), ms);
-  try {
-    const r = await fetch(url, { signal: ctrl.signal, headers: { Accept: 'application/json' } });
-    if (r.status === 404) return null;
-    if (!r.ok) throw new Error(`HTTP ${r.status} ${url}`);
-    return await r.json();
-  } finally {
-    clearTimeout(t);
-  }
-}
-
 /** Jeden projekt prosto z API Sejmu (działa też dla starych i zakończonych). */
 export async function fetchProcess(term, number) {
-  const d = await getJson(`${SEJM_API}/term${term}/processes/${encodeURIComponent(number)}`, 9000);
+  const d = await fetchJson(`${SEJM_API}/term${term}/processes/${encodeURIComponent(number)}`);
   if (!d || !d.number) return null;
   // Tylko projekty ustaw – inne procesy (np. uchwały) nie mają tu strony
   if (d.documentType && !/projekt ustawy/i.test(d.documentType)) return null;
@@ -90,7 +77,7 @@ export async function fetchProcess(term, number) {
 
 /** Bieżąca lista projektów w toku – z Workera (ta sama, co zakładka „Projekty” w aplikacji). */
 export async function fetchProjectList() {
-  const d = await getJson(`${WORKER}/projects`, 12000);
+  const d = await fetchJson(`${WORKER}/projects`);
   return Array.isArray(d?.projects) ? d : { updated: null, projects: [] };
 }
 

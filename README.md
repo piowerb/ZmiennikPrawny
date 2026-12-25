@@ -218,6 +218,7 @@ Zbudowane pliki trafią do folderu `dist/`.
 | `nowelizacje.test.js` | nanoszenia ustawy zmieniającej na tekst: albo wynik jest pewny, albo widać dosłowną treść polecenia |
 | `daty.test.js` | dat wejścia w życie, vacatio legis, etapów i błędnych dat z API |
 | `wyjasnienia.test.js` | kontroli numerów przepisów w wyjaśnieniach AI |
+| `pobieranie.test.js` | ponawiania pytań, gdy API Sejmu jest wolne albo odmawia |
 | `strony.test.js` | tytułów, plików kalendarza, zabezpieczenia przed wstrzyknięciem kodu i ustawień serwera |
 
 Osobno porównuję wynik programu z tekstami Kancelarii Sejmu: w 821 z 841 zmian (97%) był identyczny.
