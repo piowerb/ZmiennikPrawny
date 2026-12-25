@@ -125,6 +125,10 @@
       "destination": "/api/akt?year=:year&pos=:pos&widok=wyjasnienie"
     },
     {
+      "source": "/tekst/DU/:year(\\d{4})/:pos(\\d{1,5})",
+      "destination": "/api/akt?year=:year&pos=:pos&widok=tekst"
+    },
+    {
       "source": "/akty",
       "destination": "/api/akty"
     },

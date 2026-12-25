@@ -4,6 +4,7 @@
 import { getCache } from '@vercel/functions';
 import { fetchCachedSummary, send } from './_lib.js';
 import { readPdf } from './_brzmienie.js';
+import { plainText } from './_nowela.js';
 import { fixSummary } from './_poprawki.js';
 import { checkSummary, linesOf } from './_przepisy.js';
 
@@ -27,6 +28,19 @@ export async function checkedSummary(eli) {
   if (!done) return summary;
   try { await cache().set(key, done, { ttl: 120 * 86400 }); } catch { /* następnym razem */ }
   return done;
+}
+
+/** GET /tekst/DU/2026/1728 – tekst aktu dla Workera, który pisze wyjaśnienia. Odczyt PDF-ów w Cloudflare gubi spacje („podniu” zamiast „po dniu”). */
+export async function textHandler(res, eli) {
+  const headers = { 'X-Robots-Tag': 'noindex' };
+  try {
+    const out = plainText(await readPdf(`https://api.sejm.gov.pl/eli/acts/${eli}/text.pdf`));
+    if (out.length < 80) throw new Error('pusty tekst');
+    return send(res, 200, out, 'text/plain', 30 * 86400, headers);
+  } catch (e) {
+    console.error('tekst', eli, e);
+    return send(res, 502, 'Nie udało się odczytać tekstu aktu.', 'text/plain', 0, headers);
+  }
 }
 
 const text = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');

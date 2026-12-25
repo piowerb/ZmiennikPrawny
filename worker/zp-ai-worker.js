@@ -25,6 +25,7 @@ const DAILY_LIMIT = 150;
 const CLIENT_LIMIT = 20; // nowe wyjaśnienia na dobę z jednego adresu IP
 const CACHE_TTL = 60 * 60 * 24 * 180; // 180 dni
 const SEJM = 'https://api.sejm.gov.pl/eli/acts';
+const APP_TEXT = 'https://app.zmiennikprawny.pl/tekst';
 // Strony aktów sprawdzają tę listę, zanim zapytają o wyjaśnienie
 const FEATURES = ['cached-only', 'weekly', 'pregen', 'laws', 'verify'];
 
@@ -153,24 +154,33 @@ async function readSummary(env, eli) {
   return old && !/milion|miliard|bilion|\bml[nd]\b/i.test(JSON.stringify(old)) ? old : null;
 }
 
-/** Tekst aktu z PDF-u: { text, truncated } albo { error, status }. */
+/**
+ * Tekst aktu: { text, truncated } albo { error, status }. Najpierw z aplikacji (api/_nowela.js), bo odczyt PDF-ów w Cloudflare
+ * gubi spacje: z „po dniu 31 grudnia” robi „podniu 31 grudnia”, a model czyta to jako „do dnia”. Został tylko jako zapas.
+ */
 async function actText(env, eli, log, takeSlot = async () => true) {
-  const pdfRes = await fetch(`${SEJM}/${eli}/text.pdf`);
-  if (!pdfRes.ok) return { error: 'no_text', status: 404 };
+  let text = '';
+  try {
+    const res = await fetch(`${APP_TEXT}/${eli}`, { signal: AbortSignal.timeout(30000) });
+    if (res.ok) text = await res.text();
+  } catch (e) { log('tekst z aplikacji BŁĄD', String(e && e.message || e)); }
+  const pdfRes = text ? null : await fetch(`${SEJM}/${eli}/text.pdf`);
+  if (pdfRes && !pdfRes.ok) return { error: 'no_text', status: 404 };
   // Dopiero tutaj, żeby akty bez opublikowanego jeszcze PDF-u nie zużywały limitu
   if (!(await takeSlot())) return { error: 'client_limit', status: 429 };
-  let text;
-  try {
-    const blob = new Blob([await pdfRes.arrayBuffer()], { type: 'application/pdf' });
-    const conv = await env.AI.toMarkdown({ name: 'akt.pdf', blob });
-    const doc = Array.isArray(conv) ? conv[0] : conv;
-    if (!doc || doc.format === 'error' || !doc.data) throw new Error(doc?.error || 'conversion');
-    text = cleanText(doc.data);
-    log('pdf->text', `${text.length} znaków`);
-  } catch (e) {
-    log('pdf->text BŁĄD', String(e && e.message || e));
-    return { error: 'no_text', status: 502 };
+  if (pdfRes) {
+    try {
+      const blob = new Blob([await pdfRes.arrayBuffer()], { type: 'application/pdf' });
+      const conv = await env.AI.toMarkdown({ name: 'akt.pdf', blob });
+      const doc = Array.isArray(conv) ? conv[0] : conv;
+      if (!doc || doc.format === 'error' || !doc.data) throw new Error(doc?.error || 'conversion');
+      text = cleanText(doc.data);
+    } catch (e) {
+      log('pdf->text BŁĄD', String(e && e.message || e));
+      return { error: 'no_text', status: 502 };
+    }
   }
+  log(pdfRes ? 'tekst z Cloudflare' : 'tekst z aplikacji', `${text.length} znaków`);
   if (text.length < 80) return { error: 'no_text', status: 404 };
   return { text: text.slice(0, MAX_CHARS), truncated: text.length > MAX_CHARS };
 }

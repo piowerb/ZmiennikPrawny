@@ -31,6 +31,27 @@ function joinLines(list) {
   return clean(out);
 }
 
+/** Cały akt jako zwykły tekst: każda jednostka w osobnym wierszu, indeksy górne jako ¹²³, mniejszy druk (przypisy, tabele) pod tekstem strony. */
+export function plainText(pages) {
+  const size = mode(pages.flat());
+  const blocks = lines => {
+    const out = [];
+    for (const l of lines) {
+      if (!out.length || START.test(plain(l.t).replace(/^„/, ''))) out.push([l]); else out[out.length - 1].push(l);
+    }
+    return out.map(joinLines).join('\n');
+  };
+  const small = items => {
+    const list = items.filter(i => i.h < size * .95 && i.h > size * .5 && !/^\s*\[?\d{1,3}[a-z]?\]?\)?\s*$/.test(i.s));
+    return list.length ? linesOf(list, mode(list)).map(({ x, text }) => ({ x, t: text })) : [];
+  };
+  return pages.map(items => {
+    const inside = items.filter(i => i.y < 780 && i.y > 45);
+    const main = linesOf(inside.filter(i => i.h > size * .95 || i.h < size * .75), size).map(({ x, text }) => ({ x, t: text }));
+    return [blocks(main), blocks(small(inside))].filter(Boolean).join('\n');
+  }).join('\n').trim();
+}
+
 /** Artykuły aktu: [{n:'1', lines}] – artykuły cytowane w cudzysłowie to treść zmienianej ustawy, więc ich nie liczymy. */
 function articlesOf(lines) {
   const arts = [];

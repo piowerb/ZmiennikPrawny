@@ -93,11 +93,13 @@ export function checkRef(lines, whole, kind, n, tail) {
 }
 
 const SUP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', a: 'ᵃ', b: 'ᵇ', c: 'ᶜ', d: 'ᵈ', e: 'ᵉ', f: 'ᶠ', g: 'ᵍ' };
+const UNSUP = Object.fromEntries(Object.entries(SUP).map(([a, b]) => [b, a]));
 const sup = s => s.replace(/(\d)\[(\w+)\]/g, (all, d, i) => (/^[0-9a-g]+$/.test(i) ? d + [...i].map(c => SUP[c]).join('') : all));
 
 /** Zdanie ze sprawdzonymi numerami albo '', gdy powołuje się na przepis, którego nie ma. */
 export function checkText(lines, text) {
   let lost = false;
+  text = text.replace(/(\d)([⁰¹²³⁴⁵⁶⁷⁸⁹ᵃ-ᵍ]+)/g, (_, d, i) => `${d}[${[...i].map(c => UNSUP[c] ?? c).join('')}]`);
   const out = text.replace(/\(([^()]*(?:art\.|§)[^()]*)\)/gi, (all, inside) => {
     let good = 0, bad = 0;
     const done = inside.replace(REF, (whole, kind, n, tail) => {

@@ -7,7 +7,7 @@ import {
   fmtDate, isapUrl, issuingBody, listTitle, notFound, page, pdfUrl, row, send, serverError, shortTitle,
   entryPlan, entryStages, genderEnding, isConsolidated, isDead, isPartlyInForce, isPending, newerText, signature, slugify, todayPl, topicsOf, STANDARD_GAP,
 } from './_lib.js';
-import { checkedSummary, summaryHandler } from './_wyjasnienie.js';
+import { checkedSummary, summaryHandler, textHandler } from './_wyjasnienie.js';
 import { comparedLaws, lawByAct } from '../src/shared/ustawy.js';
 
 const ELI_ID = /^DU\/(\d{4})\/(\d{1,5})$/;
@@ -22,6 +22,7 @@ export default async function handler(req, res) {
     return notFound(res, 'Nie ma takiego aktu');
   }
 
+  if (req.query.widok === 'tekst') return textHandler(res, `DU/${year}/${pos}`);
   if (req.query.widok === 'wyjasnienie') return summaryHandler(req, res, `DU/${year}/${pos}`);
 
   let a;
