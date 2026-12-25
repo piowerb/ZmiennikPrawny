@@ -455,9 +455,9 @@ export default function App() {
     <>
     <div ref={mainRef} className={`h-full overflow-y-auto overflow-x-hidden overscroll-none ${quiz ? '' : 'nad-paskiem'}`}>
       <header className={`${bare} naglowek`}>
-        <div className="wrap flex items-center gap-3 py-2 lg:min-h-[76px] lg:gap-10">
+        <div className="wrap flex items-center gap-3 py-2 lg:min-h-[64px] lg:gap-10">
           <a href="https://zmiennikprawny.pl" className="flex shrink-0 items-center gap-3 text-[19px] font-semibold tracking-[-.015em] lg:text-xl">
-            <img src={logo} alt="" className="size-11" /><span className={learn ? 'py-2.5' : 'sr-only lg:not-sr-only'}>ZmiennikPrawny</span>
+            <img src={logo} alt="" className="size-11 lg:size-10" /><span className={learn ? 'py-2.5' : 'sr-only lg:not-sr-only'}>ZmiennikPrawny</span>
           </a>
           <nav aria-label="Menu" className="hidden gap-7 text-[15px] lg:flex">
             {menu.map(m => {

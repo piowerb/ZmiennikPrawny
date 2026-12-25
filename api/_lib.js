@@ -239,7 +239,7 @@ ul,ol{list-style:none}
 .wrap{max-width:1160px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
-/* na telefonie i tablecie pasek z logo i wyszukiwarką zostaje na ekranie przy przewijaniu, tak samo jak w aplikacji */
+/* pasek z logo i wyszukiwarką zostaje na ekranie przy przewijaniu, tak samo jak w aplikacji */
 html{scroll-padding-top:calc(64px + env(safe-area-inset-top))}
 header{position:sticky;z-index:20;top:0;padding-top:env(safe-area-inset-top);background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 header .wrap{display:flex;align-items:center;gap:12px;min-height:64px}
@@ -391,10 +391,10 @@ body{padding-bottom:calc(55px + env(safe-area-inset-bottom))}
   form.facts{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;max-width:760px}
 }
 @media (min-width:1000px){
-  html{scroll-padding-top:0}
-  header{position:static;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
-  header .wrap{gap:40px;min-height:76px}
+  header{border-bottom:1px solid var(--line)}
+  header .wrap{gap:40px}
   .brand{font-size:20px}
+  .brand img{width:40px;height:40px;border-radius:10px}
   .brand:has(~.szukaj) span{position:static;width:auto;height:auto;clip-path:none}
   .menu{display:flex}
   .pasek,.tel{display:none}

@@ -139,7 +139,7 @@
   /* Dopóki coś się wczytuje, stopki nie ma: inaczej stałaby wysoko, a potem zjechała pod listę */
   #root:has([aria-busy="true"]) footer { display: none; }
 
-  /* górny pasek z logo i wyszukiwarką: na telefonie i tablecie zostaje na ekranie przy przewijaniu */
+  /* górny pasek z logo i wyszukiwarką zostaje na ekranie przy przewijaniu */
   :root { --gora: calc(64px + env(safe-area-inset-top)); }
   .naglowek {
     position: sticky; z-index: 20; top: 0; padding-top: env(safe-area-inset-top); background: rgba(255, 255, 255, .94);
@@ -199,8 +199,7 @@
   .arkusz-szeroki { max-width: 880px; }
   .h1 { font-size: 40px; }
   .pasek { display: none; }
-  :root { --gora: 0px; }
-  .naglowek { position: static; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .naglowek { border-bottom: 1px solid var(--color-line); }
   .nad-paskiem { padding-bottom: 0; }
   .dymek-miejsce { bottom: 24px; }
 }

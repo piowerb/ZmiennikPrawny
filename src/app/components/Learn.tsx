@@ -190,7 +190,7 @@ export function Learn({ onQuiz }: { onQuiz: (on: boolean) => void }) {
   if (!bank) return <div key="wczytywanie" className="wrap py-6"><ListSkeleton /></div>;
 
   return (
-    <div ref={topRef}>
+    <div ref={topRef} className="lg:scroll-mt-(--gora)">
       {run && finished ? (
         <Result run={run} examMeta={examMeta} progress={progress} before={before.current} onRetryWrong={(qs) => {
           snapshot();
@@ -288,7 +288,7 @@ function Quiz({ run, setRun, examMeta, domainLabel, onAnswer, onFinish, onQuit }
   const rootRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = rootRef.current;
-    if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start' });
+    if (el && el.getBoundingClientRect().top < parseFloat(getComputedStyle(el).scrollMarginTop)) el.scrollIntoView({ block: 'start' });
   }, [run.index]);
 
   // Egzamin próbny: odliczanie 150 minut, po czasie koniec testu
@@ -333,7 +333,7 @@ function Quiz({ run, setRun, examMeta, domainLabel, onAnswer, onFinish, onQuit }
 
   const share = ((isExam ? answeredCount : run.index + (revealed ? 1 : 0)) / run.items.length) * 100;
   return (
-    <div ref={rootRef} className="mx-auto flex min-h-[100dvh] max-w-[720px] flex-col px-5 pt-[env(safe-area-inset-top)] sm:px-6 lg:min-h-0 lg:pb-16 lg:pt-6">
+    <div ref={rootRef} className="lg:scroll-mt-(--gora) mx-auto flex min-h-[100dvh] max-w-[720px] flex-col px-5 pt-[env(safe-area-inset-top)] sm:px-6 lg:min-h-0 lg:pb-16 lg:pt-6">
       <div className="flex min-h-[64px] items-center justify-between gap-3">
         {/* Bez żadnej odpowiedzi nie ma czego stracić, więc nie pytamy */}
         <button type="button" onClick={() => (answeredCount > 0 ? leaveRef.current?.showModal() : onQuit())} className="btn !min-h-[44px] !gap-1.5 !pl-3 !pr-4"><X size={20} aria-hidden />Wyjdź</button>
