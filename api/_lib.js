@@ -13,11 +13,23 @@ const TZ = 'Europe/Warsaw';
 
 // ─── Pobieranie danych ──────────────────────────────────────────────────────
 
+/** API Sejmu przy większym ruchu odrzuca pojedyncze zapytania. Druga próba po chwili zwykle się udaje; po przekroczeniu czasu nie ponawiamy. */
+export async function fetchTwice(url, options) {
+  const again = () => new Promise(r => setTimeout(r, 400 + Math.random() * 500)).then(() => fetch(url, options));
+  try {
+    const res = await fetch(url, options);
+    return res.status === 429 || res.status >= 500 ? await again() : res;
+  } catch (e) {
+    if (options?.signal?.aborted) throw e;
+    return again();
+  }
+}
+
 async function getJson(url, timeoutMs = 9000) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const res = await fetch(url, { signal: ctrl.signal, headers: { Accept: 'application/json' } });
+    const res = await fetchTwice(url, { signal: ctrl.signal, headers: { Accept: 'application/json' } });
     if (res.status === 404) return null;
     if (!res.ok) throw new Error(`HTTP ${res.status} ${url}`);
     const data = await res.json();
