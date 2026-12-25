@@ -1,12 +1,15 @@
 // Mapa witryny dla Google: /sitemap-akty.xml
 // Akty z bieżącego i poprzedniego rocznika, archiwum miesięcy i najczęstsze tematy.
 
+import { getCache } from '@vercel/functions';
 import { SITE, category, esc, fetchRecent, fetchUpcoming, fetchYear, send, slugify, todayPl, topicsOf } from './_lib.js';
 import { fetchProjectList, projectPath } from './_projekty.js';
 import { MIN_TOPIC_ACTS } from './akty.js';
 import { DOMAINS, years } from './_egzamin.js';
 import { keptComparison } from './_zestawienie.js';
 import { LAWS } from '../src/shared/ustawy.js';
+
+const kept = () => getCache({ namespace: 'mapa' });
 
 export default async function handler(req, res) {
   try {
@@ -16,7 +19,7 @@ export default async function handler(req, res) {
     const [cur, prev, recent, upcoming, proj, comparisons] = await Promise.all([fetchYear(y), fetchYear(y - 1), fetchRecent(90).catch(() => []), fetchUpcoming().catch(() => []),
       fetchProjectList().catch(() => ({ projects: [] })), Promise.all(LAWS.map(keptComparison))]);
 
-    // Niepełna mapa kazałaby Google zapomnieć o tysiącach stron, więc lepiej poprosić, żeby wrócił za 10 minut
+    // API Sejmu bywa chwilowo niekompletne, a mapa bez całego rocznika kazałaby Google zapomnieć o tysiącach stron
     if (!prev.length || (!cur.length && today.slice(5) > '01-10')) throw new Error(`brak listy aktów: ${cur.length} z ${y}, ${prev.length} z ${y - 1}`);
 
     const urls = [];
@@ -68,9 +71,12 @@ export default async function handler(req, res) {
 ${urls.map(u => `  <url><loc>${esc(u.loc)}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ''}${u.changefreq ? `<changefreq>${u.changefreq}</changefreq>` : ''}</url>`).join('\n')}
 </urlset>
 `;
+    try { await kept().set('ostatnia', xml, { ttl: 30 * 86400 }); } catch { /* bez pamięci też działa */ }
     return send(res, 200, xml, 'application/xml', 21600);
   } catch (e) {
-    console.error(e);
+    console.error('mapa', e);
+    const last = await kept().get('ostatnia').catch(() => null);
+    if (last) return send(res, 200, last, 'application/xml', 600);   // ostatnia pełna mapa
     res.statusCode = 503;
     res.setHeader('Retry-After', '600');
     res.setHeader('Cache-Control', 'no-store');
