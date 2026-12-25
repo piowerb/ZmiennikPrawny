@@ -61,11 +61,24 @@ export const FIXES = {
     "Maksymalna wysokość miesięcznego wynagrodzenia osób kierujących niektórymi podmiotami prawnymi w 2027 roku to 6299,84 zł (art. 2).":
       "Kwota, od której liczy się maksymalne miesięczne wynagrodzenie osób kierujących niektórymi podmiotami prawnymi, wynosi w 2027 roku 6299,84 zł (art. 2).",
   },
+  'DU/2026/1691': {
+    "Zmiana daty w § 1 rozporządzenia, gdzie zamiast 31 grudnia 2026 r. będzie obowiązywać 30 czerwca 2027 r. (§ 1)":
+      'W § 15 rozporządzenia datę 31 grudnia 2026 r. zastąpiono datą 30 czerwca 2027 r. (§ 1)',
+  },
+};
+
+/** Najważniejsze zmiany, które AI pominęła. @type {Record<string, string[]>} */
+const ADDED = {
+  'DU/2026/176': [
+    'Znika podział na akcje imienne i na okaziciela (art. 1 pkt 16 i 26)',
+    'Zarząd zgłasza do sądu rejestrowego, z kim zawarł umowę o prowadzenie rejestru akcjonariuszy (art. 1 pkt 8 lit. a)',
+    'Zmiany danych zapisanych w rejestrze akcjonariuszy zarząd zgłasza w ciągu 7 dni (art. 1 pkt 9 lit. b)',
+    'Numeru PESEL, daty urodzenia i adresu zamieszkania akcjonariusza nie udostępnia się pozostałym akcjonariuszom (art. 1 pkt 11 lit. a)',
+  ],
 };
 
 /** @param {string} eli @param {{zmiany?:string[], pytania?:{q:string,a:string}[]}} s */
 export function fixSummary(eli, s) {
-  const by = FIXES[eli];
-  if (!by) return s;
-  return { ...s, zmiany: (s.zmiany || []).map(z => by[z] ?? z), pytania: (s.pytania || []).map(p => ({ ...p, a: by[p.a] ?? p.a })) };
+  const by = FIXES[eli] || {}, added = (s.zmiany || []).length < 3 ? ADDED[eli] || [] : [];
+  return { ...s, zmiany: [...added, ...(s.zmiany || []).map(z => by[z] ?? z)], pytania: (s.pytania || []).map(p => ({ ...p, a: by[p.a] ?? p.a })) };
 }
