@@ -74,7 +74,7 @@ export async function actCard(year, pos) {
   const today = new Date().toISOString().slice(0, 10);
   return card({
     sig: signature(a),
-    title: shortTitle(a.title),
+    title: shortTitle(a.title).replace(/ - /g, ' – '),
     ...(e ? { label: e >= today ? 'Wchodzi w życie' : 'Obowiązuje od', value: fmtDate(e), green: true } : { label: 'Dziennik Ustaw', value: cat.label }),
   });
 }

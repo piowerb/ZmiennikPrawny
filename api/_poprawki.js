@@ -24,6 +24,8 @@ export const FIXES = {
       "Z dozoru nie skorzysta skazany, wobec którego zachodzą warunki z przepisów Kodeksu karnego o recydywie i podobnych przypadkach (art. 1 pkt 1)",
     "Zmieniono wymóg dotyczący sumy kar, która musi być niższa niż 3 lata, przy czym pozostała część kary musi przekraczać 1 rok i 6 miesięcy (art. 1 pkt 2 lit. a)":
       "Przy kilku karach ich suma musi być niższa niż 3 lata, a do odbycia może pozostać najwyżej 1 rok i 6 miesięcy (art. 1 pkt 2 lit. a)",
+    "Tak, jeśli orzeczono karę pozbawienia wolności nieprzekraczającą 1 roku i 6 miesięcy (art. 1 pkt 1).":
+      "Tak, jeśli orzeczona kara jest niższa niż 3 lata i nie zachodzą warunki z przepisów Kodeksu karnego o recydywie i podobnych przypadkach (art. 1 pkt 1).",
   },
   'DU/2026/1608': {
     "Sąd może uchylić decyzję organu rentowego i przekazać sprawę do ponownego rozpoznania, jeśli naruszono przepisy o postępowaniu (art. 1 pkt 1)":

@@ -79,7 +79,7 @@ export function ActDetail({ act: a, recent, search, topics, push, pushBusy, push
       <div className="wejscie lg:flex lg:items-start lg:gap-16">
         <div className="min-w-0 lg:flex-1">
           <p className="small mb-1.5 lg:hidden">{a.journalNumber}</p>
-          <h1 className={titleClass(a.title)}><Highlight text={a.title.replace(/(\d{1,2}) (?=\p{L}+ \d{4} r\.)/gu, '$1\u00a0').replace(/(\d{4}) (?=r\.)/g, '$1\u00a0')} query={search} /></h1>
+          <h1 className={titleClass(a.title)}><Highlight text={a.title.replace(/ - /g, ' – ').replace(/(\d{1,2}) (?=\p{L}+ \d{4} r\.)/gu, '$1\u00a0').replace(/(\d{4}) (?=r\.)/g, '$1\u00a0')} query={search} /></h1>
           <EntryBoard act={a} />
 
           <div className="mt-3 grid auto-cols-fr grid-flow-col gap-2 sm:flex sm:flex-wrap">

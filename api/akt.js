@@ -46,6 +46,7 @@ export default async function handler(req, res) {
     return serverError(res, e);
   }
   if (!a || !a.title) return notFound(res, `Nie ma aktu Dz.U. ${year} poz. ${pos}`);
+  a = { ...a, title: a.title.replace(/ - /g, ' – ') };   // Sejm pisze „ustawy - Kodeks pracy” z łącznikiem
 
   const today = todayPl();
   const eli = `DU/${year}/${pos}`;
