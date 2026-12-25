@@ -1,7 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "npm ci",
-  "buildCommand": "npm run build",
   "headers": [
     {
       "source": "/fonts/(.*)",
@@ -248,7 +246,7 @@
       "maxDuration": 60
     },
     "api/og.js": {
-      "includeFiles": "{api/_og/**,public/nauka/**,node_modules/.pnpm/harfbuzzjs@*/node_modules/harfbuzzjs/hb.wasm}",
+      "includeFiles": "{api/_og/**,public/nauka/**}",
       "maxDuration": 15
     },
     "api/egzamin.js": {
@@ -264,9 +262,6 @@
       "maxDuration": 15
     }
   },
-  "regions": [
-    "fra1"
-  ],
   "crons": [
     {
       "path": "/api/akty?ustawa=odswiez&czesc=0",

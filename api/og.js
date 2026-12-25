@@ -6,8 +6,6 @@
 // Czcionka Hanken Grotesk (licencja SIL OFL, plik api/_og/LICENSE-HankenGrotesk.txt) i logo leżą w api/_og.
 // Rysowanie: satori (układ → SVG) i resvg (SVG → PNG). Plik api/_og/resvg.wasm to kopia
 // node_modules/@resvg/resvg-wasm/index_bg.wasm – leży obok, żeby na pewno trafił na serwer.
-// Satori potrzebuje też pliku hb.wasm z harfbuzzjs, którego Vercel sam nie wykrywa – jest dopisany
-// w vercel.json (functions → api/og.js → includeFiles). Bez niego funkcja pada przy starcie.
 
 import { readFileSync } from 'node:fs';
 import satori from 'satori';
