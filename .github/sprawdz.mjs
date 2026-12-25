@@ -78,6 +78,11 @@ const CHECKS = {
     need(done, `żadna z ${acts.length} ostatnich ustaw nie ma wyjaśnienia`);
     return `${done} z ${acts.length} ostatnich ustaw`;
   },
+  'Tekst aktu dla AI': async () => {
+    const text = await get(`${APP}/tekst/DU/2026/1728`);
+    need(text.includes('złożony po dniu 31 grudnia 2026 r.'), 'tekst z PDF-u jest niepełny albo ma sklejone wyrazy');
+    return `${text.length} znaków`;
+  },
   'Egzamin': async () => {
     need((await get(`${APP}/egzamin`)).includes('oficjalnych pytań'), 'brak pytań');
   },

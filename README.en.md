@@ -46,7 +46,7 @@ Being a law student, I treated the legal side of the product as seriously as the
 - **Privacy by design (Art. 25 GDPR)** – no accounts, no cookies, settings stay in the browser. For notifications the server stores only the browser's push subscription URL and the topic list; the push itself is empty and the device fetches what to display.
 - **Terms of service under the Polish Act on Providing Services by Electronic Means** – list of services, technical requirements, complaints procedure, changes announced at least 7 days in advance.
 - **Copyright** – normative acts are not protected by copyright (Art. 4 of the Polish Copyright Act); third-party materials are used under their licences (MIT, ISC, CC BY-SA).
-- **Constrained AI** – the model receives only the public text of the act, is instructed not to guess and to cite provisions, and gets extra hints for codes where article numbers alone are ambiguous.
+- **Constrained AI** – the model receives only the public text of the act, is instructed not to guess and to cite provisions, and gets extra hints for codes where article numbers alone are ambiguous. A second pass compares every sentence with the act and drops the doubtful ones, and plain code checks each cited provision.
 
 ## Architecture
 

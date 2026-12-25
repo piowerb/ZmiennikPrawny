@@ -310,8 +310,9 @@ Aplikacja ──► ai.zmiennikprawny.pl/summary?eli=DU/2026/1530
 **Jak to działa**
 1. Aplikacja wysyła tylko sygnaturę aktu (np. `DU/2026/1530`) – żadnych danych użytkownika.
 2. Worker sprawdza, czy podsumowanie jest już w pamięci. Jeśli tak, zwraca je od razu.
-3. Jeśli nie – pobiera oficjalny PDF z API Sejmu, zamienia go na tekst i wysyła do modelu **Gemma 4 26B** z instrukcją: *odpowiadaj wyłącznie na podstawie tekstu, przy każdej zmianie podaj przepis, nie podawaj dat*.
-4. Odpowiedź (czego dotyczy, kogo dotyczy, do 5 zmian i do 5 najczęstszych pytań z odpowiedziami) trafia do pamięci na 180 dni, więc każdy akt jest streszczany tylko raz. Pytania powstają w tym samym wywołaniu modelu, więc nie zużywają dodatkowych zapytań z dziennego limitu.
+3. Jeśli nie – pobiera tekst aktu odczytany przez aplikację z oficjalnego PDF-u (`/tekst/…`) i wysyła go do modelu **Gemma 4 26B** z instrukcją: *odpowiadaj wyłącznie na podstawie tekstu, przy każdej zmianie podaj przepis, nie podawaj dat*.
+4. Drugie zapytanie porównuje gotowe zdania z tekstem aktu, a podejrzane usuwa. Dokładniejsza kontrola odbywa się później w tle.
+5. Odpowiedź (czego dotyczy, kogo dotyczy, do 5 zmian i do 5 najczęstszych pytań z odpowiedziami) trafia do pamięci na 180 dni, więc każdy akt jest streszczany tylko raz. Pytania powstają w tym samym wywołaniu modelu co opis.
 
 **Zasady bezpieczeństwa**
 - **Kontrola przed zapisaniem** – Worker porównuje każdą kwotę i każdy przepis z tekstem aktu i usuwa to, czego w nim nie ma. Potem model czyta tekst drugi raz jako korektor; poprawka przechodzi tylko wtedy, gdy liczby się nie zmieniły.
