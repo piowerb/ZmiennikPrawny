@@ -28,6 +28,7 @@ export default async function handler(req, res) {
     add(`${SITE}/`, today, 'daily');
     add(`${SITE}/akty`, today, 'daily');
     add(`${SITE}/dla-stron`, null, 'monthly');
+    add(`${SITE}/jak-sprawdzamy`, null, 'monthly');
     add(`${SITE}/kalendarz`, today, 'daily');
     // Dni, w których wchodzą w życie co najmniej 3 akty – mniejsze mają noindex (api/ics.js)
     const perDay = new Map();

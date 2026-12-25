@@ -197,6 +197,14 @@
       "destination": "/api/sitemap"
     },
     {
+      "source": "/jak-sprawdzamy",
+      "destination": "/api/nowe?widok=sprawdzamy"
+    },
+    {
+      "source": "/stan.json",
+      "destination": "/api/nowe?widok=stan"
+    },
+    {
       "source": "/nowe.json",
       "destination": "/api/nowe"
     },

@@ -132,6 +132,7 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 - **Powiadomienia** – po włączeniu telefon albo komputer daje znać, gdy w Dzienniku Ustaw pojawi się akt z obserwowanego tematu; kliknięcie otwiera ten akt. Dla chętnych także podsumowanie tygodnia w poniedziałek rano
 - **Dodaj do kalendarza** – plik `.ics` z datą wejścia aktu w życie i przypomnieniem dzień wcześniej (Kalendarz Google, Apple, Outlook)
 - **Krótsza lista** – pod każdą ustawą jest zdanie, co zmienia, a teksty jednolite są zwinięte pod danym dniem
+- **Jak sprawdzamy** – `/jak-sprawdzamy`: skąd są dane, jak kontrolowane są wyjaśnienia AI i lista poprawionych błędów; w stopce godzina ostatniego pobrania danych
 - **Publiczne strony aktów** – każdy akt ma własną stronę z datami, organem, tematami, aktami zmienionymi i gotowym wyjaśnieniem AI; do tego archiwum miesięcy i strony tematów
 - **Strony ustaw** – 37 najważniejszych ustaw (`/ustawy`), każda z najbliższą zmianą, wykresem zmian od początku obowiązywania, listą ostatnich i przyszłych nowelizacji oraz aktualnym tekstem
 - **Kalendarz wejść w życie** – kalendarz do subskrypcji w Google, Apple albo Outlooku, sam się aktualizuje; filtr tematu i rodzaju aktu
@@ -255,6 +256,7 @@ api/                            # funkcje serwerowe Vercel – publiczne strony 
 ├── _przepisy.js              # szuka każdego podanego przepisu w tekście aktu i poprawia pomyłki („ust.” zamiast „pkt”)
 ├── _poprawki.js              # pojedyncze zdania poprawione ręcznie po porównaniu z aktem
 ├── _dotychczas.js            # /stare/DU/… – dotychczasowe brzmienie zmienianych przepisów, z którego korzysta AI
+├── _sprawdzamy.js           # /jak-sprawdzamy (kontrola i lista poprawek) i /stan.json (kiedy pobrano dane)
 ├── _opisy.js                 # jedno zdanie pod tytułem ustawy na liście
 ├── akty.js                     # /akty, /akty/2026/12, /akty/temat/podatki – listy aktów
 ├── sitemap.js                  # /sitemap-akty.xml

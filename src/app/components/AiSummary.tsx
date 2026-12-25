@@ -168,7 +168,7 @@ export function AiSummary({ act }: { act: LegalAct }) {
             )}
             <p className="small mt-4">
               Wyjaśnienie może zawierać błędy, wiążący jest tekst w Dzienniku Ustaw. Daty pochodzą z ISAP.{' '}
-              <a href={reportHref(act)} className="link">Zgłoś błąd</a>
+              <a href={reportHref(act)} className="link">Zgłoś błąd</a> albo zobacz, <a href="/jak-sprawdzamy" className="link">jak sprawdzamy</a>.
             </p>
           </>
         )}

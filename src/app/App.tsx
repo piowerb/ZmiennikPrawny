@@ -23,6 +23,10 @@ import logo from '../imports/logo_zmiennikprawny_144.webp';
 
 const MAIL = ['kontakt', 'zmiennikprawny.pl'].join('@');
 
+/** „dziś o 19:50”; aplikacja otwarta od wczoraj pokaże dzień */
+const whenLoaded = (d: Date) =>
+  `${d.toDateString() === new Date().toDateString() ? 'dziś' : d.toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' })} o\u00a0${d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}`;
+
 // Egzamin to osobny plik: lista aktów pokazuje się szybciej, a plik dociąga się w tle zaraz po niej.
 // Gdy się nie pobierze (brak sieci albo w międzyczasie wyszła nowa wersja), pomaga odświeżenie.
 const loadLearn = () => import('./components/Learn');
@@ -70,6 +74,7 @@ const queryFromUrl = () => {
 
 export default function App() {
   const [acts, setActs] = useState<LegalAct[]>([]);
+  const [loadedAt, setLoadedAt] = useState<Date | null>(null); // ostatnie udane pobranie z API Sejmu
   // Akty wchodzące w życie, opublikowane także dawniej niż 30 dni temu (z Workera) – tylko do „Wkrótce”
   const [upcoming, setUpcoming] = useState<LegalAct[]>([]);
   const [loading, setLoading] = useState(true);
@@ -128,6 +133,7 @@ export default function App() {
       const list = await fetchRecentLegalActs();
       fresh = true;
       setActs(prev => (JSON.stringify(prev) === JSON.stringify(list) ? prev : list));
+      setLoadedAt(new Date());
       save('zp:lastVisit', Date.now());
     } catch (e) {
       console.error(e);
@@ -565,12 +571,13 @@ export default function App() {
         <footer className="small bg-soft">
           <div className="wrap flex flex-wrap justify-between gap-x-16 gap-y-8 py-12">
             <div className="max-w-[520px]">
-              <p><b className="text-ink">ZmiennikPrawny</b> to niezależny serwis, niezwiązany z Sejmem ani rządem. Dane o aktach pochodzą z API Sejmu.</p>
+              <p><b className="text-ink">ZmiennikPrawny</b> to niezależny serwis, niezwiązany z Sejmem ani rządem. Dane o aktach pochodzą z API Sejmu{loadedAt && `, ostatnio pobrane ${whenLoaded(loadedAt)}`}.</p>
               <p className="mt-2">Informacje nie są poradą prawną. Moc prawną ma wyłącznie tekst ogłoszony w Dzienniku Ustaw.</p>
             </div>
             <div className="flex flex-wrap gap-x-[clamp(20px,8vw,64px)] [&_a]:inline-block [&_a]:py-1 [&_a:hover]:text-ink [&_a:hover]:underline">
               <ul>
                 <li><a href="https://zmiennikprawny.pl/jak-powstal">Jak powstał</a></li>
+                <li><a href="/jak-sprawdzamy">Jak sprawdzamy</a></li>
                 <li><a href="/vacatio-legis">Vacatio legis</a></li>
                 <li><a href="/dla-stron">Widżet i RSS</a></li>
                 <li><a href="https://github.com/piowerb/ZmiennikPrawny" target="_blank" rel="noopener noreferrer">GitHub</a></li>

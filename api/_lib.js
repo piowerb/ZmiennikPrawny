@@ -420,7 +420,10 @@ body{padding-bottom:calc(55px + env(safe-area-inset-bottom))}
 // iPhone nie zawsze słucha „touch-action”, więc gest powiększania blokujemy też w skrypcie
 const NO_PINCH = "<script>document.addEventListener('gesturestart',function(e){e.preventDefault()})</script>";
 // Adres e-mail składa dopiero przeglądarka, żeby nie zbierały go boty czytające sam kod strony
-const MAIL = "<script>(function(){var m=document.getElementById('mail');if(!m)return;var e=['kontakt',['zmiennikprawny','pl'].join('.')].join('\\x40'),a=document.createElement('a');a.href='mai'+'lto:'+e;a.textContent=e;m.replaceWith(a)})()</script>";
+const MAIL = "<script>(function(){var e=['kontakt',['zmiennikprawny','pl'].join('.')].join('\\x40');document.querySelectorAll('.mail').forEach(function(m){var a=document.createElement('a');a.href='mai'+'lto:'+e;a.textContent=e;m.replaceWith(a)})})()</script>";
+
+// Godzina ostatniego pobrania danych w stopce (/stan.json). Gdy się nie uda, zdanie zostaje bez godziny.
+const STATE = "<script>fetch('/stan.json').then(function(r){return r.json()}).then(function(s){var d=new Date(s.updated),n=new Date();if(isNaN(d))return;var o=Math.round((new Date(n).setHours(0,0,0,0)-new Date(d).setHours(0,0,0,0))/864e5);document.getElementById('stan').textContent=', ostatnio pobrane '+(o===0?'dziś':o===1?'wczoraj':d.toLocaleDateString('pl-PL',{day:'numeric',month:'long'}))+' o\u00a0'+d.toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'})}).catch(function(){})</script>";
 
 // To samo menu co w aplikacji (src/app/App.tsx): adres, nazwa, krótsza nazwa w dolnym pasku i ikona z zestawu Lucide
 const MENU = [
@@ -482,15 +485,16 @@ ${back ? `<a class="back" href="${esc(back.href)}">${esc(back.label)}</a>` : ''}
 ${body}
 </div></main>
 <footer><div class="wrap" data-nosnippet>
-<div><p><b>ZmiennikPrawny</b> to niezależny serwis, niezwiązany z Sejmem ani rządem. Dane o aktach pochodzą z API Sejmu.</p>
+<div><p><b>ZmiennikPrawny</b> to niezależny serwis, niezwiązany z Sejmem ani rządem. Dane o aktach pochodzą z API Sejmu<span id="stan"></span>.</p>
 <p>Informacje nie są poradą prawną. Moc prawną ma wyłącznie tekst ogłoszony w Dzienniku Ustaw.</p></div>
 <nav aria-label="Więcej"><ul>
 <li><a href="${LANDING}/jak-powstal">Jak powstał</a></li>
+<li><a href="/jak-sprawdzamy">Jak sprawdzamy</a></li>
 <li><a href="/vacatio-legis">Vacatio legis</a></li>
 <li><a href="/dla-stron">Widżet i RSS</a></li>
 <li><a href="https://github.com/piowerb/ZmiennikPrawny" target="_blank" rel="noopener">GitHub</a></li>
 </ul><ul>
-<li><span id="mail">kontakt [at] zmiennikprawny.pl</span></li>
+<li><span class="mail">kontakt [at] zmiennikprawny.pl</span></li>
 <li><a href="https://www.linkedin.com/company/zmiennikprawny-pl/" target="_blank" rel="noopener">LinkedIn</a></li>
 <li><a href="${LANDING}/prywatnosc">Prywatność</a></li>
 <li><a href="${LANDING}/regulamin">Regulamin</a></li>
@@ -498,6 +502,7 @@ ${body}
 </div></footer>
 ${NO_PINCH}
 ${MAIL}
+${STATE}
 ${BEACON}
 </body>
 </html>`;

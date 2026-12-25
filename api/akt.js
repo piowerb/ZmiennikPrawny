@@ -275,7 +275,7 @@ function aiSection(s, a) {
 <p style="margin-top:12px">${esc(s.czego)}</p>
 ${s.kogo ? `<p style="margin-top:8px"><b>Kogo dotyczy:</b> ${esc(s.kogo)}</p>` : ''}
 ${zmiany.length ? `<ul class="zmiany" style="margin-top:20px">${zmiany.map(change).join('')}</ul>` : ''}
-<p class="small" style="margin-top:12px">Wyjaśnienie może zawierać błędy, wiążący jest tekst w Dzienniku Ustaw. <a href="${LANDING}/#kontakt" data-report="${esc(signature(a))}">Zgłoś błąd</a></p>
+<p class="small" style="margin-top:12px">Wyjaśnienie może zawierać błędy, wiążący jest tekst w Dzienniku Ustaw. <a href="${LANDING}/#kontakt" data-report="${esc(signature(a))}">Zgłoś błąd</a> albo zobacz, <a href="/jak-sprawdzamy">jak sprawdzamy</a>.</p>
 <script>${REPORT_SCRIPT}</script>
 </section>
 ${pytania.length ? `<section><h2>Pytania</h2><div style="margin-top:0">${pytania.map(p => `<details><summary>${esc(p.q)}</summary><p>${esc(p.a)}</p></details>`).join('')}</div></section>` : ''}`;
