@@ -1,38 +1,37 @@
 <div align="center">
-  <img src="src/imports/squircle_zmiennikprawny.png" width="160" alt="Logo ZmiennikPrawny" />
+  <img src="docs/logo.webp" width="160" height="160" alt="Logo ZmiennikPrawny" />
   <h1>ZmiennikPrawny</h1>
   <p>Nowe ustawy, rozporządzenia i obwieszczenia z Dziennika Ustaw RP w jednym miejscu.</p>
 
   <p>
-    <img alt="React 18" src="https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black" />
-    <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" />
-    <img alt="JavaScript (Node.js)" src="https://img.shields.io/badge/JavaScript-Node.js-F7DF1E?style=flat-square&logo=javascript&logoColor=black" />
-    <img alt="Tailwind CSS v4" src="https://img.shields.io/badge/Tailwind_CSS-v4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white" />
-    <img alt="Vite" src="https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite&logoColor=white" />
-    <img alt="Vercel" src="https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white" />
-    <img alt="Cloudflare Workers AI" src="https://img.shields.io/badge/Cloudflare_Workers_AI-F38020?style=flat-square&logo=cloudflare&logoColor=white" />
+    <img alt="React 18" src="docs/odznaki/react.svg" />
+    <img alt="TypeScript" src="docs/odznaki/typescript.svg" />
+    <img alt="JavaScript (Node.js)" src="docs/odznaki/javascript.svg" />
+    <img alt="Tailwind CSS v4" src="docs/odznaki/tailwind.svg" />
+    <img alt="Vite" src="docs/odznaki/vite.svg" />
+    <img alt="Vercel" src="docs/odznaki/vercel.svg" />
+    <img alt="Cloudflare Workers AI" src="docs/odznaki/cloudflare.svg" />
     <br />
-    <img alt="Dane: API Sejmu RP" src="https://img.shields.io/badge/dane-API_Sejmu_RP-005130?style=flat-square" />
-    <a href="https://github.com/piowerb/ZmiennikPrawny/actions/workflows/testy.yml"><img alt="Testy" src="https://img.shields.io/github/actions/workflow/status/piowerb/ZmiennikPrawny/testy.yml?branch=main&style=flat-square&label=testy" /></a>
-    <img alt="Ostatnia zmiana" src="https://img.shields.io/github/last-commit/piowerb/ZmiennikPrawny?style=flat-square&label=ostatnia%20zmiana" />
+    <img alt="Dane: API Sejmu RP" src="docs/odznaki/dane.svg" />
+    <a href="https://github.com/piowerb/ZmiennikPrawny/actions/workflows/testy.yml"><img alt="Testy" src="https://github.com/piowerb/ZmiennikPrawny/actions/workflows/testy.yml/badge.svg?branch=main" /></a>
   </p>
 
   <p>
-    <a href="https://app.zmiennikprawny.pl/"><img alt="Otwórz aplikację" src="https://img.shields.io/badge/Otwórz_aplikację-005130?style=for-the-badge" /></a>
+    <a href="https://app.zmiennikprawny.pl/"><img alt="Otwórz aplikację" src="docs/odznaki/aplikacja.svg" /></a>
     &nbsp;
-    <a href="https://zmiennikprawny.pl"><img alt="Strona projektu" src="https://img.shields.io/badge/zmiennikprawny.pl-ffffff?style=for-the-badge&labelColor=ffffff&color=e6f4ed" /></a>
+    <a href="https://zmiennikprawny.pl"><img alt="Strona projektu" src="docs/odznaki/strona.svg" /></a>
   </p>
 
-  <img src="docs/screenshot-mobile-list.png" width="23%" alt="ZmiennikPrawny na telefonie – lista nowych aktów" />
+  <img src="docs/screenshot-mobile-list.webp" width="23%" alt="ZmiennikPrawny na telefonie – lista nowych aktów" />
   &nbsp;
-  <img src="docs/screenshot-mobile-watch.png" width="23%" alt="ZmiennikPrawny na telefonie – obserwowane tematy i powiadomienia push" />
+  <img src="docs/screenshot-mobile-watch.webp" width="23%" alt="ZmiennikPrawny na telefonie – obserwowane tematy i powiadomienia push" />
   &nbsp;
-  <img src="docs/screenshot-mobile-ai.png" width="23%" alt="ZmiennikPrawny na telefonie – wyjaśnienie aktu przez AI i najczęstsze pytania" />
+  <img src="docs/screenshot-mobile-ai.webp" width="23%" alt="ZmiennikPrawny na telefonie – wyjaśnienie aktu przez AI i najczęstsze pytania" />
   &nbsp;
-  <img src="docs/screenshot-mobile-projects.png" width="23%" alt="ZmiennikPrawny na telefonie – projekty ustaw" />
+  <img src="docs/screenshot-mobile-projects.webp" width="23%" alt="ZmiennikPrawny na telefonie – projekty ustaw" />
 
   <br><br>
-  <img src="docs/screenshot-porownanie.png" width="96%" alt="Porównanie przepisów: po lewej tekst obowiązujący teraz, po prawej tekst po zmianie, z zaznaczonymi różnicami" />
+  <img src="docs/screenshot-porownanie.webp" width="96%" alt="Porównanie przepisów: po lewej tekst obowiązujący teraz, po prawej tekst po zmianie, z zaznaczonymi różnicami" />
 </div>
 
 <p align="center"><a href="README.en.md">🇬🇧 English version</a></p>
@@ -82,13 +81,13 @@
 
 ### Dlaczego powstał
 
-Dziennik Ustaw jest urzędowym publikatorem, w którym ogłasza się ustawy, rozporządzenia i inne akty prawne. W samym 2026 roku do listopada opublikowano w nim ponad 1500 pozycji, czyli średnio kilka nowych aktów każdego dnia roboczego. Oficjalne serwisy, takie jak ISAP, są przede wszystkim bazami do wyszukiwania konkretnych dokumentów. Trudno w nich szybko sprawdzić, co nowego się ukazało, kiedy zacznie obowiązywać i czego dotyczy, zwłaszcza na telefonie.
+Dziennik Ustaw jest urzędowym publikatorem, w którym ogłasza się ustawy, rozporządzenia i inne akty prawne. W samym 2026 roku do 22 grudnia opublikowano w nim ponad 1700 pozycji, czyli średnio kilka nowych aktów każdego dnia roboczego. Oficjalne serwisy, takie jak ISAP, są przede wszystkim bazami do wyszukiwania konkretnych dokumentów. Trudno w nich szybko sprawdzić, co nowego się ukazało, kiedy zacznie obowiązywać i czego dotyczy, zwłaszcza na telefonie.
 
 ZmiennikPrawny powstał, żeby to uprościć: jedna lista nowych aktów, czytelna na telefonie, bez zakładania konta, a do tego krótkie wyjaśnienie każdego aktu prostym językiem.
 
 ### Jak działa
 
-Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w Dzienniku Ustaw w ciągu ostatnich 30 dni. Każdy akt jest przypisywany do kategorii (ustawa, rozporządzenie, obwieszczenie), a jego słowa kluczowe stają się tematami, które można kliknąć albo obserwować. Zakładka „Wkrótce” zbiera akty wchodzące w życie w ciągu 14 dni – także te opublikowane wiele miesięcy wcześniej, z długim vacatio legis. W szczegółach aktu można poprosić AI o wyjaśnienie: czego dotyczy, kogo dotyczy, co zmienia i jakie są odpowiedzi na najczęstsze pytania – zawsze z odnośnikiem do przepisu. Zakładka „Projekty” pokazuje, co dopiero nadchodzi: projekty ustaw w Sejmie, w Senacie i u Prezydenta, z oficjalnym opisem Kancelarii Sejmu i przebiegiem prac. Obserwowane tematy i ustawienia są zapisywane wyłącznie w przeglądarce użytkownika – aplikacja nie ma kont ani ciasteczek, a liczy tylko anonimowe statystyki odwiedzin (Cloudflare Web Analytics, bez ciasteczek i bez identyfikowania użytkownika). Szczegóły opisuje [polityka prywatności](https://zmiennikprawny.pl/prywatnosc).
+Przy każdym uruchomieniu aplikacja pobiera z API Sejmu RP akty opublikowane w Dzienniku Ustaw w ciągu ostatnich 30 dni. Każdy akt jest przypisywany do kategorii (ustawa, rozporządzenie, obwieszczenie), a jego słowa kluczowe stają się tematami, które można kliknąć albo obserwować. Zakładka „Kalendarz” zbiera akty wchodzące w życie w ciągu 14 dni – także te opublikowane wiele miesięcy wcześniej, z długim vacatio legis. W szczegółach aktu można poprosić AI o wyjaśnienie: czego dotyczy, kogo dotyczy, co zmienia i jakie są odpowiedzi na najczęstsze pytania – zawsze z odnośnikiem do przepisu. Zakładka „Projekty” pokazuje, co dopiero nadchodzi: projekty ustaw w Sejmie, w Senacie i u Prezydenta, z oficjalnym opisem Kancelarii Sejmu i przebiegiem prac. Obserwowane tematy i ustawienia są zapisywane wyłącznie w przeglądarce użytkownika – aplikacja nie ma kont ani ciasteczek, a liczy tylko anonimowe statystyki odwiedzin (Cloudflare Web Analytics, bez ciasteczek i bez identyfikowania użytkownika). Szczegóły opisuje [polityka prywatności](https://zmiennikprawny.pl/prywatnosc).
 
 ### Dla kogo
 
@@ -294,7 +293,7 @@ worker/
 ├── zp-ai-worker.js             # backend: wyjaśnienia AI, projekty ustaw, nadchodzące akty i powiadomienia (Cloudflare Worker)
 └── zp-kontrola.js              # codzienna kontrola działania z e-mailem przy awarii (Cloudflare Worker)
 test/                           # testy (node --test, bez dodatkowych bibliotek)
-docs/                           # zrzuty ekranu do README
+docs/                           # logo, etykiety i zrzuty ekranu do README
 .github/                        # testy przy każdej zmianie i sprawdzanie działającej strony (GitHub Actions)
 ```
 
@@ -309,6 +308,7 @@ Aplikacja korzysta z publicznego API Sejmu RP w standardzie ELI (European Legisl
 - Strony aktów (`/akt/…`), archiwum i mapa witryny korzystają dodatkowo z listy rocznika: `https://api.sejm.gov.pl/eli/acts/DU/{rok}` i szczegółów aktu: `https://api.sejm.gov.pl/eli/acts/DU/{rok}/{pozycja}` (akty zmienione, podstawa prawna, druki sejmowe)
 - Projekty ustaw: `https://api.sejm.gov.pl/sejm/term{kadencja}/processes` (lista i przebieg prac), a bieżąca kadencja z `https://api.sejm.gov.pl/sejm/term`
 - PDF aktu pochodzi z ISAP, np. `https://isap.sejm.gov.pl/isap.nsf/download.xsp/WDU20260001539/O/D20261539.pdf`
+- Gdy API odpowiada wolno albo odmawia, serwer pyta jeszcze raz, a przy dłuższej awarii podaje ostatnią dobrą wersję strony (do 3 dni)
 - Dokumentacja: [api.sejm.gov.pl/eli_pl.html](https://api.sejm.gov.pl/eli_pl.html) i [api.sejm.gov.pl/sejm.html](https://api.sejm.gov.pl/sejm.html)
 - Portal ISAP: [isap.sejm.gov.pl](https://isap.sejm.gov.pl/)
 
@@ -436,7 +436,7 @@ Zanim wyjaśnienie się pokaże, AI jeszcze raz porównuje każde zdanie z tekst
 
 Ćwiczenia przed egzaminem wstępnym na aplikację adwokacką i radcowską. Otwiera je „Egzamin” w menu aplikacji (`/#/nauka`). Te same pytania można też przeglądać na publicznych stronach [Egzamin na aplikację](https://app.zmiennikprawny.pl/egzamin).
 
-<p align="center"><img src="docs/screenshot-mobile-nauka.png" width="260" alt="Nauka w aplikacji: opanowane pytania, dzienny cel i postęp w dziedzinach" /></p>
+<p align="center"><img src="docs/screenshot-mobile-nauka.webp" width="260" alt="Nauka w aplikacji: opanowane pytania, dzienny cel i postęp w dziedzinach" /></p>
 
 - **Pytania** – 450 pytań testowych z egzaminów z lat 2024, 2025 i 2026 (po 150 z każdego roku), z odpowiedziami według oficjalnych kluczy i podstawą prawną podaną przez komisję egzaminacyjną
 - **Tryby** – szybka seria 20 losowych pytań z natychmiastową odpowiedzią (najpierw pytania jeszcze nierozwiązane, potem te z błędną odpowiedzią, a opanowane tylko na dopełnienie, więc kolejne serie się nie powtarzają), egzamin próbny z wybranego roku (150 pytań, 150 minut, wynik na końcu, próg zaliczenia 100 punktów) i powtórka pytań, na które wcześniej padła błędna odpowiedź
