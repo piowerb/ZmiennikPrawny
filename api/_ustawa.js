@@ -9,6 +9,7 @@ import {
 } from './_lib.js';
 import { comparisonFor } from './_zestawienie.js';
 import { comparePage } from './_porownanie.js';
+import { reviewSummary } from './_poprawki.js';
 import { homeExample, nearest, withExactDates } from './_terminy.js';
 import { LAWS, lawBySlug, lawTopic } from '../src/shared/ustawy.js';
 
@@ -102,7 +103,10 @@ async function lawPage(law, a) {
   const named = [...future, ...recent];
   await Promise.all(named.map(async c => { c.act = await fetchAct(c.year, c.pos, 4000).catch(() => null); }));
   await Promise.all([...future, ...recent.slice(0, WITH_AI)].slice(0, WITH_AI + 2).map(async c => {
-    if (c.act?.promulgation && daysBetween(c.act.promulgation, today) <= 270) c.ai = await fetchCachedSummary(`DU/${c.year}/${c.pos}`);
+    if (c.act?.promulgation && daysBetween(c.act.promulgation, today) <= 270) {
+      const eli = `DU/${c.year}/${c.pos}`, found = await fetchCachedSummary(eli);
+      c.ai = found && reviewSummary(eli, found);
+    }
   }));
 
   const unified = unifiedText(law, a);
@@ -206,7 +210,7 @@ function listPage(res) {
   const rows = list => list.map(l => row({ href: `/ustawa/${l.slug}`, title: l.name, info: l.short || '' }));
   const body = `
 <h1>Ustawy i historia ich zmian</h1>
-<p class="lead">Najważniejsze ustawy w jednym miejscu: aktualny tekst, kiedy ostatnio się zmieniły i co się dopiero zmieni.</p>
+<p class="lead">Wybierz ustawę, a zobaczysz jej aktualny tekst, ostatnie zmiany i te, które dopiero wejdą w życie.</p>
 ${group('Konstytucja i kodeksy', rows(codes))}
 ${group('Inne ustawy', rows(rest))}`;
   return send(res, 200, page({

@@ -104,6 +104,29 @@ const ALIASES: Record<string, string[]> = {
   uodo: ['ochronie danych osobowych'],
 };
 
+// Słowa z codziennego języka, których nie ma w tytułach aktów → fraza z tytułu ustawy, która to reguluje.
+// Tylko do wyszukiwarki; obserwowane tematy działają dokładnie tak, jak je wpisano (tak samo dopasowuje je Worker).
+const EVERYDAY: [string, string[]][] = [
+  ['urlop|urlop wypoczynkowy|urlop macierzyński|urlop rodzicielski|urlop ojcowski|urlop wychowawczy|nadgodziny|umowa o pracę|wypowiedzenie|wypowiedzenie umowy|wypowiedzenie umowy o pracę|zwolnienie z pracy|mobbing|praca zdalna', ['kodeks pracy']],
+  ['płaca minimalna|minimalna krajowa|najniższa krajowa|minimalne wynagrodzenie', ['minimalnym wynagrodzeniu za pracę', 'minimalnego wynagrodzenia za pracę']],
+  ['l4|zwolnienie lekarskie|chorobowe|zasiłek chorobowy|zasiłek macierzyński', ['świadczeniach pieniężnych z ubezpieczenia społecznego w razie choroby']],
+  ['emerytura|renta', ['emeryturach i rentach']],
+  ['składki zus|składka zus', ['systemie ubezpieczeń społecznych']],
+  ['800 plus|800+|500 plus|500+', ['pomocy państwa w wychowywaniu dzieci']],
+  ['zasiłek rodzinny', ['świadczeniach rodzinnych']],
+  ['rozwód|alimenty|małżeństwo|separacja|władza rodzicielska', ['kodeks rodzinny i opiekuńczy']],
+  ['spadek|testament|zachowek|dziedziczenie|umowa zlecenie|umowa zlecenia|umowa o dzieło|darowizna|przedawnienie', ['kodeks cywilny']],
+  ['podatek od spadków|podatek od darowizn', ['podatku od spadków i darowizn']],
+  ['podatek od nieruchomości', ['podatkach i opłatach lokalnych']],
+  ['ulga na internet|ulga dla młodych|ulga na dziecko|kwota wolna|skala podatkowa', ['podatku dochodowym od osób fizycznych']],
+  ['najem|najem okazjonalny|wynajem mieszkania|eksmisja|czynsz|lokator', ['ochronie praw lokatorów']],
+  ['wspólnota mieszkaniowa', ['własności lokali']],
+  ['pozwolenie na budowę|budowa domu|samowola budowlana', ['prawo budowlane']],
+  ['reklamacja|zwrot towaru|gwarancja|rękojmia', ['prawach konsumenta']],
+  ['prawo jazdy|punkty karne', ['kierujących pojazdami']],
+  ['jdg|własna firma|działalność nierejestrowana|zawieszenie działalności', ['prawo przedsiębiorców']],
+];
+
 /**
  * Tekst bez polskich znaków i małymi literami: „Świadczenia” → „swiadczenia”.
  * Każda litera zostaje jedną literą, więc pozycje w tekście się nie przesuwają (ważne dla podświetlania).
@@ -122,12 +145,18 @@ export const searchTerms = (query: string): string[] => {
   return alias(q) ?? alias(q.replace(/^ustaw[aęy] o /, '')) ?? [q];
 };
 
+const EVERYDAY_TERMS = new Map(EVERYDAY.flatMap(([words, terms]) => words.split('|').map(w => [fold(w), terms] as const)));
+/** Frazy z tytułów dla słowa z codziennego języka, np. „L4”; undefined, gdy go nie znamy. */
+export const everydayTerms = (query: string) => EVERYDAY_TERMS.get(fold(query.trim().replace(/\s+/g, ' ')));
+/** Frazy dla wyszukiwarki: jak searchTerms, ale rozumie też codzienne słowa. */
+export const queryTerms = (query: string) => everydayTerms(query) ?? searchTerms(query);
+
 const LAW_NAMES = LAWS.map(law => ({ law, name: fold(law.name).replace(/^ustawa o /, '') }));
 
 /** Ustawa, o którą ktoś pyta: „ksh”, „ustawa o VAT”, „kodeks pracy”. Gdy pasuje kilka („kodeks”), nie zgadujemy. */
 export const lawForQuery = (query: string) => {
   const q = query.trim().replace(/^ustaw[aęy] (o )?/i, '');
-  const terms = searchTerms(q).map(fold);
+  const terms = queryTerms(q).map(fold);
   const short = LAWS.find(l => l.short && fold(l.short) === fold(q));
   if (short || !terms.length) return short;
   const exact = LAW_NAMES.find(({ name }) => terms.includes(name));
@@ -143,8 +172,7 @@ export const includesAny = (text: string, terms: string[]) => {
 };
 
 /** Czy akt pasuje do frazy (tytuł, sygnatura, organ, tagi). */
-export const matches = (a: LegalAct, query: string) => {
-  const terms = searchTerms(query);
+export const matches = (a: LegalAct, query: string, terms = searchTerms(query)) => {
   if (!terms.length) return true;
   return includesAny(a.title, terms) ||
     includesAny(a.journalNumber, terms) ||
@@ -165,7 +193,7 @@ const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const keepYear = (t: string) => t.replace(/(\d{4}) (?=r\.)/g, '$1\u00a0');
 
 export function Highlight({ text, query }: { text: string; query: string }) {
-  const terms = searchTerms(query).map(fold).filter(Boolean);
+  const terms = queryTerms(query).map(fold).filter(Boolean);
   if (!terms.length || fold(text).length !== text.length) return <>{keepYear(text)}</>;
   // Szukamy w wersji bez polskich znaków, a tniemy oryginał – długości są te same
   const re = new RegExp(terms.map(escapeRegExp).join('|'), 'g');

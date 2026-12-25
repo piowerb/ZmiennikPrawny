@@ -7,7 +7,7 @@ import { DayChart } from './components/DayChart';
 import { ActDetail } from './components/ActDetail';
 import { LawCard } from './components/LawCard';
 import { TopicsPanel } from './components/TopicsPanel';
-import { daysFromToday, fitsTopic, lawForQuery, matches, searchTerms } from './lib/text';
+import { daysFromToday, everydayTerms, fitsTopic, lawForQuery, matches, queryTerms, searchTerms } from './lib/text';
 import { load, save } from './lib/storage';
 import { Project, ProjectPhase } from './types/Project';
 import { fetchProjects, termOf } from './services/projectsService';
@@ -353,14 +353,14 @@ export default function App() {
   // Wspólne filtry: kategoria, wyszukiwarka, kliknięty tag/organ
   const narrow = (list: LegalAct[]) => list
     .filter(a => filter === 'all' || a.category === filter)
-    .filter(a => matches(a, search))
+    .filter(a => matches(a, search, queryTerms(search)))
     .filter(a => !refine || (refine.kind === 'tag' ? a.tags.includes(refine.value) : a.issuingBody === refine.value));
   const base = useMemo(() => narrow(acts), [acts, filter, search, refine]);
 
   // Szukanie w całym Dzienniku Ustaw: od 3 znaków, znany skrót (kp, ksh) albo sygnatura
   const query = search.trim();
   const archiveEligible = tab === 'latest' && !refine && query !== '' &&
-    (query.length >= 3 || searchTerms(query)[0] !== query.toLowerCase() || !!parseSignature(query));
+    (query.length >= 3 || queryTerms(query)[0] !== query.toLowerCase() || !!parseSignature(query));
   const askedLaw = useMemo(() => (archiveEligible && (filter === 'all' || filter === 'ustawa') ? lawForQuery(query) : undefined), [archiveEligible, filter, query]);
   useEffect(() => {
     if (!archiveEligible) { setArchive(null); return; }
@@ -380,7 +380,7 @@ export default function App() {
     return archive.acts.filter(a => !shown.has(a.id) && (filter === 'all' || a.category === filter));
   }, [archive, base, query, filter]);
   // API Sejmu szuka w tytułach dokładnie – „swiadczenia” bez ogonków nic nie znajdzie
-  const noPolishLetters = /[a-z]{3}/i.test(query) && !/[ąćęłńóśźż]/i.test(query) && searchTerms(query)[0] === query.toLowerCase().replace(/\s+/g, ' ');
+  const noPolishLetters = /[a-z]{3}/i.test(query) && !/[ąćęłńóśźż]/i.test(query) && !everydayTerms(query) && searchTerms(query)[0] === query.toLowerCase().replace(/\s+/g, ' ');
   // Czy na liście z 30 dni są trafienia tylko dzięki pominięciu ogonków (wpisano „sprawiedliwosci”)
   const typedWithoutDiacritics = useMemo(() => {
     if (!noPolishLetters) return false;
@@ -514,6 +514,7 @@ export default function App() {
                   empty={{ title: 'Brak wyników', text: 'Spróbuj zmienić filtry lub wyszukiwaną frazę.', action: query || refine || filter !== 'all' ? { label: 'Wyczyść filtry', onClick: clearFilters } : undefined }} />
               ) : (
                 <>
+                  {everydayTerms(query) && !askedLaw && <p className="mb-6">Pokazuję akty, które dotyczą hasła „{query}”.</p>}
                   {askedLaw && <LawCard law={askedLaw} topics={topics} onToggleTopic={toggleTopic} />}
                   <ActList {...view} acts={base} groupBy="published" />
                   {archivePending ? (
@@ -533,8 +534,7 @@ export default function App() {
                   ) : base.length === 0 ? !askedLaw && (
                     <Message title="Brak wyników"
                       text={parseSignature(query) ? 'Nie ma aktu o takiej sygnaturze w Dzienniku Ustaw.'
-                        : noPolishLetters && archive?.acts.length === 0 ? 'Żaden akt nie ma tej frazy w tytule. Jeśli pisałeś bez polskich znaków, spróbuj z nimi (np. „świadczenia”).'
-                        : 'Żaden akt w Dzienniku Ustaw nie ma tej frazy w tytule. Spróbuj krótszej albo innej frazy.'}
+                        : `Żaden akt nie ma tej frazy w tytule. Spróbuj słowa z nazwy ustawy${noPolishLetters ? ' i wpisz je z polskimi znakami (np. „świadczenia”)' : ''}.`}
                       action={{ label: 'Wyczyść wyszukiwanie', onClick: () => setSearch('') }} />
                   ) : typedWithoutDiacritics && archive?.acts.length === 0 && (
                     <p>Starsze akty wyszukuję dokładnie tak, jak wpisujesz. Wpisz frazę z polskimi znakami, a znajdę też starsze.</p>
@@ -546,7 +546,7 @@ export default function App() {
                 {soon.length > 0 && <DayChart acts={soon} days={SOON_DAYS} />}
                 <ActList {...view} acts={soon} groupBy="effective"
                   empty={query || refine || filter !== 'all'
-                    ? { title: 'Nic pasującego nie wchodzi w życie w ciągu 14 dni', text: query ? `Starsze akty z frazą „${query}” znajdziesz w zakładce „Nowe akty”.` : 'Spróbuj zmienić filtry.', action: query ? { label: 'Szukaj w nowych aktach', onClick: () => setTab('latest') } : { label: 'Wyczyść filtry', onClick: clearFilters } }
+                    ? { title: 'Nic pasującego nie wchodzi w życie w ciągu 14 dni', text: query ? 'Możesz poszukać tej frazy w całym Dzienniku Ustaw.' : 'Spróbuj zmienić filtry.', action: query ? { label: 'Szukaj wszędzie', onClick: () => setTab('latest') } : { label: 'Wyczyść filtry', onClick: clearFilters } }
                     : { title: 'Nic nie wchodzi w życie w ciągu 14 dni', text: 'Gdy pojawi się taki akt, zobaczysz go tutaj.' }} />
                 {soon.length > 0 && <p>Te daty możesz mieć w swoim kalendarzu. <a href="/kalendarz" className="link">Dodaj kalendarz</a> do Google, Apple albo Outlooka.</p>}
               </>

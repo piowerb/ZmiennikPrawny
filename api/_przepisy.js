@@ -35,6 +35,17 @@ function depth(part, subs) {
   return subs.length;
 }
 
+/** Wiersz, w którym kończy się szukanie kolejnych jednostek; -1, gdy którejś nie ma. */
+function lineOf(part, subs) {
+  let from = 0;
+  for (const [unit, n] of subs) {
+    const at = part.findIndex((l, i) => i >= from && MARK[unit](n).test(l));
+    if (at < 0) return -1;
+    from = at;
+  }
+  return from;
+}
+
 /** Artykuł albo paragraf tego aktu. Własne artykuły idą po kolei (1, 2, 3…), a przytoczone z innych ustaw wypadają z tej kolejności. */
 function own(lines, kind, n) {
   if (!/^\d+$/.test(n)) return null;
@@ -73,7 +84,9 @@ export function checkRef(lines, whole, kind, n, tail) {
   kind = kind.toLowerCase();
   const subs = [...tail.matchAll(SUB)].map(m => [m[1].toLowerCase(), m[2]]);
   const mine = own(lines, kind, n);
-  if (mine && depth(mine, subs) === subs.length) return whole;
+  // „Art. 2. W ustawie … wprowadza się zmiany: 1) …” nie ma własnych ustępów; ustęp znaleziony niżej należy do ustawy zmienianej
+  const noUst = kind === 'art.' && subs[0]?.[0] === 'ust.' && mine && /^Art\. ?\d+\. W ustawie /.test(mine[0]);
+  if (mine && !noUst && depth(mine, subs) === subs.length) return whole;
   // Zamienione „ust.” i „pkt”: „art. 1 ust. 2 lit. a” to „art. 1 pkt 2 lit. a”, a „art. 2 ust. 1 pkt 5” to „art. 2 pkt 1 ust. 5”
   const flip = { 'ust.': 'pkt', pkt: 'ust.' };
   const flipped = subs.length > 1 && subs[0][0] === 'ust.' && subs.map(([u, v]) => [flip[u] || u, v]);
@@ -83,6 +96,10 @@ export function checkRef(lines, whole, kind, n, tail) {
   const other = amended(lines, kind, n).filter(p => mentions(p, subs));
   if (other.length) return `${whole} ${changed(lines)}`;
   if (flips) return flips;
+  if (noUst) {
+    const at = lineOf(mine, subs), point = at < 0 ? null : mine.slice(0, at + 1).reverse().map(l => l.match(/^(\d+[a-z]*)\) (?:w |po |uchyla|dodaje|art\. |tytuł)/)?.[1]).find(Boolean);
+    return point ? `art. ${n} pkt ${point}` : `art. ${n}`;
+  }
   if (mine) {
     const single = subs.length === 1 && flip[subs[0][0]];
     if (single && depth(mine, [[single, subs[0][1]]]) === 1) return whole.replace(subs[0][0], single);

@@ -2,7 +2,7 @@ import { fixDates } from '../../shared/daty.js';
 import { lawByAct, lawTopic } from '../../shared/ustawy.js';
 import { LegalAct, LegalActCategory } from '../types/LegalAct';
 import { naturalKeyword } from '../lib/keywords';
-import { fold, searchTerms } from '../lib/text';
+import { fold, queryTerms } from '../lib/text';
 import { issuingBody as organOf } from '../../shared/organ.js';
 import { entryPlan, entryStages } from '../../shared/wejscie.js';
 import { isConsolidated, isDead, newerText, statusText } from '../../shared/status.js';
@@ -191,7 +191,7 @@ export async function searchAllActs(query: string, signal?: AbortSignal): Promis
     return { acts: [convert(await res.json())], total: 1 };
   }
   // Tylko litery, cyfry i zwykła interpunkcja – znaki typu < > API Sejmu odrzuca bez odpowiedzi
-  const terms = searchTerms(query).map(t => t.replace(/[^\p{L}\p{N}\s.,()§/-]/gu, ' ').replace(/\s+/g, ' ').trim()).filter(t => t.length >= 2);
+  const terms = queryTerms(query).map(t => t.replace(/[^\p{L}\p{N}\s.,()§/-]/gu, ' ').replace(/\s+/g, ' ').trim()).filter(t => t.length >= 2);
   if (!terms.length) return { acts: [], total: 0 };
   const results = await Promise.all(terms.map(async t => {
     const res = await fetch(own(`${API}/search?publisher=DU&title=${encodeURIComponent(t)}&limit=20`), { signal });

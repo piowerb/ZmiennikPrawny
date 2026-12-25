@@ -1,4 +1,4 @@
-import { includesAny, searchTerms } from './text';
+import { includesAny, queryTerms } from './text';
 import { Project, ProjectPhase } from '../types/Project';
 
 /** Kolejność: najbliżej wejścia w życie na górze, zatrzymane na końcu. */
@@ -33,7 +33,7 @@ export const PHASE_META: Record<ProjectPhase, { filter: string; hint: string }> 
 
 /** Czy projekt pasuje do frazy (tytuł, numer druku, opis, wnioskodawca). */
 export const matchesProject = (p: Project, query: string) => {
-  const terms = searchTerms(query);
+  const terms = queryTerms(query);
   if (!terms.length) return true;
   const q = query.trim().toLowerCase();
   return (
