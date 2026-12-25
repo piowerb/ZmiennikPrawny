@@ -4,10 +4,11 @@ import { Project, ProjectPhase } from '../types/Project';
 /** Kolejność: najbliżej wejścia w życie na górze, zatrzymane na końcu. */
 export const PHASE_ORDER: ProjectPhase[] = ['signed', 'president', 'senate', 'sejm', 'veto', 'tribunal'];
 
-export const PHASE_META: Record<ProjectPhase, { filter: string; hint: string }> = {
+export const PHASE_META: Record<ProjectPhase, { filter: string; label?: string; hint: string }> = {
   signed: {
     filter: 'Podpisane',
-    hint: 'Czekają na publikację w Dzienniku Ustaw',
+    label: 'Podpisana przez Prezydenta',
+    hint: 'Ustawa czeka na ogłoszenie w Dzienniku Ustaw',
   },
   president: {
     filter: 'U Prezydenta',
