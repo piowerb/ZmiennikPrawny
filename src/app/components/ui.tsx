@@ -5,16 +5,18 @@ import { ChevronDown, ChevronLeft } from 'lucide-react';
 export function Filters<T extends string>({ label, items, value, onChange }: {
   label: string; items: { id: T; label: string; count?: number }[]; value: T; onChange: (id: T) => void;
 }) {
+  // Na telefonie lista systemowa, szerzej przełącznik: cztery opcje mieszczą się od 500 px, etapy projektów od 768 px
+  const few = items.length <= 4;
   return (
     <>
-      <div role="group" aria-label={label} className="seg hidden lg:flex">
+      <div role="group" aria-label={label} className={`seg hidden ${few ? 'min-[500px]:flex' : 'md:flex'}`}>
         {items.map(f => (
           <button key={f.id} type="button" aria-pressed={value === f.id} onClick={() => onChange(f.id)}>
             {f.label}{f.count !== undefined && <span className="font-normal text-muted"> {f.count}</span>}
           </button>
         ))}
       </div>
-      <span className="relative -mr-1 min-w-0 lg:hidden">
+      <span className={`relative -mr-1 min-w-0 ${few ? 'min-[500px]:hidden' : 'md:hidden'}`}>
         <select aria-label={label} value={value} onChange={e => onChange(e.target.value as T)} className="wybor">
           {items.map(f => <option key={f.id} value={f.id}>{f.label}{f.count !== undefined && ` (${f.count})`}</option>)}
         </select>

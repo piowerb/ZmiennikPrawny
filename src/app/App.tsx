@@ -484,7 +484,7 @@ export default function App() {
           <ProjectDetail project={selectedProject} search={search} onBack={closeAct} />
         ) : (
           <>
-            <div className="mb-3 flex min-h-[44px] items-center justify-between gap-x-4 gap-y-4 lg:mb-10 lg:flex-wrap lg:gap-x-8">
+            <div className="mb-3 flex min-h-[44px] items-center justify-between gap-x-4 gap-y-3 min-[500px]:mb-6 min-[500px]:flex-wrap lg:mb-10 lg:gap-x-8">
               <h1 className="h1 shrink-0 max-w-full">{tab === 'latest' && query ? 'Wyniki' : HEADINGS[tab][0]}{HEADINGS[tab][1] && <span className="max-lg:hidden"> {HEADINGS[tab][1]}</span>}</h1>
               {tab === 'projects' ? <Filters label="Etap prac" items={phaseFilters} value={phase} onChange={setPhase} />
                 : tab !== 'watch' && <Filters label="Rodzaj aktu" items={FILTERS} value={filter} onChange={setFilter} />}
