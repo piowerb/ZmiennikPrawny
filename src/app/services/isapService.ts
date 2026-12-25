@@ -37,7 +37,11 @@ interface ApiAct {
   keywords?: string[];
   references?: Record<string, { id: string; date?: string }[]>;
   texts?: { type: string; fileName: string }[];
+  note?: string;
 }
+
+// Zdania pod ustawami są tylko w szybkiej liście, więc zostają też przy świeżej liście z API Sejmu
+const notes = new Map<string, string>();
 
 // Kategoria z pola `type` (np. "Rozporządzenie", "Obwieszczenie"), a nie z tytułu
 const mapType = (type = '', title = ''): LegalActCategory => {
@@ -87,6 +91,7 @@ const convert = (raw: ApiAct): LegalAct => {
     isNew: days <= 7,
     status: (isDead(a) ? statusText(a, todayPl()) : a.status) || undefined,
     dead: isDead(a),
+    note: a.note || notes.get(a.ELI),
     law: law && { name: law.name, slug: law.slug, topic: lawTopic(law) },
     changes: (a.references?.['Akty zmienione'] ?? []).map(r => String(r.id).replace(/^DU\//, '')),
     newer: (newerText(a) as LegalAct['newer'] | null) ?? undefined,
@@ -110,7 +115,9 @@ export async function fetchRecentLegalActs(): Promise<LegalAct[]> {
 export async function fetchQuickList(): Promise<LegalAct[]> {
   const res = await fetch('/nowe.json');
   if (!res.ok) throw new Error(`Szybka lista: HTTP ${res.status}`);
-  return toList(await res.json());
+  const data = await res.json();
+  for (const a of (data.items ?? []) as ApiAct[]) if (a.note) notes.set(a.ELI, a.note);
+  return toList(data);
 }
 
 /**

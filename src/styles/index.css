@@ -134,6 +134,7 @@
     transform: rotate(45deg); transition: transform .18s var(--ease-ruch);
   }
   [open] > summary::after { margin-top: 5px; transform: rotate(225deg); }
+  .teksty summary { min-height: 52px; padding-block: 8px; color: var(--color-muted); font-size: 15px; font-weight: 400; }
 
   /* dolny pasek na telefonie i tablecie */
   .pasek {
@@ -141,14 +142,15 @@
     padding-bottom: env(safe-area-inset-bottom); background: rgba(255, 255, 255, .94);
     -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
   }
-  .pasek button {
-    position: relative; display: flex; flex: 1; max-width: 120px; min-width: 0; height: 54px; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  .pasek > * {
+    position: relative; display: flex; flex: 1; max-width: 110px; min-width: 0; height: 54px; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
     color: var(--color-muted); font-size: 12px; line-height: 1.2;
   }
-  .pasek button[aria-current] { color: var(--color-green); font-weight: 600; }
-  .pasek button:active svg { transform: scale(.92); }
+  .pasek > [aria-current] { color: var(--color-green); font-weight: 600; }
+  .pasek > :active svg { transform: scale(.92); }
   .pasek svg { transition: transform .18s var(--ease-ruch); }
   .pasek :focus-visible { outline-offset: -3px; }
+  @media (max-width: 379px) { .pasek > * { font-size: 11px; letter-spacing: -.01em; } }
   .nad-paskiem { padding-bottom: calc(55px + env(safe-area-inset-bottom)); }
 
   /* potwierdzenie na dole ekranu, na telefonie nad paskiem */

@@ -3,6 +3,7 @@
 // Aplikacja i tak dociąga potem świeżą listę prosto z API (src/app/services/isapService.ts).
 
 import { fetchRecent, send } from './_lib.js';
+import { lawNotes } from './_opisy.js';
 
 const FIELDS = ['ELI', 'year', 'pos', 'title', 'type', 'status', 'promulgation', 'announcementDate', 'entryIntoForce', 'comments', 'inForce', 'releasedBy', 'keywords'];
 const REFS = ['Inf. o tekście jednolitym', 'Tekst jednolity dla aktu'];
@@ -11,11 +12,12 @@ const pick = (source, keys) => Object.fromEntries(keys.filter(k => source?.[k] !
 
 export default async function handler(req, res) {
   try {
-    const items = (await fetchRecent(30)).map(a => {
+    const acts = await fetchRecent(30), notes = await lawNotes(acts);
+    const items = acts.map(a => {
       const references = pick(a.references, REFS);
       const changed = a.references?.['Akty zmienione']?.map(r => ({ id: r.id })); // same numery, bez dat
       if (changed?.length) references['Akty zmienione'] = changed;
-      return { ...pick(a, FIELDS), ...(Object.keys(references).length ? { references } : {}) };
+      return { ...pick(a, FIELDS), ...(Object.keys(references).length ? { references } : {}), ...(notes[a.ELI] ? { note: notes[a.ELI] } : {}) };
     });
     return send(res, 200, JSON.stringify({ items }), 'application/json', 600);
   } catch (e) {

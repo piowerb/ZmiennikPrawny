@@ -5,7 +5,7 @@
 import { getCache } from '@vercel/functions';
 import {
   LANDING, SITE, actPath, actUrl, category, clip, daysBetween, dni, esc, fetchAct, fetchCachedSummary, fmtDate, group, isapUrl, listTitle, notFound, page,
-  plural, row, send, signature, todayPl,
+  plural, send, signature, todayPl,
 } from './_lib.js';
 import { comparisonFor } from './_zestawienie.js';
 import { comparePage } from './_porownanie.js';
@@ -32,7 +32,7 @@ details .rok:last-child{margin-bottom:12px}
 `;
 
 export async function lawHandler(req, res) {
-  if (req.query.ustawa === 'spis') return listPage(res);
+  if (req.query.ustawa === 'spis') return await listPage(res);
   if (req.query.ustawa === 'odswiez') return refresh(req, res);
   if (req.query.ustawa === 'przyklad') return json(res, await homeExample(changesOf), { 'Access-Control-Allow-Origin': '*' });
   const law = lawBySlug(String(req.query.ustawa));
@@ -204,18 +204,32 @@ function chart(changes, today) {
 <p class="small" style="margin-top:8px">${flat ? 'Jedna kreska' : 'Jeden kwadrat'} to jedna zmiana. Najwięcej było w ${busiest.y} roku: ${busiest.n}.${future ? ` Puste dopiero wejdą w życie.` : ''}</p>`;
 }
 
-function listPage(res) {
+/** Najbliższa albo ostatnia zmiana ustawy na listę /ustawy. Pusty tekst, gdy Sejm nie odpowiada. */
+async function lastOrNext(law) {
+  try {
+    const a = await fetchAct(law.year, law.pos), today = todayPl();
+    const changes = await withExactDates(law, changesOf(a), today), next = nearest(changes);
+    if (next) return `<b>zmiana ${fmtDate(next.date)}</b>`;
+    const last = changes.find(c => c.date <= today)?.date;
+    return last ? `ostatnio ${fmtDate(last)}` : '';
+  } catch { return ''; }
+}
+
+async function listPage(res) {
   const codes = LAWS.filter(l => /^(Kodeks|Konstytucja)/.test(l.name));
   const rest = LAWS.filter(l => !codes.includes(l));
-  const rows = list => list.map(l => row({ href: `/ustawa/${l.slug}`, title: l.name, info: l.short || '' }));
+  const when = new Map();
+  for (let i = 0; i < LAWS.length; i += 10) await Promise.all(LAWS.slice(i, i + 10).map(async l => when.set(l.slug, await lastOrNext(l))));
+  const missing = [...when.values()].filter(x => !x).length;
+  const rows = list => list.map(l => `<li><a href="/ustawa/${l.slug}"><span class="t">${esc(l.name)}${l.short && l.short !== 'ryczałt' ? ` (${esc(l.short)})` : ''}</span><span class="m">${when.get(l.slug)}</span></a></li>`);
   const body = `
 <h1>Ustawy i historia ich zmian</h1>
-<p class="lead">Wybierz ustawę, a zobaczysz jej aktualny tekst, ostatnie zmiany i te, które dopiero wejdą w życie.</p>
+<p class="lead">Przy każdej ustawie jest dzień najbliższej zmiany, a gdy żadnej nie ogłoszono, dzień ostatniej. W środku znajdziesz aktualny tekst i całą historię.</p>
 ${group('Konstytucja i kodeksy', rows(codes))}
 ${group('Inne ustawy', rows(rest))}`;
   return send(res, 200, page({
     title: 'Ustawy i historia zmian: kodeksy, podatki, prawo pracy | ZmiennikPrawny',
     description: `${LAWS.length} najważniejszych ustaw: aktualny tekst, ostatnie zmiany i te, które dopiero wejdą w życie.`,
     path: '/ustawy', body,
-  }), 'text/html', 86400);
+  }), 'text/html', missing ? 600 : 21600);
 }

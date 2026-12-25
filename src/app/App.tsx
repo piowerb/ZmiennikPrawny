@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, CalendarDays, FileText, GraduationCap, Landmark, Search, X, type LucideIcon } from 'lucide-react';
+import { Bell, BookOpen, CalendarDays, FileText, GraduationCap, Landmark, Search, X, type LucideIcon } from 'lucide-react';
 import { fetchActByEli, fetchQuickList, fetchRecentLegalActs, fetchUpcomingActs, parseSignature, searchAllActs } from './services/isapService';
 import { LegalAct, LegalActCategory } from './types/LegalAct';
 import { ActList } from './components/ActList';
@@ -41,7 +41,7 @@ const FILTERS: { id: 'all' | LegalActCategory; label: string }[] = [
 ];
 // Druga część tytułu jest tylko na komputerze; na telefonie obok tytułu stoi filtr
 const HEADINGS: Record<Tab, [string, string?]> = {
-  latest: ['Nowe akty'], soon: ['Wkrótce', 'wejdą w życie'], watch: ['Obserwowane tematy'], projects: ['Projekty', 'ustaw'],
+  latest: ['Nowe akty'], soon: ['Kalendarz', 'najbliższych 14 dni'], watch: ['Obserwowane tematy'], projects: ['Projekty', 'ustaw'],
 };
 const SOON_DAYS = 14;
 const ELI_HASH = /^#\/(DU\/\d{4}\/\d+)$/;
@@ -420,11 +420,13 @@ export default function App() {
   const clearFilters = () => { setSearch(''); setRefine(null); setFilter('all'); };
 
   // Na telefonie menu jest dolnym paskiem z ikonami i krótszymi nazwami
-  const menu: { id: Tab | 'learn'; label: string; short: string; icon: LucideIcon; dot?: boolean }[] = [
+  // To samo menu mają publiczne strony (api/_lib.js); „Ustawy” to jedna z nich
+  const menu: { id: Tab | 'learn' | 'laws'; label: string; short: string; icon: LucideIcon; dot?: boolean; href?: string }[] = [
     { id: 'latest', label: 'Nowe akty', short: 'Nowe', icon: FileText },
-    { id: 'soon', label: 'Wkrótce', short: 'Wkrótce', icon: CalendarDays },
+    { id: 'soon', label: 'Kalendarz', short: 'Kalendarz', icon: CalendarDays },
+    { id: 'laws', label: 'Ustawy', short: 'Ustawy', icon: BookOpen, href: '/ustawy' },
     { id: 'watch', label: 'Tematy', short: 'Tematy', icon: Bell, dot: watchedNew > 0 },
-    { id: 'projects', label: 'Projekty ustaw', short: 'Projekty', icon: Landmark },
+    { id: 'projects', label: 'Projekty', short: 'Projekty', icon: Landmark },
     { id: 'learn', label: 'Egzamin', short: 'Egzamin', icon: GraduationCap },
   ];
   // Akt otwarty z linku w zakładce „Projekty” należy do aktów, nie do projektów
@@ -444,12 +446,11 @@ export default function App() {
             <img src={logo} alt="" className="size-11" /><span className={learn ? 'py-2.5' : 'sr-only lg:not-sr-only'}>ZmiennikPrawny</span>
           </a>
           <nav aria-label="Menu" className="hidden gap-7 text-[15px] lg:flex">
-            {menu.map(m => (
-              <button key={m.id} type="button" onClick={() => go(m.id)} aria-current={current === m.id ? 'page' : undefined}
-                className={`flex min-h-[44px] items-center gap-1.5 whitespace-nowrap border-b-2 hover:text-green ${current === m.id ? 'border-green font-semibold' : 'border-transparent'}`}>
-                {m.label}{m.dot && dot}
-              </button>
-            ))}
+            {menu.map(m => {
+              const look = `flex min-h-[44px] items-center gap-1.5 whitespace-nowrap border-b-2 hover:text-green ${current === m.id ? 'border-green font-semibold' : 'border-transparent'}`;
+              return m.href ? <a key={m.id} href={m.href} className={look}>{m.label}</a>
+                : <button key={m.id} type="button" onClick={() => go(m.id as Tab | 'learn')} aria-current={current === m.id ? 'page' : undefined} className={look}>{m.label}{m.dot && dot}</button>;
+            })}
           </nav>
           {!learn && (
             <form role="search" className="relative min-w-0 flex-1 lg:ml-auto lg:max-w-[340px]" onSubmit={e => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); }}>
@@ -510,7 +511,7 @@ export default function App() {
               <Message title="Nie udało się pobrać aktów" text="Sprawdź połączenie z internetem i spróbuj ponownie." action={{ label: 'Spróbuj ponownie', onClick: () => loadData() }} />
             ) : tab === 'latest' ? (
               !archiveEligible ? (
-                <ActList {...view} acts={base} groupBy="published"
+                <ActList {...view} acts={base} groupBy="published" foldTexts={filter === 'all' && !query && !refine}
                   empty={{ title: 'Brak wyników', text: 'Spróbuj zmienić filtry lub wyszukiwaną frazę.', action: query || refine || filter !== 'all' ? { label: 'Wyczyść filtry', onClick: clearFilters } : undefined }} />
               ) : (
                 <>
@@ -558,6 +559,7 @@ export default function App() {
         )}
       </main>
 
+      {!quiz && !learn && !isDetail && tab === 'latest' && acts.some(a => a.note) && <p className="small wrap -mt-6 pb-10">Zdania pod tytułami ustaw przygotowało AI na podstawie tekstu aktu.</p>}
       {!quiz && (
         <footer className="small bg-soft">
           <div className="wrap flex flex-wrap justify-between gap-x-16 gap-y-8 py-10 lg:py-12">
@@ -587,12 +589,11 @@ export default function App() {
 
     {!quiz && (
       <nav aria-label="Menu" className="pasek">
-        {menu.map(m => (
-          <button key={m.id} type="button" onClick={() => go(m.id)} aria-current={current === m.id ? 'page' : undefined}>
-            <span className="relative"><m.icon size={24} strokeWidth={current === m.id ? 2.1 : 1.7} aria-hidden />{m.dot && <span className="absolute -right-0.5 -top-0.5 flex">{dot}</span>}</span>
-            {m.short}
-          </button>
-        ))}
+        {menu.map(m => {
+          const inside = <><span className="relative"><m.icon size={24} strokeWidth={current === m.id ? 2.1 : 1.7} aria-hidden />{m.dot && <span className="absolute -right-0.5 -top-0.5 flex">{dot}</span>}</span>{m.short}</>;
+          return m.href ? <a key={m.id} href={m.href}>{inside}</a>
+            : <button key={m.id} type="button" onClick={() => go(m.id as Tab | 'learn')} aria-current={current === m.id ? 'page' : undefined}>{inside}</button>;
+        })}
       </nav>
     )}
     <Toast notice={shown} onClose={() => setNotice(null)} />

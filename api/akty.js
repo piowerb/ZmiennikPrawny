@@ -4,9 +4,10 @@
 //   /akty/temat/podatki – nowe akty na dany temat (ostatnie 90 dni)
 
 import {
-  LANDING, MONTHS, MONTHS_LOC, SITE, actItem, esc, fetchRecent, fetchYear, fmtDate, hasTopicSlug, notFound, page,
+  LANDING, MONTHS, MONTHS_LOC, SITE, actItem, esc, fetchRecent, fetchYear, fmtDate, hasTopicSlug, isConsolidated, notFound, page,
   plural, send, serverError, slugify, sortActs, todayPl, topicsOf, group,
 } from './_lib.js';
+import { NOTE, lawNotes } from './_opisy.js';
 import { lawHandler } from './_ustawa.js';
 
 export default async function handler(req, res) {
@@ -30,15 +31,20 @@ const dayLabel = iso => {
   return `${part({ day: 'numeric', month: 'long' })}<small>${part({ weekday: 'long' })}</small>`;
 };
 
-function groupByDay(acts, today) {
+/** `notes`: lista nowych aktów, ze zdaniem pod ustawami i zwiniętymi tekstami jednolitymi, bo te nie zmieniają prawa. Archiwum pokazuje wszystko. */
+function groupByDay(acts, today, notes = null) {
   const days = new Map();
   for (const a of acts) {
     const d = a.promulgation || '';
     if (!days.has(d)) days.set(d, []);
     days.get(d).push(a);
   }
-  return [...days].map(([d, list]) =>
-    group(d ? dayLabel(d) : 'Bez daty', list.map(a => actItem(a, today)))).join('');
+  return [...days].map(([d, list]) => {
+    const texts = notes ? list.filter(isConsolidated) : [];
+    const rows = list.filter(a => !texts.includes(a)).map(a => actItem(a, today, undefined, notes?.[a.ELI]));
+    if (texts.length) rows.push(`<li><details class="tj"><summary>${texts.length} ${plural(texts.length, 'tekst jednolity', 'teksty jednolite', 'tekstów jednolitych')}</summary><ul class="list">${texts.map(a => actItem(a, today)).join('')}</ul></details></li>`);
+    return group(d ? dayLabel(d) : 'Bez daty', rows);
+  }).join('');
 }
 
 function monthLinks(year, current, today) {
@@ -67,7 +73,7 @@ const breadcrumbs = items => ({
 
 async function latestPage(res) {
   const today = todayPl();
-  const acts = await fetchRecent(30);
+  const acts = await fetchRecent(30), notes = await lawNotes(acts);
   const topics = popularTopics(acts);
   const ustawy = acts.filter(a => (a.type || '').toLowerCase() === 'ustawa').length;
   const upcoming = acts.filter(a => a.entryIntoForce && a.entryIntoForce >= today).length;
@@ -76,7 +82,8 @@ async function latestPage(res) {
 <h1>Nowe akty prawne z Dziennika Ustaw</h1>
 <p class="lead">W ciągu ostatnich 30 dni w Dzienniku Ustaw ogłoszono ${acts.length} ${plural(acts.length, 'akt', 'akty', 'aktów')}, w tym ${ustawy} ${plural(ustawy, 'ustawę', 'ustawy', 'ustaw')}. ${upcoming} z nich dopiero ${plural(upcoming, 'wejdzie', 'wejdą', 'wejdzie')} w życie. Lista aktualizuje się sama, na podstawie API Sejmu RP.</p>
 ${topics.length ? `<p>Najczęstsze tematy: ${topics.slice(0, 8).map(([t]) => `<a href="/akty/temat/${slugify(t)}">${esc(t)}</a>`).join(', ')}.</p>` : ''}
-${groupByDay(acts, today)}
+${groupByDay(acts, today, notes)}
+${Object.keys(notes).length ? `<p class="small">${NOTE}</p>` : ''}
 <div class="box">Wolisz dostawać to na telefon? W <a href="${SITE}/">aplikacji</a> dodasz tematy i włączysz powiadomienia. Możesz też dodać <a href="/rss">kanał RSS</a>, <a href="/kalendarz">kalendarz wejść w życie</a> albo <a href="/dla-stron">widżet na swoją stronę</a>. Co dopiero nadchodzi: <a href="/projekty">projekty ustaw</a>. Ile aktów wchodzi w życie szybciej niż po 14 dniach: <a href="/vacatio-legis">monitor vacatio legis</a>.</div>
 <h2>Archiwum według miesięcy</h2>
 ${monthLinks(Number(today.slice(0, 4)), null, today)}`;

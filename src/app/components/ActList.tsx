@@ -11,6 +11,8 @@ interface Props {
    *  'none' – jedna sekcja z nagłówkiem `heading` (wyniki z całego Dziennika Ustaw) */
   groupBy: 'published' | 'effective' | 'none';
   heading?: string;
+  /** Teksty jednolite zwinięte na końcu dnia: tylko zbierają zmiany w jednym miejscu, więc prawa nie zmieniają */
+  foldTexts?: boolean;
   onOpen: (act: LegalAct) => void;
   empty?: Parameters<typeof Message>[0];
 }
@@ -23,7 +25,7 @@ const FIRST = 16;
 let started = false;
 
 /** Rozkład: dzień po lewej (na telefonie nad listą), akty po prawej. Dzień zostaje widoczny przy przewijaniu. */
-export function ActList({ acts: all, search, groupBy, heading, onOpen, empty }: Props) {
+export function ActList({ acts: all, search, groupBy, heading, foldTexts, onOpen, empty }: Props) {
   const [whole, setWhole] = useState(started);
   useEffect(() => {
     if (whole) return;
@@ -46,7 +48,10 @@ export function ActList({ acts: all, search, groupBy, heading, onOpen, empty }: 
     }
   }
 
-  return groups.map(g => (
+  return groups.map(g => {
+    const texts = foldTexts ? g.items.filter(isConsolidated) : [];
+    const rows = (list: LegalAct[]) => list.map(a => <li key={a.id}><ActRow act={a} search={search} groupBy={groupBy} onOpen={onOpen} /></li>);
+    return (
     <section key={g.id ?? 'all'} id={g.id} aria-label={[g.date, g.name].filter(Boolean).join(', ')} className="mb-10 md:mb-14 md:grid md:grid-cols-[200px_1fr] md:gap-8 lg:gap-16">
       <div className="sticky top-0 z-10 -mx-5 bg-white/95 px-5 backdrop-blur-xl sm:-mx-6 sm:px-6 md:static md:m-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
         <h2 className="flex items-baseline justify-between gap-4 py-2.5 md:sticky md:top-0 md:block md:py-3">
@@ -55,11 +60,22 @@ export function ActList({ acts: all, search, groupBy, heading, onOpen, empty }: 
         </h2>
       </div>
       <ul>
-        {g.items.map(a => <li key={a.id}><ActRow act={a} search={search} groupBy={groupBy} onOpen={onOpen} /></li>)}
+        {rows(g.items.filter(a => !texts.includes(a)))}
+        {texts.length > 0 && (
+          <li>
+            <details className="teksty">
+              <summary>{`${texts.length} ${textsLabel(texts.length)}`}</summary>
+              <ul>{rows(texts)}</ul>
+            </details>
+          </li>
+        )}
       </ul>
     </section>
-  ));
+    );
+  });
 }
+
+const textsLabel = (n: number) => (n === 1 ? 'tekst jednolity' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'teksty jednolite' : 'tekstów jednolitych');
 
 function ActRow({ act: a, search, groupBy, onOpen }: { act: LegalAct; search: string; groupBy: Props['groupBy']; onOpen: Props['onOpen'] }) {
   const number = groupBy === 'none' ? `${a.year} poz. ${a.position}` : `poz. ${a.position}`;
@@ -84,6 +100,7 @@ function ActRow({ act: a, search, groupBy, onOpen }: { act: LegalAct; search: st
       )}
       <span className="block min-w-0 flex-1 leading-[1.42] lg:leading-normal">
         <Highlight text={listTitle(a.title)} query={search} />
+        {a.note && <span className="small mt-0.5 block max-w-[680px]">{a.note}</span>}
         {!when && note && <span className="small hidden lg:block">{note}</span>}
       </span>
       <span className="small mt-1 block lg:hidden">

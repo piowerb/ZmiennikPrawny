@@ -8,7 +8,7 @@ import { plainText } from './_nowela.js';
 import { fixSummary, reviewSummary } from './_poprawki.js';
 import { checkSummary, linesOf } from './_przepisy.js';
 
-const VERSION = 5;   // zmień, gdy zmieni się sposób sprawdzania albo lista poprawek
+const VERSION = 6;   // zmień, gdy zmieni się sposób sprawdzania albo lista poprawek
 const cache = () => getCache({ namespace: 'wyjasnienie' });
 
 /** Sprawdza wyjaśnienie; gdy tekstu aktu nie da się pobrać, oddaje je bez zmian. */

@@ -29,6 +29,7 @@ const CLIENT_LIMIT = 20; // nowe wyjaśnienia na dobę z jednego adresu IP
 const CACHE_TTL = 60 * 60 * 24 * 180; // 180 dni
 const SEJM = 'https://api.sejm.gov.pl/eli/acts';
 const APP_TEXT = 'https://app.zmiennikprawny.pl/tekst';
+const APP_OLD = 'https://app.zmiennikprawny.pl/stare';
 // Strony aktów sprawdzają tę listę, zanim zapytają o wyjaśnienie
 const FEATURES = ['cached-only', 'weekly', 'pregen', 'laws', 'verify'];
 
@@ -41,8 +42,8 @@ const ALLOWED_ORIGINS = [
 
 const SYSTEM_PROMPT = `Jesteś asystentem aplikacji ZmiennikPrawny. Streszczasz polskie akty prawne prostym językiem dla osób bez wykształcenia prawniczego.
 Zasady:
-1. Korzystaj WYŁĄCZNIE z tekstu aktu podanego przez użytkownika (i ze WSKAZÓWEK pod nim, jeśli są). Nie dodawaj wiedzy spoza tekstu.
-2. Nie podawaj dat wejścia w życie ani terminów – aplikacja pokazuje je osobno.
+1. Korzystaj WYŁĄCZNIE z tekstu aktu podanego przez użytkownika (oraz z DOTYCHCZASOWEGO BRZMIENIA i WSKAZÓWEK pod nim, jeśli są). Nie dodawaj wiedzy spoza tekstu.
+2. Nie podawaj, kiedy ten akt wchodzi w życie – aplikacja pokazuje to osobno. Jeśli jednak akt przesuwa termin z innej ustawy albo przedłuża jakieś rozwiązanie, napisz, co przesuwa i na kiedy.
 3. Nie oceniaj aktu (także politycznie) i nie udzielaj porad.
 4. Przy każdej zmianie podaj w nawiasie przepis, którego dotyczy, np. (art. 2) albo (§ 1). Oznaczenie przepisu przepisz dokładnie z tekstu tego aktu, łącznie z rodzajem jednostki (art., ust., pkt, lit., §) – nie zamieniaj „pkt” na „ust.” ani „art.” na „§”. W ustawie zmieniającej inną ustawę podawaj przepis tej ustawy zmieniającej, np. (art. 1 pkt 3). Jeśli nie masz pewności co do dokładnego numeru, podaj tylko artykuł albo paragraf, np. (art. 2).
 5. Jeśli czegoś nie da się ustalić z tekstu, napisz "nie wynika z tekstu".
@@ -53,6 +54,8 @@ Zasady:
 10. W polu "pytania" podaj 3–5 pytań, które najczęściej zadałaby osoba, której akt dotyczy (np. czy mnie to dotyczy, co muszę zrobić, co zmienia się w praktyce, co grozi za niezastosowanie się), i odpowiedz na nie krótko, wyłącznie na podstawie tekstu, z przepisem w nawiasie na końcu odpowiedzi. Nie pytaj o daty. Jeśli odpowiedzi nie ma w tekście, pomiń to pytanie.
 11. Kwoty przepisuj cyframi dokładnie tak, jak w tekście, razem z jednostką, np. "1 500 000 tys. zł". Nie przeliczaj ich na miliony, miliardy ani biliony.
 12. Pisz poprawną polszczyzną: "nie później niż" (osobno), właściwe przypadki, nazwy grup takie jak w akcie (np. "nauczyciele początkujący").
+13. Jeśli pod aktem jest DOTYCHCZASOWE BRZMIENIE zmienianych przepisów, porównaj je z aktem i napisz, co konkretnie się zmienia dla ludzi: co znika, co dochodzi, co rośnie i skąd dokąd. Nie pisz "uchylono niektóre przepisy", "zmieniono brzmienie art. 26" ani "zaktualizowano terminy", tylko np. "Znika ulga na internet (art. 1 pkt 1 lit. a)". Przepisy z dopiskiem (uchylane) przestaną obowiązywać. Numer w nawiasie zawsze bierz z tekstu aktu, nie z dotychczasowego brzmienia.
+14. Zacznij od zmian najważniejszych dla zwykłych ludzi i firm: zakazów, kar, opłat, podatków, ulg i świadczeń. W polu "czego" nazwij je wprost, np. "Ustawa zakazuje reklamy piwa i wprowadza nocny zakaz sprzedaży alkoholu", a nie "Ustawa wprowadza zmiany w przepisach dotyczących…".
 Odpowiedz WYŁĄCZNIE poprawnym obiektem JSON, bez komentarzy i bez bloków kodu:
 {"czego":"1–2 zdania: czego dotyczy akt","kogo":"kogo bezpośrednio dotyczy – w mianowniku, od wielkiej litery, krótko","zmiany":["najważniejsze zmiany, maksymalnie 5, każda do 25 słów, z przepisem w nawiasie"],"pytania":[{"q":"pytanie zadane zwykłym językiem","a":"odpowiedź w 1–2 zdaniach, z przepisem w nawiasie"}]}`;
 
@@ -221,6 +224,19 @@ async function actText(env, eli, log, takeSlot = async () => true) {
   return { text: text.slice(0, MAX_CHARS), truncated: text.length > MAX_CHARS };
 }
 
+/** Stare brzmienie zmienianych przepisów z aplikacji (api/_dotychczas.js); pusty tekst, gdy akt niczego nie zmienia albo aplikacja nie odpowie. */
+async function previousText(eli, log) {
+  try {
+    const res = await fetch(`${APP_OLD}/${eli}`, { signal: AbortSignal.timeout(60000) });
+    const old = res.ok ? (await res.text()).trim() : '';
+    log('dotychczasowe brzmienie', `${old.length} znaków`);
+    return old && `\n\nDOTYCHCZASOWE BRZMIENIE przepisów, które ten akt zmienia albo uchyla (to nie jest treść aktu, tylko stan sprzed zmiany):\n${old}`;
+  } catch (e) {
+    log('dotychczasowe brzmienie BŁĄD', String(e && e.message || e));
+    return '';
+  }
+}
+
 /** Zwraca { result } albo { error, status }. `deep`: dokładna kontrola, na którą nikt nie czeka (przygotowanie z góry). */
 async function generateSummary(env, eli, log, defer, { takeSlot = async () => true, deep = false } = {}) {
   const key = `sum:${PROMPT_VERSION}:${eli}`;
@@ -239,7 +255,8 @@ async function generateSummary(env, eli, log, defer, { takeSlot = async () => tr
 
   const act = await actText(env, eli, log, takeSlot);
   if (act.error) return act;
-  const { text, truncated } = act;
+  const { truncated } = act;
+  const text = act.text + await previousText(eli, log);   // kontrola porównuje wyjaśnienie z tym samym tekstem
 
   const messages = [
     { role: 'system', content: SYSTEM_PROMPT },
@@ -399,12 +416,13 @@ export async function proofread(env, model, o, log) {
   }
 }
 
-const VERIFY_PROMPT = `Jesteś kontrolerem jakości. Dostaniesz TEKST AKTU prawnego i ponumerowane ZDANIA, które mają go wyjaśniać zwykłym językiem. Sprawdź każde zdanie osobno, porównując je z tekstem aktu.
+const VERIFY_PROMPT = `Jesteś kontrolerem jakości. Dostaniesz TEKST AKTU prawnego (czasem też DOTYCHCZASOWE BRZMIENIE zmienianych przepisów, czyli stan sprzed zmiany) i ponumerowane ZDANIA, które mają go wyjaśniać zwykłym językiem. Sprawdź każde zdanie osobno, porównując je z tekstem aktu.
 Zdanie jest błędne (ok: false), gdy:
 - odwraca sens przepisu albo warunku (np. „jeśli nie zachodzi” zamiast „jeśli zachodzi”, „do 31 grudnia” zamiast „po 31 grudnia”, „musi przekraczać” zamiast „nie może przekraczać”),
 - pomija zakres, warunek albo wyjątek tak, że czytelnik zrozumie przepis szerzej lub inaczej, niż mówi akt,
 - przypisuje liczbie, kwocie albo terminowi inne znaczenie niż w akcie (np. kwota bazowa podana jako maksymalne wynagrodzenie),
-- mówi o czymś, czego w tekście aktu nie ma, albo jest niezrozumiałe.
+- mówi o czymś, czego nie ma w tekście aktu ani w dotychczasowym brzmieniu, albo jest niezrozumiałe,
+- podaje jako nowe to, co było już w dotychczasowym brzmieniu.
 Zwykłe uproszczenie, skrót i inna kolejność słów nie są błędem. Numerów przepisów w nawiasach nie oceniaj.
 Najpierw przepisz z aktu krótki fragment, którego dotyczy zdanie, potem porównaj słowa, od których zależy sens: „nie”, „jeżeli”, „do”, „od”, „po”, „przed”, „co najmniej”, „najwyżej”, „nie przekracza”, „z wyjątkiem”, daty i liczby. Napisz, jakie stoją w akcie, a jakie w zdaniu. Dopiero na końcu oceń. Przy błędnym zdaniu napisz poprawkę: jedno albo dwa proste zdania zgodne z tekstem aktu, z tym samym przepisem w nawiasie na końcu.
 Odpowiedz WYŁĄCZNIE poprawnym obiektem JSON:
@@ -487,7 +505,7 @@ export async function recheckIfDue(env, now = Date.now()) {
   const act = await actText(env, eli, log);
   let check = null;
   if (!act.error) {
-    try { check = await verify(env, stored, act.text, log, ['deep'], (await activeModels(env))[0]); } catch { /* spróbujemy jeszcze raz */ }
+    try { check = await verify(env, stored, act.text + await previousText(eli, log), log, ['deep'], (await activeModels(env))[0]); } catch { /* spróbujemy jeszcze raz */ }
   }
   if (!check) {
     // Po trzech nieudanych próbach ustępuje miejsca następnym

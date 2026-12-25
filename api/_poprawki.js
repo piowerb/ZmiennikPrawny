@@ -154,6 +154,7 @@ export const REVIEWED = {
       'Opakowania do 300 ml będą mogły być tylko szklane albo metalowe, a na wszystkich pojawią się oznaczenia o szkodliwości alkoholu (art. 1 pkt 9)',
   },
   'DU/2026/1739': {
+    'Sprawców czynów określonych w ustawie o środkach ochrony roślin': 'Osoby, które nie prowadzą dokumentacji środków ochrony roślin w formacie elektronicznym',
     'Środki te stosuje się pod warunkiem, że sprawca prowadzi i przechowuje dokumentację w innym formacie':
       'Są dwa warunki: dokumentacja jest prowadzona w innym formacie, a czyn popełniono przed terminem z art. 3 akapit trzeci rozporządzenia UE 2023/564 (art. 1)',
     'Zmiana dotyczy wyłącznie sprawców czynów określonych w ustawie o środkach ochrony roślin w zakresie nieprowadzenia lub nieprzechowywania dokumentacji.': null,
@@ -167,7 +168,7 @@ export const REVIEWED = {
   },
   'DU/2026/1745': {
     'Ustawa wprowadza zmiany w przepisach dotyczących podatku od towarów i usług, w tym w zakresie faktur ustrukturyzowanych oraz terminów obowiązywania niektórych przepisów.':
-      'Ustawa przesuwa kary za naruszenia obowiązków w KSeF na 1 stycznia 2028 r. i przedłuża do 30 czerwca 2030 r. odwrotne obciążenie VAT przy gazie, energii elektrycznej i uprawnieniach do emisji.',
+      'Ustawa przesuwa kary za naruszenia w KSeF na 1 stycznia 2028 r. i przedłuża do 30 czerwca 2030 r. odwrotne obciążenie VAT przy gazie i energii.',
     'Podatnicy i podmioty związane z systemem podatku od towarów i usług': 'Podatnicy VAT wystawiający faktury w KSeF oraz firmy handlujące gazem, energią elektryczną i uprawnieniami do emisji',
     'Zmieniono sposób przydzielania fakturom ustrukturyzowanym numeru identyfikującego w Krajowym Systemie e-Faktur':
       'Kary pieniężne za naruszenia obowiązków w KSeF zaczną obowiązywać 1 stycznia 2028 r., a nie w 2027 r. (art. 2 pkt 2)',
@@ -196,11 +197,56 @@ export const REVIEWED = {
   },
 };
 
+/**
+ * Pierwsze zdanie wyjaśnienia, gdy AI napisała tylko „Ustawa wprowadza zmiany w przepisach dotyczących…”. Stoi też na liście pod tytułem.
+ * Para to początek zdania od AI (nowsza wersja wyjaśnienia zostaje bez zmian) i zdanie sprawdzone z tekstem ustawy.
+ * @type {Record<string, [string, string]>}
+ */
+const LEADS = {
+  'DU/2026/1605': ['Ustawa wprowadza Centralny', 'Ustawa tworzy Centralny Rejestr Pomocy Publicznej, w którym firma sprawdzi m.in. otrzymaną pomoc de minimis.'],
+  'DU/2026/1607': ['Ustawa wprowadza nowe zasady', 'Ustawa nakazuje publikować w internecie ogłoszenia i wyniki konkursów na świadczenia zdrowotne.'],
+  'DU/2026/1609': ['Ustawa określa zasady pomocy', 'Ustawa pomaga osobom, które muszą zwrócić dotację z „Czystego Powietrza” nie ze swojej winy, np. przez nieuczciwego wykonawcę.'],
+  'DU/2026/1617': ['Akt dotyczy wyrażenia zgody', 'Ustawa pozwala ratyfikować umowę z Filipinami o przekazywaniu osób skazanych.'],
+  'DU/2026/1656': ['Ustawa zmienia zasady odpłatnego', 'Ustawa pozwala bankom, ubezpieczycielom i firmom inwestycyjnym odpłatnie sprawdzać w rejestrze PESEL, czy dane dowodów klientów są aktualne.'],
+  'DU/2026/1669': ['Ustawa zmienia zasady uzyskiwania', 'Ustawa zmienia zasady, na jakich skarbówka w sprawach karnych i karnych skarbowych dostaje od banków informacje objęte tajemnicą.'],
+  'DU/2026/1686': ['Ustawa zmienia zasady odpowiedzialności', 'Ustawa przyznaje rolnikom i hodowcom ryb odszkodowania za szkody wyrządzone przez kolejne gatunki, m.in. żurawie, gęsi i kormorany.'],
+  'DU/2026/1709': ['Ustawa określa katalog', 'Ustawa przyspiesza kluczowe inwestycje infrastrukturalne: skraca terminy dla urzędów i sądów oraz upraszcza część procedur.'],
+  'DU/2026/1733': ['Ustawa określa zasady przyznawania', 'Ustawa wprowadza Kartę Rodziny Mundurowej, m.in. z ulgą 49% na przejazdy i tańszym paszportem.'],
+  'DU/2026/1740': ['Akt zmienia ramy czasowe', 'Ustawa przedłuża z 2026 do 2032 roku okres z art. 262 przepisów wprowadzających Prawo o szkolnictwie wyższym.'],
+  'DU/2026/1741': ['Ustawa określa dodatkowe źródła', 'Ustawa określa, skąd państwo weźmie pieniądze na produkcję półprzewodników w Polsce i jak będą działać programy badawcze.'],
+  'DU/2026/1522': ['Ustawa wprowadza zmiany w zasadach', 'Ustawa zmienia zasady dopłat do produkcji filmów: wprowadza dwa nabory w roku i pozwala zabezpieczyć dopłatą kredyt w banku.'],
+  'DU/2026/1527': ['Ustawa wprowadza zmiany w przepisach', 'Ustawa nakazuje szkołom zorganizować wycieczkę do miejsca pamięci, jednostki wojskowej lub przedsiębiorstwa i ustanawia Program Kościuszkowski.'],
+  'DU/2026/1585': ['Ustawa wprowadza zmiany w przepisach', 'Ustawa zmienia wiele zasad w PIT, CIT i ryczałcie, m.in. stawki ryczałtu przy umowach z podmiotem powiązanym i sposób liczenia daniny solidarnościowej.'],
+  'DU/2026/1586': ['Ustawa wprowadza zmiany w przepisach', 'Ustawa podnosi podatek fundacji rodzinnych od świadczeń z 15% do 19% i ogranicza ich zwolnienia, m.in. przy najmie mieszkań.'],
+  'DU/2026/1590': ['Ustawa wprowadza zmiany w zasadach', 'Ustawa zmienia zasady pracy osób delegowanych do placówek zagranicznych i pozwala na wspólną obsługę finansową tych placówek.'],
+  'DU/2026/1591': ['Akt zmienia termin obowiązywania', 'Ustawa ustala, że wykaz z ustawy o chorobach zakaźnych obowiązuje do 30 czerwca 2029 r.'],
+  'DU/2026/1592': ['Akt zmienia przepisy Kodeksu', 'Ustawa określa, kto może odbywać karę w dozorze elektronicznym, m.in. przy karze niższej niż 3 lata, gdy zostało najwyżej 1 rok i 6 miesięcy.'],
+  'DU/2026/1600': ['Ustawa wprowadza zmiany w Kodeksie', 'Ustawa zakazuje wpisywania do protokołów adresów, telefonów i numerów PESEL świadków i pokrzywdzonych oraz pozwala doręczać pisma e-mailem.'],
+  'DU/2026/1604': ['Ustawa wprowadza zmiany w zasadach', 'Ustawa zmienia zasady poręczeń i gwarancji Skarbu Państwa: opłaty, zabezpieczenia i to, kto o nich decyduje.'],
+  'DU/2026/1608': ['Ustawa wprowadza zmiany w Kodeksie', 'Ustawa określa, kiedy sąd może uchylić decyzję ZUS albo innego organu rentowego i odesłać sprawę do ponownego rozpoznania.'],
+  'DU/2026/1621': ['Ustawa zmienia ustawę', 'Ustawa tworzy publiczną wyszukiwarkę biegłych sądowych i daje osobom z trudnościami w komunikowaniu się prawo do bezpłatnego tłumacza w sądzie.'],
+  'DU/2026/1632': ['Ustawa wprowadza zmiany w przepisach', 'Ustawa określa, jak dostosować instalacje do nowych wymagań środowiskowych UE, i zmienia zasady zgłaszania zastrzeżeń do protokołów kontroli.'],
+  'DU/2026/1646': ['Ustawa wprowadza zmiany w przepisach', 'Ustawa określa zasady współpracy Straży Granicznej z agencją Frontex, w tym delegowania do niej funkcjonariuszy.'],
+  'DU/2026/1657': ['Ustawa wprowadza zmiany w Kodeksie', 'Ustawa rozszerza pouczenia w sprawach karnych i wprowadza ich osobne wersje dla osób niepełnoletnich.'],
+  'DU/2026/1668': ['Ustawa wprowadza zmiany w systemie', 'Ustawa rozszerza ubezpieczenia gwarantowane przez państwo o inwestycje ważne dla bezpieczeństwa i gospodarki Polski.'],
+  'DU/2026/1680': ['Ustawa wprowadza zmiany w przepisach', 'Ustawa pozwala łączyć państwowe dopłaty do mieszkań z funduszami unijnymi, a łączne wsparcie dla gminy ogranicza zwykle do 60% kosztów.'],
+  'DU/2026/1713': ['Ustawa wprowadza zmiany w przepisach', 'Ustawa tworzy Ośrodki Eksperckie Chorób Rzadkich i zmienia zasady zwrotu kosztów leczenia za granicą.'],
+  'DU/2026/1728': ['Ustawa wprowadza zmiany w przepisach', 'Ustawa przedłuża o rok termin dotyczący uprawnień do certyfikowania kwalifikacji i ustala nowe limity wydatków na egzaminy.'],
+  'DU/2026/1739': ['Akt zmienia ustawę', 'Ustawa łagodzi skutki braku elektronicznej dokumentacji środków ochrony roślin, jeśli jest prowadzona w innym formacie.'],
+  'DU/2026/1747': ['Ustawa określa szczególne rozwiązania', 'Ustawa ustala na 2027 rok m.in. podstawy wynagrodzeń osób kierujących niektórymi spółkami i pożyczkę do 1,5 mld zł dla Polskiej Agencji Żeglugi Powietrznej.'],
+  'DU/2026/1752': ['Ustawa wprowadza zmiany w przepisach', 'Ustawa zmienia zasady zawieszania kształcenia doktorantów i wypłaty stypendium w czasie choroby.'],
+  'DU/2026/1754': ['Ustawa wprowadza zmiany w przepisach', 'Ustawa wymaga, by zagraniczni sprzedawcy baterii na odległość wyznaczyli w Polsce przedstawiciela, a firmom wprowadzającym pojazdy i opakowania daje taką możliwość.'],
+  'DU/2026/1755': ['Ustawa wprowadza zmiany w przepisach', 'Ustawa wymaga aplikacji do zgłaszania połowów rekreacyjnych i śledzenia małych statków rybackich oraz zmienia zasady ważenia ryb.'],
+  'DU/2026/1762': ['Akt wprowadza zasady zwolnienia', 'Ustawa zwalnia z CIT część dochodów podmiotów zarządzających portami morskimi i określa zasady pomocy publicznej dla nich.'],
+};
+
 /** Zdanie bez numeru przepisu i kropki na końcu: „Karta jest bezpłatna (art. 10).” → „Karta jest bezpłatna”. @param {string} t */
 const bare = t => String(t || '').replace(/\s*\([^()]*(?:art\.|§)[^()]*\)\.?$/, '').replace(/\.$/, '');
 
 /** Zdania sprawdzone ręcznie; używane po kontroli numerów przepisów. @template {{czego?:string, kogo?:string, zmiany?:string[], pytania?:{q:string,a:string}[]}} S @param {string} eli @param {S} s @returns {S} */
 export function reviewSummary(eli, s) {
+  const [start, better] = LEADS[eli] || [];
+  if (start && s.czego?.startsWith(start)) s = { ...s, czego: better };
   if (!REVIEWED[eli]) return s;
   const by = new Map(Object.entries(REVIEWED[eli]).map(([from, to]) => [bare(from), to]));
   /** @param {string} t */

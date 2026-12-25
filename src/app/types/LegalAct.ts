@@ -24,6 +24,8 @@ export interface LegalAct {
   status?: string;
   /** Akt już nie obowiązuje (uchylony, wygasły) */
   dead: boolean;
+  /** Jedno zdanie, co ustawa zmienia (AI, api/_opisy.js) */
+  note?: string;
   /** Strona z historią zmian ustawy: /ustawa/kodeks-pracy */
   law?: { name: string; slug: string; topic: string };
   /** Numery ustaw, które ten akt zmienia, np. „1974/141” */

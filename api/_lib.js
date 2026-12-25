@@ -92,10 +92,14 @@ export async function fetchYear(year) {
  * Wyjaśnienie AI tylko z pamięci Workera – strona nigdy nie zleca nowego (koszty, limity).
  * Starszy Worker nie zna trybu „tylko z pamięci”, więc najpierw sprawdzamy, czy go obsługuje.
  */
+let askedAt = 0, cachedOnly = false;
 export async function fetchCachedSummary(eli) {
   try {
-    const health = await getJson(`${WORKER}/health`, 3000);
-    if (!health?.features?.includes('cached-only')) return null;
+    if (!cachedOnly || Date.now() - askedAt > 600e3) {
+      cachedOnly = !!(await getJson(`${WORKER}/health`, 3000))?.features?.includes('cached-only');
+      askedAt = Date.now();
+    }
+    if (!cachedOnly) return null;
     const s = await getJson(`${WORKER}/summary?eli=${encodeURIComponent(eli)}&cached=1`, 4000);
     return s && s.czego ? s : null;
   } catch {
@@ -239,7 +243,7 @@ header{padding-top:env(safe-area-inset-top)}
 header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:0 40px}
 .brand{display:flex;align-items:center;gap:12px;min-height:60px;color:var(--ink);font-size:19px;font-weight:600;letter-spacing:-.015em;text-decoration:none}
 .brand img{display:block;width:40px;height:40px;border-radius:10px}
-.menu{display:flex;flex-basis:100%;justify-content:space-between;gap:8px;font-size:15px}
+.menu{display:none;gap:28px;font-size:15px}
 .menu a{display:flex;align-items:center;min-height:44px;border-bottom:2px solid transparent;color:var(--ink);text-decoration:none;white-space:nowrap}
 .menu a:hover{color:var(--green)}
 .menu a[aria-current]{border-color:var(--green);font-weight:600}
@@ -299,6 +303,9 @@ main .wrap>.dzien{margin-top:36px}
 .list .p+.m:not(:empty)::before,.list .m+.p::before,.list .m small::before{content:", "}
 .list .data{display:flex;flex-wrap:wrap}
 .list .data .t{flex:0 0 100%;order:-1;margin-bottom:4px}
+.list .t .opis{max-width:680px}
+.tj summary{min-height:52px;padding:8px 0;font-weight:400;font-size:15px;color:var(--muted)}
+details.tj:last-of-type{border-bottom:0}
 .list .data .m+.t+.p::before{content:",\\00a0"}
 
 /* Przebieg prac: kreska łączy etapy, pełna kropka oznacza ostatni z nich */
@@ -358,8 +365,13 @@ footer nav{display:flex;flex-wrap:wrap;gap:0 56px}
 footer li a{display:inline-block;padding:4px 0;color:inherit;text-decoration:none}
 footer li a:hover{color:var(--ink);text-decoration:underline}
 
-@media (max-width:359px){.menu a{font-size:14px}}
-@media (min-width:480px){.menu{justify-content:flex-start;gap:40px}}
+/* dolny pasek jak w aplikacji; od 1000 px menu jest na górze */
+.pasek{position:fixed;z-index:30;inset:auto 0 0;display:flex;justify-content:center;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.pasek a{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:2px;max-width:110px;min-width:0;height:54px;color:var(--muted);font-size:12px;line-height:1.2;text-decoration:none}
+.pasek a[aria-current]{color:var(--green);font-weight:600}
+.pasek :focus-visible{outline-offset:-3px}
+body{padding-bottom:calc(55px + env(safe-area-inset-bottom))}
+@media (max-width:379px){.pasek a{font-size:11px;letter-spacing:-.01em}}
 @media (max-width:639px){.btns .btn{flex:1 1 auto}}
 @media (min-width:640px){
   .wrap{padding-left:24px;padding-right:24px}
@@ -376,7 +388,9 @@ footer li a:hover{color:var(--ink);text-decoration:underline}
 @media (min-width:1000px){
   .brand{min-height:76px;font-size:20px}
   .brand img{width:44px;height:44px;border-radius:11px}
-  .menu{flex-basis:auto;gap:28px}
+  .menu{display:flex}
+  .pasek{display:none}
+  body{padding-bottom:0}
   .szukaj{flex:1;max-width:340px;margin-left:auto;padding:0}
   main{padding:48px 0 104px}
   main:has(.back){padding-top:24px}
@@ -406,8 +420,16 @@ footer li a:hover{color:var(--ink);text-decoration:underline}
 // iPhone nie zawsze słucha „touch-action”, więc gest powiększania blokujemy też w skrypcie
 const NO_PINCH = "<script>document.addEventListener('gesturestart',function(e){e.preventDefault()})</script>";
 
-const MENU = [['/akty', 'Nowe akty'], ['/kalendarz', 'Kalendarz'], ['/projekty', 'Projekty'], ['/egzamin', 'Egzamin']];
-const inMenu = (href, path) => path.startsWith(href) || (href === '/akty' && path.startsWith('/akt/')) || (href === '/projekty' && path.startsWith('/projekt/'));
+// To samo menu co w aplikacji (src/app/App.tsx): adres, nazwa, krótsza nazwa w dolnym pasku i ikona z zestawu Lucide
+const MENU = [
+  ['/akty', 'Nowe akty', 'Nowe', '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"/>'],
+  ['/kalendarz', 'Kalendarz', 'Kalendarz', '<path d="M8 2v4M16 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/><rect width="18" height="18" x="3" y="4" rx="2"/>'],
+  ['/ustawy', 'Ustawy', 'Ustawy', '<path d="M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>'],
+  ['/#/obserwowane', 'Tematy', 'Tematy', '<path d="M10.268 21a2 2 0 0 0 3.464 0M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>'],
+  ['/projekty', 'Projekty', 'Projekty', '<path d="M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2l8 5H4z"/>'],
+  ['/egzamin', 'Egzamin', 'Egzamin', '<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0zM22 10v6M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>'],
+];
+const inMenu = (href, path) => path.startsWith(href) || (href === '/akty' && path.startsWith('/akt/')) || (href === '/projekty' && path.startsWith('/projekt/')) || (href === '/ustawy' && path.startsWith('/ustawa/'));
 
 // Cloudflare Web Analytics: ten sam token co w aplikacji (index.html), bez ciasteczek.
 const BEACON = `<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "b5dc578e51b3411e81f23decb364fbd8"}'></script>`;
@@ -447,6 +469,7 @@ export function page({ title, description, path, body, jsonLd = [], robots = 'in
 ${ld}
 </head>
 <body>
+<nav class="pasek" aria-label="Menu">${MENU.map(([href, , short, icon]) => `<a href="${href}"${inMenu(href, path) ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="${inMenu(href, path) ? 2.1 : 1.7}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>${short}</a>`).join('')}</nav>
 <header><div class="wrap">
 <a class="brand" href="${LANDING}/"><img src="/logo-144.webp" alt="" width="44" height="44">ZmiennikPrawny</a>
 <nav class="menu" aria-label="Menu">${MENU.map(([href, label]) => `<a href="${href}"${inMenu(href, path) ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
@@ -536,10 +559,10 @@ export function serverError(res, e) {
 
 /** Wiersz listy. Zwykły: numer, tytuł, dopisek. Z `date`: najpierw data wejścia w życie, potem tytuł i numer z rodzajem aktu.
  *  Na telefonie tytuł stoi na górze, a reszta w jednej linii pod nim. */
-export const row = ({ href, number = '', title, kind = '', info = '', note = '', date = false }) => {
+export const row = ({ href, number = '', title, about = '', kind = '', info = '', note = '', date = false }) => {
   const m = `<span class="m">${date && info ? `<b>${esc(info)}</b>` : esc(info)}${note ? `<small>${esc(note)}</small>` : ''}</span>`;
   const p = number ? `<span class="p">${esc(number)}${kind ? `<span class="k">${esc(kind)}</span>` : ''}</span>` : '';
-  const t = `<span class="t">${esc(title)}</span>`;
+  const t = `<span class="t">${esc(title)}${about ? `<small class="opis">${esc(about)}</small>` : ''}</span>`;
   return `<li><a href="${esc(href)}"${date ? ' class="data"' : ''}>${date ? (info || note ? m : '') + t + p : (number ? t + p : t) + (info || note ? m : '')}</a></li>`;
 };
 
@@ -558,9 +581,9 @@ export function inForceFrom(a, today = todayPl()) {
 }
 
 /** Wiersz listy aktów (archiwum, najnowsze, kalendarz); info zastępuje datę, gdy jest już w nagłówku. */
-export function actItem(a, today = todayPl(), info = inForceFrom(a, today)) {
+export function actItem(a, today = todayPl(), info = inForceFrom(a, today), about = '') {
   return row({
-    href: actPath(a), number: `${a.year} poz. ${a.pos}`, title: listTitle(a.title), kind: category(a.type, a.title).label.toLowerCase(), info, date: true,
+    href: actPath(a), number: `${a.year} poz. ${a.pos}`, title: listTitle(a.title), about, kind: category(a.type, a.title).label.toLowerCase(), info, date: true,
     note: isDead(a) ? '' : otherDates(entryPlan(a), a.entryIntoForce, today, fmtNum),
   });
 }

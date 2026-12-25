@@ -7,6 +7,7 @@ import {
   fmtDate, isapUrl, issuingBody, listTitle, notFound, page, pdfUrl, row, send, serverError, shortTitle,
   entryPlan, entryStages, genderEnding, isConsolidated, isDead, isPartlyInForce, isPending, newerText, signature, slugify, todayPl, topicsOf, STANDARD_GAP,
 } from './_lib.js';
+import { previousHandler } from './_dotychczas.js';
 import { checkedSummary, summaryHandler, textHandler } from './_wyjasnienie.js';
 import { comparedLaws, lawByAct } from '../src/shared/ustawy.js';
 
@@ -35,8 +36,9 @@ export default async function handler(req, res) {
     return notFound(res, 'Nie ma takiego aktu');
   }
 
-  if (req.query.widok === 'tekst' && year < 2025) return notFound(res, 'Nie ma takiego tekstu');
+  if (/^(tekst|stare)$/.test(req.query.widok) && year < 2025) return notFound(res, 'Nie ma takiego tekstu');
   if (req.query.widok === 'tekst') return textHandler(res, `DU/${year}/${pos}`);
+  if (req.query.widok === 'stare') return previousHandler(res, `DU/${year}/${pos}`);
   if (req.query.widok === 'wyjasnienie') return summaryHandler(req, res, `DU/${year}/${pos}`);
 
   let a;

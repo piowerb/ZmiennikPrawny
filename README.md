@@ -69,7 +69,7 @@
 - [Źródło danych (API Sejmu RP)](#źródło-danych-api-sejmu-rp)
 - [ZmiennikPrawny AI](#zmiennikprawny-ai)
 - [Projekty ustaw](#projekty-ustaw)
-- [Akty „Wkrótce” z długim vacatio legis](#akty-wkrótce-z-długim-vacatio-legis)
+- [Kalendarz i akty z długim vacatio legis](#kalendarz-i-akty-z-długim-vacatio-legis)
 - [Powiadomienia](#powiadomienia)
 - [Strony aktów, RSS i widżet](#strony-aktów-rss-i-widżet)
 - [Nauka do egzaminu](#nauka-do-egzaminu)
@@ -124,13 +124,14 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 - **Wyszukiwarka** – szuka w tytule, sygnaturze, organie i tematach; trafione frazy są podświetlone. Gdy w ostatnich 30 dniach nic nie pasuje albo trzeba sięgnąć dalej, przeszukuje cały Dziennik Ustaw (po tytule albo sygnaturze, np. „2024 poz. 1061”) i pokazuje status aktu, np. „uchylony”; aktualny tekst jednolity szukanej ustawy jest na pierwszym miejscu. Rozumie popularne skróty: „ksh” znajdzie „Kodeks spółek handlowych”, podobnie KC, KPC, KK, KPK, KP, KPA, KRO, PIT, CIT, VAT, RODO i inne
 - **Filtry** – Wszystkie / Ustawy / Rozporządzenia / Obwieszczenia
 - **Czytelna lista** – numer pozycji, skrócony tytuł, rodzaj i data, od której akt obowiązuje; pełny tytuł jest na stronie aktu
-- **Wkrótce w życie** – akty, które zaczną obowiązywać w ciągu 14 dni, z odliczaniem dni – także opublikowane dawno, np. nowelizacja ogłoszona w lutym, a obowiązująca od lutego następnego roku
+- **Kalendarz** – akty, które zaczną obowiązywać w ciągu 14 dni, z odliczaniem dni – także opublikowane dawno, np. nowelizacja ogłoszona w lutym, a obowiązująca od lutego następnego roku
 - **Obserwowane tematy** – własna lista słów (zapisana w przeglądarce, bez konta) z oznaczeniem nowych aktów od ostatniej wizyty; temat można też dodać przyciskiem „Obserwuj” przy akcie (okno wyboru, potwierdzenie i „Cofnij”) albo na publicznej stronie tematu; gotowe zestawy jednym kliknięciem: Przedsiębiorca, Pracownik, Najemca i właściciel, Kierowca, Rodzic, Pacjent
 - **Ustawa na górze wyników** – po wpisaniu „KSH” albo „ustawa o VAT” nad listą nowelizacji jest sama ustawa: najbliższa zmiana, aktualny tekst i historia
 - **Stare i nowe brzmienie obok siebie** – `/ustawa/pit/porownanie` czyta oznaczenia zmian z tekstu ujednoliconego Kancelarii Sejmu (PDF) i pokazuje różnice słowo po słowie, z dniem wejścia w życie. Zmiany, których Kancelaria jeszcze nie naniosła, nakłada sam na podstawie treści aktu; w teście na 841 zmianach 97% wyników było identycznych z jej wersją, a poleceń, których nie da się wykonać na pewno, nie zgaduje, tylko je cytuje
 - **Obserwowanie ustawy** – przy 37 najważniejszych ustawach „Obserwuj tę ustawę” łapie każdą jej zmianę po numerze z odnośników ISAP, także gdy zmienia ją ustawa o zupełnie innym tytule
 - **Powiadomienia** – po włączeniu telefon albo komputer daje znać, gdy w Dzienniku Ustaw pojawi się akt z obserwowanego tematu; kliknięcie otwiera ten akt. Dla chętnych także podsumowanie tygodnia w poniedziałek rano
 - **Dodaj do kalendarza** – plik `.ics` z datą wejścia aktu w życie i przypomnieniem dzień wcześniej (Kalendarz Google, Apple, Outlook)
+- **Krótsza lista** – pod każdą ustawą jest zdanie, co zmienia, a teksty jednolite są zwinięte pod danym dniem
 - **Publiczne strony aktów** – każdy akt ma własną stronę z datami, organem, tematami, aktami zmienionymi i gotowym wyjaśnieniem AI; do tego archiwum miesięcy i strony tematów
 - **Strony ustaw** – 37 najważniejszych ustaw (`/ustawy`), każda z najbliższą zmianą, wykresem zmian od początku obowiązywania, listą ostatnich i przyszłych nowelizacji oraz aktualnym tekstem
 - **Kalendarz wejść w życie** – kalendarz do subskrypcji w Google, Apple albo Outlooku, sam się aktualizuje; filtr tematu i rodzaju aktu
@@ -147,7 +148,7 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 - **Linki do aktów** – każdy akt ma własny adres (np. `/#/DU/2026/1539`), działa przycisk „wstecz”; własne adresy mają też zakładki `/#/obserwowane` i `/#/projekty`, dodanie tematu `/#/obserwuj/podatki` oraz wyniki wyszukiwania `/#/szukaj/fraza` (z wyszukiwarki na stronie głównej)
 - **Egzamin na aplikację** – 450 oficjalnych pytań z egzaminów wstępnych na aplikację adwokacką i radcowską z lat 2024–2026: szybka seria 20 pytań, egzamin próbny (150 pytań, 150 minut, próg 100 punktów) i powtórka błędnych odpowiedzi; przy każdym pytaniu poprawna odpowiedź i podstawa prawna, postępy zapisane w przeglądarce. Wejście: „Egzamin” w menu
 - **Ten sam wygląd co strona główna** – jeden system projektowy (opis niżej), na telefonie dolny pasek jak w aplikacjach na iPhone'a; ekran przewija się tylko w pionie, bez przesuwania na boki i powiększania palcami
-- **Data na pierwszym planie** – ekran aktu zaczyna się zieloną tablicą z datą wejścia w życie i etapami, a „Wkrótce” wykresem najbliższych 14 dni, w którym jeden kwadrat to jeden akt
+- **Data na pierwszym planie** – ekran aktu zaczyna się zieloną tablicą z datą wejścia w życie i etapami, a „Kalendarz” wykresem najbliższych 14 dni, w którym jeden kwadrat to jeden akt
 - **PWA** – instalacja na ekranie głównym telefonu albo na komputerze (przycisk w stopce: w Chrome i Edge otwiera okno instalacji, w Safari pokazuje obrazkową instrukcję), dopasowanie do notcha i Dynamic Island
 
 ## System projektowy
@@ -175,7 +176,7 @@ Strona, aplikacja i publiczne strony aktów mają jeden wygląd. Reguły są w `
 | Ikony | Lucide React |
 | Dane | API Sejmu RP (ELI i proces legislacyjny) |
 | AI | Cloudflare Workers AI (Gemma 4 26B, zapasowo GLM-4.7 Flash; gdy Cloudflare wycofa oba, Worker sam wybiera następcę) + Workers KV |
-| Backend | Cloudflare Worker: wyjaśnienia AI, projekty ustaw, akty „Wkrótce” i powiadomienia, harmonogram (Cron Trigger) co 15 minut |
+| Backend | Cloudflare Worker: wyjaśnienia AI, projekty ustaw, nadchodzące akty i powiadomienia, harmonogram (Cron Trigger) co 15 minut |
 | Powiadomienia | Web Push (VAPID, podpis przez Web Crypto) i service worker, bez zewnętrznych usług |
 | Statystyki | Cloudflare Web Analytics (bez ciasteczek) |
 | Kontrola działania | osobny Cloudflare Worker (`worker/zp-kontrola.js`): codziennie sprawdza stronę, aplikację, świeżość danych, wyjaśnienia AI i ważność domeny, a e-mail wysyła tylko przy awarii. Te same sprawdzenia uruchamia GitHub Actions po zmianach w kodzie |
@@ -212,7 +213,7 @@ src/
 │   ├── components/
 │   │   ├── ActList.tsx         # lista aktów pogrupowana po dniach
 │   │   ├── ui.tsx              # wspólne drobiazgi: filtry, komunikaty, pasek „Wróć”
-│   │   ├── DayChart.tsx        # wykres 14 dni w zakładce „Wkrótce”
+│   │   ├── DayChart.tsx        # wykres 14 dni w zakładce „Kalendarz”
 │   │   ├── ActDetail.tsx       # szczegóły aktu
 │   │   ├── TopicsPanel.tsx     # obserwowane tematy
 │   │   ├── WatchDialog.tsx     # okno wyboru tematów aktu
@@ -253,6 +254,8 @@ api/                            # funkcje serwerowe Vercel – publiczne strony 
 ├── _wyjasnienie.js           # /wyjasnienie/DU/… – wyjaśnienie AI ze sprawdzonymi numerami przepisów
 ├── _przepisy.js              # szuka każdego podanego przepisu w tekście aktu i poprawia pomyłki („ust.” zamiast „pkt”)
 ├── _poprawki.js              # pojedyncze zdania poprawione ręcznie po porównaniu z aktem
+├── _dotychczas.js            # /stare/DU/… – dotychczasowe brzmienie zmienianych przepisów, z którego korzysta AI
+├── _opisy.js                 # jedno zdanie pod tytułem ustawy na liście
 ├── akty.js                     # /akty, /akty/2026/12, /akty/temat/podatki – listy aktów
 ├── sitemap.js                  # /sitemap-akty.xml
 ├── nowe.js                     # /nowe.json – szybka lista na start aplikacji (pamięć CDN)
@@ -268,7 +271,7 @@ api/                            # funkcje serwerowe Vercel – publiczne strony 
 ├── og.js                       # /og/… – obrazki podglądu linku (satori + resvg)
 └── _og/                        # czcionka Hanken Grotesk (SIL OFL) i logo do obrazków podglądu
 worker/
-├── zp-ai-worker.js             # backend: wyjaśnienia AI, projekty ustaw, akty „Wkrótce” i powiadomienia (Cloudflare Worker)
+├── zp-ai-worker.js             # backend: wyjaśnienia AI, projekty ustaw, nadchodzące akty i powiadomienia (Cloudflare Worker)
 └── zp-kontrola.js              # codzienna kontrola działania z e-mailem przy awarii (Cloudflare Worker)
 docs/                           # zrzuty ekranu do README
 .github/                        # sprawdzanie strony i aplikacji po zmianach w kodzie (GitHub Actions)
@@ -339,7 +342,7 @@ Aplikacja ──► /projects ◄───────┴── gotowa lista w p
 - **Aktualność** – harmonogram (Cron Trigger) sprawdza dane co 15 minut, a pełna lista jest odświeżana co godzinę, także bez żadnych odwiedzin. Uchwalone ustawy są sprawdzane ponownie, nawet gdy API nie oznaczy ich jako zmienione, bo podpis Prezydenta nie zmienia daty modyfikacji projektu.
 - **Darmowy plan** – maks. 43 zapytania do API Sejmu na jedno odświeżenie (limit planu Free to 50); brakujące szczegóły dochodzą w kolejnych odświeżeniach.
 
-## Akty „Wkrótce” z długim vacatio legis
+## Kalendarz i akty z długim vacatio legis
 
 Aplikacja sama pobiera z API Sejmu tylko akty z ostatnich 30 dni – tak jest szybko i oszczędnie. Część aktów wchodzi jednak w życie wiele miesięcy po publikacji (np. nowelizacja KSH ogłoszona w lutym 2026, a obowiązująca od 18 lutego 2027). Takie akty przygotowuje Worker (`https://ai.zmiennikprawny.pl/upcoming`).
 
@@ -351,7 +354,7 @@ Aplikacja ──► /upcoming ◄───────┴── gotowa lista w p
 
 - **Dlaczego Worker** – API Sejmu wyszukuje akty po dacie wejścia w życie tylko dla jednego dnia, a nie dla zakresu dat. Telefon musiałby pobrać ok. 2,6 MB, a z Workera dostaje ok. 50 KB.
 - **Darmowy plan** – jedna strona (500 aktów) na przebieg harmonogramu, żeby zmieścić się w limicie czasu procesora; pełna lista składa się w ok. godzinę i jest odświeżana co 3 godziny. W tym czasie aplikacja dostaje poprzednią wersję.
-- **Bez Workera też działa** – gdy lista nie jest dostępna, „Wkrótce” pokazuje akty z ostatnich 30 dni, jak wcześniej.
+- **Bez Workera też działa** – gdy lista nie jest dostępna, „Kalendarz” pokazuje akty z ostatnich 30 dni, jak wcześniej.
 
 ## Powiadomienia
 
@@ -401,6 +404,8 @@ Aplikacja jest narzędziem (`noindex`), ale każdy akt ma też publiczną stron�
 Do indeksu Google idą akty z ostatnich dwóch lat, te, które dopiero wejdą w życie, akty z wyjaśnieniem i aktualne teksty jednolite. Starsze akty i pojedyncze pytania egzaminacyjne mają `noindex`: Google i tak je odrzucał, a przez nie wolniej docierał do nowych aktów.
 
 Wyjaśnienie AI pojawia się na stronie aktu tylko wtedy, gdy już jest w pamięci Workera (`/summary?…&cached=1`). Wizyty Google nigdy nie zlecają nowych wyjaśnień, więc nie zużywają dziennego limitu ani nie generują kosztów.
+
+Przy ustawie zmieniającej AI dostaje też dotychczasowe brzmienie zmienianych przepisów. Bez niego z samego „uchyla się pkt 6a” nie wynika, że chodzi o ulgę na internet.
 
 Zanim wyjaśnienie się pokaże, AI jeszcze raz porównuje każde zdanie z tekstem aktu: błędne poprawia albo usuwa. Gdy ktoś czeka na wyjaśnienie, kontrola jest szybka i tylko usuwa podejrzane zdania, a dokładna (model z włączonym rozumowaniem, 2–3 minuty) odbywa się później w tle. Tekst aktu Worker bierze z aplikacji (`/tekst/DU/2026/1728`), bo wbudowany odczyt PDF-ów w Cloudflare gubi spacje i zmieniał przez to sens przepisów. Numery przepisów sprawdza osobno zwykły kod (`api/_przepisy.js`).
 
