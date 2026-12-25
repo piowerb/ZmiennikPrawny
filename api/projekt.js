@@ -8,7 +8,7 @@ import { LANDING, SITE, clip, daysBetween, esc, fmtDate, fmtNum, notFound, page,
 import {
   PHASES, PHASE_ORDER, appProjectUrl, fetchProcess, fetchProjectList, firstSentence, projectPath, sejmUrl,
 } from './_projekty.js';
-import { phaseHint, stageInfo, timeLimits } from '../src/shared/etapy.js';
+import { projectState, stageInfo, timeLimits, vetoStands } from '../src/shared/etapy.js';
 
 export default async function handler(req, res) {
   try {
@@ -65,16 +65,16 @@ const addDays = (iso, n) => new Date(Date.parse(`${String(iso).slice(0, 10)}T12:
 
 /** Orientacyjny termin na kolejny krok (z dat w przebiegu prac). */
 function deadlineNote(p, today) {
-  if (p.eli || p.closed) return '';
+  if (p.eli || p.closed || vetoStands(p)) return '';
   const last = test => [...p.stages].reverse().find(test);
   if (p.phase === 'president') {
     const s = last(x => x.type === 'ToPresident' && x.date);
     if (!s) return '';
     const limit = timeLimits(p).president, d = addDays(s.date, limit);
     const left = daysBetween(today, d);
-    return left >= 0 ? `Termin na decyzję: ${num(d)} (zostało ${left} ${left === 1 ? 'dzień' : 'dni'})` : `Termin ${limit} dni minął ${num(d)}`;
+    return left >= 0 ? `Termin na decyzję: ${num(d)} (zostało ${left} ${left === 1 ? 'dzień' : 'dni'})` : `Termin ${limit} dni minął ${num(d)}, a API Sejmu nie podaje jeszcze decyzji`;
   }
-  if (p.phase === 'senate') {
+  if (p.phase === 'senate' && !p.stages.some(x => /^stanowisko senatu/i.test(x.name))) {
     const s = last(x => /uchwalono/i.test(x.decision || '') && x.date);
     if (!s) return '';
     const d = addDays(s.date, timeLimits(p).senate);
@@ -94,11 +94,9 @@ async function projectPage(res, termRaw, numberRaw) {
 }
 
 export function renderProject(p, today = todayPl()) {
-  const ph = PHASES[p.phase];
   const eliM = p.eli && p.eli.match(/^DU\/(\d{4})\/(\d+)$/);
-  const stage = eliM ? { label: 'Ustawa ogłoszona', hint: `Dz.U. ${eliM[1]} poz. ${eliM[2]}` }
-    : p.closed ? { label: 'Prace zakończone', hint: `Bez uchwalenia ustawy${p.closureDate ? `, ${dateOnly(p.closureDate)}` : ''}` }
-      : { label: ph.label, hint: phaseHint(p.phase, p) ? `${phaseHint(p.phase, p)}.` : ph.hint };
+  const state = projectState(p), over = !!eliM || p.closed || vetoStands(p);
+  const hint = eliM ? `Dz.U. ${eliM[1]} poz. ${eliM[2]}` : p.closed && !vetoStands(p) && p.closureDate ? `${state.hint}, ${dateOnly(p.closureDate)}` : state.hint;
   const note = deadlineNote(p, today);
   const sig = `druk nr ${p.number}`;
   const desc = p.description ? p.description.charAt(0).toUpperCase() + p.description.slice(1) : null;
@@ -108,8 +106,8 @@ export function renderProject(p, today = todayPl()) {
   const body = `
 <div class="cols"><div>
 <h1${p.title.length > 150 ? ' class="long"' : ''}>${esc(p.title)}</h1>
-${eliM || p.closed ? '' : stageBar(p.phase)}
-<p class="stan"><b>${esc(stage.label)}.</b> ${esc([stage.hint, note].filter(Boolean).map(t => t.replace(/\.$/, '')).join('. '))}.</p>
+${over ? '' : stageBar(p.phase)}
+<p class="stan"><b>${esc(state.label)}.</b> ${esc([hint, note].filter(Boolean).map(t => t.replace(/\.$/, '')).join('. '))}.</p>
 <div class="btns">
 ${eliM ? action(`/akt/${eliM[1]}/${eliM[2]}`, 'Zobacz ogłoszoną ustawę', true) : ''}
 ${action(sejmUrl(p), 'Przebieg prac na sejm.gov.pl', !eliM)}
@@ -117,7 +115,7 @@ ${p.rcl ? action(p.rcl, 'Projekt w RCL') : ''}
 ${action(appProjectUrl(p), 'Otwórz w aplikacji')}
 </div>
 
-${desc ? `<section><h2>O czym jest projekt</h2><p>${esc(desc)}</p><p class="small" style="margin-top:8px">Opis: Kancelaria Sejmu. Treść projektu może się jeszcze zmienić w trakcie prac.</p></section>` : ''}
+${desc ? `<section><h2>O czym jest ${state.law ? 'ustawa' : 'projekt'}</h2><p>${esc(desc)}</p><p class="small" style="margin-top:8px">Opis: Kancelaria Sejmu. ${esc(state.text)}</p></section>` : ''}
 
 ${stages.length ? `<section><h2>Przebieg prac</h2><ol class="przebieg">${stages.map((s, i) => {
     const info = stageInfo(s.name, s.decision);
@@ -132,10 +130,10 @@ ${features(p) ? `<div class="fact"><dt>Projekt</dt><dd>${esc(features(p).replace
 ${p.started ? `<div class="fact"><dt>Wpłynął do Sejmu</dt><dd>${dateOnly(p.started)}</dd></div>` : ''}
 ${p.lastStage ? `<div class="fact"><dt>Ostatnia zmiana</dt><dd>${esc(p.lastStage)}${p.lastDate ? `, ${dateOnly(p.lastDate)}` : ''}</dd></div>` : ''}
 </dl>
-<p class="small" style="margin-top:14px">${eliM ? 'Wiążący jest tekst ustawy ogłoszony w Dzienniku Ustaw, a nie treść projektu.' : 'Projekt nie jest jeszcze prawem. Obowiązuje dopiero ustawa ogłoszona w Dzienniku Ustaw.'}</p>
+<p class="small" style="margin-top:14px">${eliM ? 'Wiążący jest tekst ustawy ogłoszony w Dzienniku Ustaw, a nie treść projektu.' : over ? 'Te przepisy nie obowiązują.' : `${state.law ? 'Ustawa jeszcze nie obowiązuje' : 'Projekt nie jest jeszcze prawem'}. Obowiązuje dopiero ustawa ogłoszona w Dzienniku Ustaw.`}</p>
 </aside></div>`;
 
-  const description = clip(`Etap: ${stage.label.toLowerCase()}${p.lastDate ? ` (${dateOnly(p.lastDate)} r.)` : ''}. ${p.title}, ${sig}. ${firstSentence(p.description, 120)}`.replace(/\s+/g, ' ').trim(), 158);
+  const description = clip(`Etap: ${state.label.charAt(0).toLowerCase() + state.label.slice(1)}${p.lastDate ? ` (${dateOnly(p.lastDate)} r.)` : ''}. ${p.title}, ${sig}. ${firstSentence(p.description, 120)}`.replace(/\s+/g, ' ').trim(), 158);
   return page({
     title: `${clip(p.title, 82)} – ${sig}, etap prac`,
     description,

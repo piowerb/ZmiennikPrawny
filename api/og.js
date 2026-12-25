@@ -11,10 +11,11 @@ import { readFileSync } from 'node:fs';
 import satori from 'satori';
 import { Resvg, initWasm } from '@resvg/resvg-wasm';
 import { category, fetchAct, fmtDate, isDead, shortTitle, signature } from './_lib.js';
-import { PHASES, fetchProcess } from './_projekty.js';
+import { fetchProcess } from './_projekty.js';
 import { DOMAINS, find, plainQ } from './_egzamin.js';
 import { changesOf } from './_ustawa.js';
 import { nearest, withExactDates } from './_terminy.js';
+import { projectState } from '../src/shared/etapy.js';
 import { lawBySlug } from '../src/shared/ustawy.js';
 
 const asset = name => readFileSync(new URL(`./_og/${name}`, import.meta.url));
@@ -95,7 +96,7 @@ export async function projectCard(term, number) {
     sig: `Druk nr ${p.number}`,
     title: p.title,
     label: `Projekt ustawy, ${p.term}. kadencja Sejmu`,
-    value: p.eli ? 'Ustawa ogłoszona' : p.closed ? 'Prace zakończone' : PHASES[p.phase]?.label ?? 'W trakcie prac',
+    value: projectState(p).label,
   });
 }
 

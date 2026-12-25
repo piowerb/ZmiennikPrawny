@@ -1,3 +1,4 @@
+import { vetoStands } from '../../shared/etapy.js';
 import { Project } from '../types/Project';
 
 /** Ten sam Cloudflare Worker co wyjaśnienia AI (worker/zp-ai-worker.js). */
@@ -16,7 +17,7 @@ export async function fetchProjects(): Promise<ProjectsResponse> {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     if (!Array.isArray(data.projects)) throw new Error('Zła odpowiedź');
-    return { updated: data.updated, projects: data.projects };
+    return { updated: data.updated, projects: (data.projects as Project[]).filter(p => !vetoStands(p)) };
   } finally {
     clearTimeout(timer);
   }

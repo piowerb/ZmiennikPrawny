@@ -4,11 +4,10 @@ import { Project, ProjectPhase } from '../types/Project';
 /** Kolejność: najbliżej wejścia w życie na górze, zatrzymane na końcu. */
 export const PHASE_ORDER: ProjectPhase[] = ['signed', 'president', 'senate', 'sejm', 'veto', 'tribunal'];
 
-export const PHASE_META: Record<ProjectPhase, { filter: string; label?: string; hint: string }> = {
+export const PHASE_META: Record<ProjectPhase, { filter: string; hint: string }> = {
   signed: {
     filter: 'Podpisane',
-    label: 'Podpisana przez Prezydenta',
-    hint: 'Ustawa czeka na ogłoszenie w Dzienniku Ustaw',
+    hint: 'Czekają na ogłoszenie w Dzienniku Ustaw',
   },
   president: {
     filter: 'U Prezydenta',
@@ -16,7 +15,7 @@ export const PHASE_META: Record<ProjectPhase, { filter: string; label?: string; 
   },
   senate: {
     filter: 'W Senacie',
-    hint: 'Uchwalone przez Sejm; Senat ma zwykle 30 dni na stanowisko',
+    hint: 'Uchwalone przez Sejm. Senat ma zwykle 30 dni na stanowisko, a jego poprawki wracają do Sejmu',
   },
   sejm: {
     filter: 'W Sejmie',
@@ -24,7 +23,7 @@ export const PHASE_META: Record<ProjectPhase, { filter: string; label?: string; 
   },
   veto: {
     filter: 'Weto',
-    hint: 'Sejm może je odrzucić większością 3/5 głosów',
+    hint: 'Sejm może uchwalić ustawę ponownie większością 3/5 głosów',
   },
   tribunal: {
     filter: 'W TK',

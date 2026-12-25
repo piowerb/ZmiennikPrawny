@@ -2,6 +2,7 @@
 // Etapy liczone tak samo jak w Workerze (worker/zp-ai-worker.js: phaseOf, slimProject),
 // a nazwy etapów takie same jak w aplikacji (src/app/lib/phases.ts).
 
+import { vetoStands } from '../src/shared/etapy.js';
 import { WORKER, fetchJson } from './_lib.js';
 
 const SEJM_API = 'https://api.sejm.gov.pl/sejm';
@@ -9,9 +10,9 @@ const SEJM_API = 'https://api.sejm.gov.pl/sejm';
 export const PHASES = {
   signed: { label: 'Podpisana przez Prezydenta', chip: 'Podpisana', hint: 'Czeka na ogłoszenie w Dzienniku Ustaw.', cls: 'n' },
   president: { label: 'U Prezydenta', chip: 'U Prezydenta', hint: 'Prezydent ma 21 dni (przy ustawie pilnej i budżetowej 7) na podpis, weto albo skierowanie ustawy do Trybunału Konstytucyjnego.', cls: 'u' },
-  senate: { label: 'W Senacie', chip: 'W Senacie', hint: 'Ustawa uchwalona przez Sejm. Senat ma 30 dni (przy pilnej 14, przy budżetowej 20), żeby ją przyjąć, wprowadzić poprawki albo odrzucić.', cls: 'o' },
+  senate: { label: 'W Senacie', chip: 'W Senacie', hint: 'Ustawa uchwalona przez Sejm. Senat ma 30 dni (przy pilnej 14, przy budżetowej 20), żeby ją przyjąć, wprowadzić poprawki albo odrzucić. Poprawki wracają do Sejmu.', cls: 'o' },
   sejm: { label: 'W Sejmie', chip: 'W Sejmie', hint: 'Trwają czytania i prace w komisjach sejmowych.', cls: 'r' },
-  veto: { label: 'Weto Prezydenta', chip: 'Weto', hint: 'Sejm może odrzucić weto większością 3/5 głosów w obecności co najmniej połowy posłów.', cls: 'i' },
+  veto: { label: 'Weto Prezydenta', chip: 'Weto', hint: 'Sejm może uchwalić ustawę ponownie większością 3/5 głosów, w obecności co najmniej połowy posłów.', cls: 'i' },
   tribunal: { label: 'W Trybunale Konstytucyjnym', chip: 'W TK', hint: 'Prezydent skierował ustawę do Trybunału Konstytucyjnego przed podpisaniem.', cls: 'i' },
 };
 export const PHASE_ORDER = ['signed', 'president', 'senate', 'sejm', 'veto', 'tribunal'];
@@ -36,7 +37,7 @@ function readProcess(d, term) {
   // Tylko etapy główne (jak w aplikacji) – podetapy są zbyt szczegółowe
   const flat = (d.stages || [])
     .filter(s => s.stageType !== 'End' && s.stageName)
-    .map(s => ({ name: String(s.stageName).trim(), type: s.stageType || null, date: s.date || null, decision: s.decision ? String(s.decision).trim() : null }));
+    .map(s => ({ name: String(s.stageName).trim(), type: s.stageType || null, date: s.date || null, decision: s.decision || s.position ? String(s.decision || s.position).trim() : null }));
   const title = String(d.title || '').replace(/\s+/g, ' ').trim();
   const am = title.match(AUTHOR);
   const pm = !am && title.match(AUTHOR_PRESIDENT);
@@ -78,7 +79,7 @@ export async function fetchProcess(term, number) {
 /** Bieżąca lista projektów w toku – z Workera (ta sama, co zakładka „Projekty” w aplikacji). */
 export async function fetchProjectList() {
   const d = await fetchJson(`${WORKER}/projects`);
-  return Array.isArray(d?.projects) ? d : { updated: null, projects: [] };
+  return Array.isArray(d?.projects) ? { ...d, projects: d.projects.filter(p => !vetoStands(p)) } : { updated: null, projects: [] };
 }
 
 export const projectPath = p => `/projekt/${p.term || 10}/${p.number}`;

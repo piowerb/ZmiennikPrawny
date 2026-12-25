@@ -2,17 +2,17 @@ import { useState } from 'react';
 import { canShare, shareOrCopy } from '../lib/share';
 import { Project } from '../types/Project';
 import { Highlight, capitalizeFirst, fmtLong } from '../lib/text';
-import { PHASE_META } from '../lib/phases';
 import { romanTerm, sejmProcessUrl, termOf } from '../services/projectsService';
 import { StageBar } from './ProjectList';
 import { AskLinks, BackBar, Fact, titleClass } from './ui';
-import { phaseHint, stageInfo } from '../../shared/etapy.js';
+import { projectQuestion, projectState, stageInfo } from '../../shared/etapy.js';
 
 export function ProjectDetail({ project: p, search, onBack }: { project: Project; search: string; onBack: () => void }) {
   const [copied, setCopied] = useState(false);
   const term = termOf(p);
   const processUrl = sejmProcessUrl(p.number, term);
   const stages = [...p.stages].reverse(); // najnowszy etap na górze
+  const state = projectState(p);
   const features = [p.author?.toLowerCase(), p.urgent && 'pilny', p.eu && 'wykonuje prawo UE'].filter(Boolean).join(', ');
 
   // Na telefonie systemowe menu udostępniania, na komputerze kopiowanie linku do publicznej strony projektu
@@ -31,7 +31,7 @@ export function ProjectDetail({ project: p, search, onBack }: { project: Project
           <h1 className={titleClass(p.title)}><Highlight text={p.title} query={search} /></h1>
 
           <div className="mt-7"><StageBar phase={p.phase} labels /></div>
-          <p className="mt-5"><b>{PHASE_META[p.phase].label ?? PHASE_META[p.phase].filter}.</b> {phaseHint(p.phase, p) ?? PHASE_META[p.phase].hint}.</p>
+          <p className="mt-5"><b>{state.label}.</b> {state.hint}.</p>
 
           <div className="mt-5 flex flex-wrap gap-2">
             <a href={processUrl} target="_blank" rel="noopener noreferrer" className="btn btn-main">Przebieg prac na sejm.gov.pl</a>
@@ -41,9 +41,9 @@ export function ProjectDetail({ project: p, search, onBack }: { project: Project
 
           {p.description && (
             <section className="mt-12">
-              <h2 className="h2">O czym jest projekt</h2>
+              <h2 className="h2">O czym jest {state.law ? 'ustawa' : 'projekt'}</h2>
               <p className="mt-2">{capitalizeFirst(p.description)}</p>
-              <p className="small mt-2">Opis: Kancelaria Sejmu. Treść projektu może się jeszcze zmienić w trakcie prac.</p>
+              <p className="small mt-2">Opis: Kancelaria Sejmu. {state.text}</p>
             </section>
           )}
 
@@ -73,10 +73,7 @@ export function ProjectDetail({ project: p, search, onBack }: { project: Project
           <section className="mt-12">
             <h2 className="h2">Pytania</h2>
             <div className="mt-2">
-              <AskLinks intro="Masz pytanie do tego projektu? Zapytaj w" prompt={
-                `Wyjaśnij prostym językiem projekt ustawy (druk sejmowy nr ${p.number}) „${p.title}”. ` +
-                `Przebieg prac: ${processUrl}. Na jakim jest etapie, co ma zmienić i kogo dotyczy? ` +
-                `Zaznacz, że to projekt i jego treść może się jeszcze zmienić.`} />
+              <AskLinks intro={`Masz pytanie do ${state.law ? 'tej ustawy' : 'tego projektu'}? Zapytaj w`} prompt={projectQuestion(p, processUrl, fmtLong(new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Warsaw' })))} />
             </div>
           </section>
         </div>
