@@ -503,16 +503,16 @@ ${BEACON}
 </html>`;
 }
 
-export function notFound(res, message = 'Nie ma takiej strony') {
-  const html = page({
-    title: `${message} – ZmiennikPrawny`,
-    description: message,
-    path: '/akty',
-    robots: 'noindex, follow',
-    body: `<h1>${esc(message)}</h1><p class="lead">Sprawdź adres albo zobacz <a href="/akty">najnowsze akty z Dziennika Ustaw</a>.</p>`,
-  });
-  return send(res, 404, html, 'text/html', 300);
-}
+/** Strona 404: bez adresu kanonicznego i bez zaznaczonej pozycji w menu. Vite zapisuje ją też jako 404.html. */
+export const notFoundPage = (message = 'Nie ma takiej strony') => page({
+  title: `${message} – ZmiennikPrawny`,
+  description: message,
+  path: '/akty',
+  robots: 'noindex, follow',
+  body: `<h1>${esc(message)}</h1><p class="lead">Sprawdź adres albo zobacz <a href="/akty">najnowsze akty z Dziennika Ustaw</a>.</p>`,
+}).replace(/<link rel="canonical"[^>]*>\n|<meta property="og:url"[^>]*>\n/g, '').replace(/ aria-current="page"/g, '');
+
+export const notFound = (res, message) => send(res, 404, notFoundPage(message), 'text/html', 300);
 
 // Content-Security-Policy dla stron HTML: skrypty tylko z tej domeny i te wbudowane w stronę,
 // które sami napisaliśmy (rozpoznawane po skrócie SHA-256). Wstrzyknięty obcy skrypt się nie uruchomi.
