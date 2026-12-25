@@ -222,7 +222,7 @@ async function generateSummary(env, eli, log, defer, { takeSlot = async () => tr
       log(`model ${model.label}`, parsed ? 'OK' : `zła odpowiedź: ${raw.slice(0, 200)}`);
       if (!parsed) continue;
       usedModel = model;
-      const check = await verify(env, await proofread(env, model, parsed, log), text, log, deep);
+      const check = await verify(env, await proofread(env, model, parsed, log), text, log, deep ? ['deep', 'quick'] : undefined);
       if (!check.summary) continue;
       parsed = readableAmounts(check.summary);
       verified = check.level;
@@ -230,6 +230,8 @@ async function generateSummary(env, eli, log, defer, { takeSlot = async () => tr
     } catch (e) {
       log(`model ${model.label} BŁĄD`, String(e && e.message || e));
       aiError = true;
+      // Darmowa pula Workers AI na dziś się skończyła: następny model też nie odpowie
+      if (/4006|daily free allocation/.test(String(e))) return { error: 'limit', status: 429 };
     }
   }
   if (!verified) return { error: aiError ? 'ai_unavailable' : 'bad_output', status: aiError ? 503 : 502 };
@@ -368,7 +370,7 @@ Odpowiedz WYŁĄCZNIE poprawnym obiektem JSON:
 // Rozumowanie trwa jednak 2–3 minuty, więc gdy ktoś czeka na wyjaśnienie, najpierw jest szybka kontrola, a dokładna robi się potem w tle.
 // Szybka tylko usuwa podejrzane zdania: w próbie jej własna poprawka odwróciła sens dobrego zdania.
 const CHECKS = {
-  deep: { thinking: true, maxTokens: 16000, timeout: 480000 },
+  deep: { thinking: true, maxTokens: 9000, timeout: 300000 },
   quick: { thinking: false, maxTokens: 5000, timeout: 60000 },
 };
 
@@ -377,13 +379,14 @@ const CHECKS = {
  * Błędne zdanie zastępuje poprawka, a gdy jej nie ma albo powołuje się na coś spoza aktu, zdanie znika.
  * Zwraca { summary, level }; bez udanej kontroli rzuca błąd, więc wyjaśnienie nie jest pokazywane.
  */
-export async function verify(env, o, source, log, deep = false) {
+export async function verify(env, o, source, log, levels = ['quick', 'quick']) {
   const claims = [o.czego, ...o.zmiany, ...o.pytania.map(p => `${p.q} ${p.a}`)];
   const messages = [
     { role: 'system', content: VERIFY_PROMPT },
     { role: 'user', content: `TEKST AKTU:\n${source}\n\nZDANIA:\n${claims.map((c, i) => `${i + 1}. ${c}`).join('\n')}` },
   ];
-  for (const level of deep ? ['deep', 'quick'] : ['quick', 'quick']) {
+  let reason = 'zła odpowiedź';
+  for (const level of levels) {
     const { thinking, maxTokens, timeout } = CHECKS[level];
     const name = `kontrola ${thinking ? 'dokładna' : 'szybka'}`;
     let timer;
@@ -397,12 +400,13 @@ export async function verify(env, o, source, log, deep = false) {
       log(name, `błędne zdania: ${verdicts.filter(v => !v.ok).length} z ${claims.length}`);
       return { summary: applyVerdicts(o, verdicts, source, level === 'deep'), level };
     } catch (e) {
-      log(`${name} BŁĄD`, String(e && e.message || e));
+      reason = String(e && e.message || e);
+      log(`${name} BŁĄD`, reason);
     } finally {
       clearTimeout(timer);
     }
   }
-  throw new Error('kontrola nieudana');
+  throw new Error(`kontrola nieudana: ${reason}`);
 }
 
 /**
@@ -415,7 +419,7 @@ async function askStreaming(env, model, options) {
   return JSON.parse(`"${parts.join('')}"`);
 }
 
-const CHECK_DAILY = 8;
+const CHECK_DAILY = 4; // razem z wyjaśnieniami z góry mieści się w darmowych 10 000 neuronów na dobę
 const checkKey = eli => `check:${eli}`; // osobny wpis na akt, żeby dwa wyjaśnienia tworzone naraz się nie nadpisały
 const queueForCheck = (env, eli) => env.CACHE.put(checkKey(eli), '0', { expirationTtl: 60 * 60 * 24 * 30 });
 
@@ -439,9 +443,9 @@ export async function recheckIfDue(env, now = Date.now()) {
   const act = await actText(env, eli, log);
   let check = null;
   if (!act.error) {
-    try { check = await verify(env, stored, act.text, log, true); } catch { /* spróbujemy jeszcze raz */ }
+    try { check = await verify(env, stored, act.text, log, ['deep']); } catch { /* spróbujemy jeszcze raz */ }
   }
-  if (check?.level !== 'deep') {
+  if (!check) {
     // Po trzech nieudanych próbach ustępuje miejsca następnym
     const tries = 1 + parseInt((await env.CACHE.get(checkKey(eli))) || '0', 10);
     if (tries < 3) await env.CACHE.put(checkKey(eli), String(tries), { expirationTtl: 60 * 60 * 24 * 30 });

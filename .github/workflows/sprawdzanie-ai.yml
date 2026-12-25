@@ -9,6 +9,9 @@ on:
       pokaz:
         description: Akty do pokazania w całości, np. 2026/1586,2026/1541
         default: ''
+      nowe:
+        description: Akty, dla których najpierw utworzyć wyjaśnienie, np. 2026/1764,2026/1763
+        default: ''
       zrzut:
         description: Wypisz też teksty aktów do testów (1 = tak)
         default: ''
@@ -27,4 +30,5 @@ jobs:
         env:
           ILE: ${{ inputs.ile }}
           POKAZ: ${{ inputs.pokaz }}
+          NOWE: ${{ inputs.nowe }}
           ZRZUT: ${{ inputs.zrzut }}

@@ -400,7 +400,7 @@ Do indeksu Google idą akty z ostatnich dwóch lat, te, które dopiero wejdą w 
 
 Wyjaśnienie AI pojawia się na stronie aktu tylko wtedy, gdy już jest w pamięci Workera (`/summary?…&cached=1`). Wizyty Google nigdy nie zlecają nowych wyjaśnień, więc nie zużywają dziennego limitu ani nie generują kosztów.
 
-Zanim wyjaśnienie się pokaże, AI jeszcze raz porównuje każde zdanie z tekstem aktu: błędne poprawia albo usuwa. Gdy ktoś czeka na wyjaśnienie, kontrola jest szybka, a dokładna (model z włączonym rozumowaniem, 2–3 minuty) odbywa się później w tle. Numery przepisów sprawdza osobno zwykły kod (`api/_przepisy.js`).
+Zanim wyjaśnienie się pokaże, AI jeszcze raz porównuje każde zdanie z tekstem aktu: błędne poprawia albo usuwa. Gdy ktoś czeka na wyjaśnienie, kontrola jest szybka i tylko usuwa podejrzane zdania, a dokładna (model z włączonym rozumowaniem, 2–3 minuty) odbywa się później w tle. Tekst aktu Worker bierze z aplikacji (`/tekst/DU/2026/1728`), bo wbudowany odczyt PDF-ów w Cloudflare gubi spacje i zmieniał przez to sens przepisów. Numery przepisów sprawdza osobno zwykły kod (`api/_przepisy.js`).
 
 Żeby strony najważniejszych aktów miały wyjaśnienie od razu, Worker raz na godzinę przygotowuje z góry wyjaśnienie jednej nowej **ustawy** (z ostatnich 30 dni), najwyżej 8 dziennie i tylko wtedy, gdy z dziennego limitu zostało ponad 100 wyjaśnień dla użytkowników.
 

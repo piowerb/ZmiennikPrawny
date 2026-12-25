@@ -11,6 +11,13 @@ const json = async url => { const r = await fetch(url, { signal: AbortSignal.tim
 const LIMIT = Number(process.env.ILE) || 60;
 const SHOW = (process.env.POKAZ || '').split(',').filter(Boolean);   // numery aktów, przy których wypisać całe wyjaśnienie
 
+// Nowe wyjaśnienia na próbę: Worker tworzy je i kontroluje tak samo jak dla użytkownika
+for (const n of (process.env.NOWE || '').split(',').filter(Boolean)) {
+  const t0 = Date.now(), r = await fetch(`${WORKER}/summary?eli=DU/${n}`, { signal: AbortSignal.timeout(240000) }).catch(e => ({ status: e.message, json: () => ({}) }));
+  const s = await r.json();
+  console.log(`NOWE ${n}: ${r.status} ${s.error || ''} ${s.verified || ''} ${s.cached ? 'z pamięci' : ''} ${Math.round((Date.now() - t0) / 1000)} s`);
+}
+
 const squeeze = s => s.replace(/(\d)[ \u00a0](?=\d{3})/g, '$1').replace(/\s+/g, ' ');
 const { items } = await json(`${APP}/nowe.json`);
 const { acts = [] } = await json(`${WORKER}/upcoming`) || {};

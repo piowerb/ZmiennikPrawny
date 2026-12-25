@@ -32,11 +32,12 @@ const ERRORS: Record<string, string> = {
   bad_output: 'Nie udało się przygotować wyjaśnienia tego aktu. Spróbuj ponownie później.',
 };
 
-// Co dzieje się po kolei przy pierwszym wyjaśnieniu (orientacyjne czasy z pomiarów: zwykle 10–30 s, długie ustawy do minuty)
+// Co dzieje się po kolei przy pierwszym wyjaśnieniu (czasy orientacyjne)
 const STEPS = [
   { from: 0, label: 'Pobieram tekst aktu…' },
   { from: 2, label: 'Czytam przepisy…' },
   { from: 6, label: 'Piszę wyjaśnienie prostym językiem…' },
+  { from: 25, label: 'Porównuję wyjaśnienie z tekstem aktu…' },
 ];
 
 function AiLoading() {
@@ -47,12 +48,12 @@ function AiLoading() {
     return () => clearInterval(id);
   }, []);
   // Pasek zbliża się do końca coraz wolniej (nie wiemy dokładnie, ile potrwa) – maks. 92%.
-  const progress = Math.max(4, Math.min(92, 92 * (1 - Math.exp(-sec / 10))));
+  const progress = Math.max(4, Math.min(92, 92 * (1 - Math.exp(-sec / 25))));
   return (
     <div role="status" aria-live="polite">
       <p>{STEPS.filter(s => sec >= s.from).pop()!.label}</p>
       <div className="my-3 h-1 overflow-hidden rounded-full bg-line" aria-hidden><div className="h-full rounded-full bg-green transition-[width] duration-300 ease-out" style={{ width: `${progress}%` }} /></div>
-      <p className="small">{sec < 30 ? 'Zwykle zajmuje to 10–30 sekund, przy długiej ustawie do minuty.' : 'Jeszcze chwila, kończę pisać.'}</p>
+      <p className="small">{sec < 70 ? 'Zwykle zajmuje to do minuty, przy długiej ustawie do dwóch.' : 'Jeszcze chwila, kończę sprawdzać.'}</p>
     </div>
   );
 }
