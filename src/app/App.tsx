@@ -577,16 +577,15 @@ export default function App() {
             <div className="flex flex-wrap gap-x-[clamp(20px,8vw,64px)] [&_a]:inline-block [&_a]:py-1 [&_a:hover]:text-ink [&_a:hover]:underline">
               <ul>
                 <li><a href="https://zmiennikprawny.pl/jak-powstal">Jak powstał</a></li>
-                <li><a href="/jak-sprawdzamy">Jak sprawdzamy</a></li>
                 <li><a href="/vacatio-legis">Vacatio legis</a></li>
                 <li><a href="/dla-stron">Widżet i RSS</a></li>
                 <li><a href="https://github.com/piowerb/ZmiennikPrawny" target="_blank" rel="noopener noreferrer">GitHub</a></li>
               </ul>
               <ul>
                 <li><a href={`mailto:${MAIL}`}>{MAIL}</a></li>
-                <li><a href="https://www.linkedin.com/company/zmiennikprawny-pl/" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
                 <li><a href="https://zmiennikprawny.pl/prywatnosc">Prywatność</a></li>
                 <li><a href="https://zmiennikprawny.pl/regulamin">Regulamin</a></li>
+                <li><a href="https://www.linkedin.com/company/zmiennikprawny-pl/" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
               </ul>
             </div>
           </div>

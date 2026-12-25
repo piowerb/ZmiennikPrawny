@@ -489,15 +489,14 @@ ${body}
 <p>Informacje nie są poradą prawną. Moc prawną ma wyłącznie tekst ogłoszony w Dzienniku Ustaw.</p></div>
 <nav aria-label="Więcej"><ul>
 <li><a href="${LANDING}/jak-powstal">Jak powstał</a></li>
-<li><a href="/jak-sprawdzamy">Jak sprawdzamy</a></li>
 <li><a href="/vacatio-legis">Vacatio legis</a></li>
 <li><a href="/dla-stron">Widżet i RSS</a></li>
 <li><a href="https://github.com/piowerb/ZmiennikPrawny" target="_blank" rel="noopener">GitHub</a></li>
 </ul><ul>
 <li><span class="mail">kontakt [at] zmiennikprawny.pl</span></li>
-<li><a href="https://www.linkedin.com/company/zmiennikprawny-pl/" target="_blank" rel="noopener">LinkedIn</a></li>
 <li><a href="${LANDING}/prywatnosc">Prywatność</a></li>
 <li><a href="${LANDING}/regulamin">Regulamin</a></li>
+<li><a href="https://www.linkedin.com/company/zmiennikprawny-pl/" target="_blank" rel="noopener">LinkedIn</a></li>
 </ul></nav>
 </div></footer>
 ${NO_PINCH}
