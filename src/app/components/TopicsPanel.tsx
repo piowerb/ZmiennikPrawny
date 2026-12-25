@@ -78,7 +78,7 @@ export function TopicsPanel({ topics, counts, onAdd, onAddMany, onRemove, push, 
 
       <section className="mt-12 lg:mt-0 lg:w-[400px] lg:shrink-0" aria-labelledby="powiadomienia">
         <h2 id="powiadomienia" className="h2 mb-3">Powiadomienia</h2>
-        {push !== 'loading' && (
+        {push === 'loading' ? <div className="h-[104px]" aria-hidden /> : (
           <Option label="Nowe akty" text={pushError ? 'Nie udało się zmienić ustawienia. Spróbuj ponownie za chwilę.' : PUSH_TEXT[push === 'off' && !topics.length ? 'empty' : push] + (topics.length > PUSH_LIMIT ? ` Powiadomienia obejmują ${PUSH_LIMIT} pierwszych tematów.` : '')} error={pushError}
             on={push === 'on'} disabled={pushBusy || !(push === 'on' || (push === 'off' && topics.length > 0))} onToggle={onPushToggle} />
         )}

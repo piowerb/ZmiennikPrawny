@@ -136,6 +136,9 @@
   [open] > summary::after { margin-top: 5px; transform: rotate(225deg); }
   .teksty summary { min-height: 52px; padding-block: 8px; color: var(--color-muted); font-size: 15px; font-weight: 400; }
 
+  /* Dopóki coś się wczytuje, stopki nie ma: inaczej stałaby wysoko, a potem zjechała pod listę */
+  #root:has([aria-busy="true"]) footer { display: none; }
+
   /* dolny pasek na telefonie i tablecie */
   .pasek {
     position: fixed; z-index: 30; inset: auto 0 0; display: flex; justify-content: center; border-top: 1px solid var(--color-line);

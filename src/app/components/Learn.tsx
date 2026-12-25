@@ -187,7 +187,7 @@ export function Learn({ onQuiz }: { onQuiz: (on: boolean) => void }) {
   if (failed) return (
     <div className="wrap"><Message title="Nie udało się wczytać pytań" text="Sprawdź połączenie z internetem i spróbuj ponownie." action={{ label: 'Spróbuj ponownie', onClick: fetchBank }} /></div>
   );
-  if (!bank) return <div className="wrap py-6"><ListSkeleton /></div>;
+  if (!bank) return <div key="wczytywanie" className="wrap py-6"><ListSkeleton /></div>;
 
   return (
     <div ref={topRef}>

@@ -72,6 +72,12 @@ const queryFromUrl = () => {
   }
 };
 
+/** Zakładka z adresu od pierwszej klatki, żeby pod linkiem do „Tematów” nie mignęła lista aktów. */
+const tabFromUrl = (): Tab => {
+  const { hash } = window.location;
+  return hash === WATCH_HASH || FOLLOW_HASH.test(hash) ? 'watch' : hash === PROJECTS_HASH || PROJ_HASH.test(hash) ? 'projects' : 'latest';
+};
+
 export default function App() {
   const [acts, setActs] = useState<LegalAct[]>([]);
   const [loadedAt, setLoadedAt] = useState<Date | null>(null); // ostatnie udane pobranie z API Sejmu
@@ -81,7 +87,7 @@ export default function App() {
   const [error, setError] = useState(false);
   const [search, setSearch] = useState(queryFromUrl);
   const [filter, setFilter] = useState<'all' | LegalActCategory>('all');
-  const [tab, setTab] = useState<Tab>('latest');
+  const [tab, setTab] = useState<Tab>(tabFromUrl);
   const [refine, setRefine] = useState<Refine>(null);
   const [selected, setSelected] = useState<LegalAct | null>(null);
   const openedAct = useRef<string | null>(null);
@@ -95,7 +101,7 @@ export default function App() {
   const [projUpdated, setProjUpdated] = useState<string | null>(null);
   const [phase, setPhase] = useState<'all' | ProjectPhase>('all');
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  const [learn, setLearn] = useState(false);
+  const [learn, setLearn] = useState(() => window.location.hash === LEARN_HASH);
   const [quiz, setQuiz] = useState(false);
   const [topics, setTopics] = useState<string[]>(() => load('zp:topics', [] as string[]));
   // Potwierdzenia mogą zadziałać po zmianie tematów, więc czytają zawsze aktualną listę
