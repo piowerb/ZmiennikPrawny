@@ -234,7 +234,8 @@ export default function App() {
 
   // Linki do aktów (#/DU/2026/1539) i przycisk „wstecz” w przeglądarce
   useEffect(() => {
-    const sync = async () => {
+    // Przewijamy tylko po zmianie adresu. Doładowanie danych nie może cofać listy, którą ktoś już czyta
+    const sync = async (moved = false) => {
       const act = window.location.hash.match(ELI_HASH)?.[1] ?? null;
       // Doładowanie list nie otwiera ponownie aktu, który ktoś już czyta
       if (act && act === openedAct.current) return;
@@ -243,7 +244,7 @@ export default function App() {
       if (window.location.hash === LEARN_HASH) {
         setSelected(null);
         setSelectedProject(null);
-        mainRef.current?.scrollTo(0, 0);
+        if (moved) mainRef.current?.scrollTo(0, 0);
         return;
       }
       if (window.location.hash === WATCH_HASH || window.location.hash === PROJECTS_HASH) {
@@ -276,13 +277,13 @@ export default function App() {
         setTab('projects');
         const term = pm[1] ? Number(pm[1]) : null;
         setSelectedProject(projects.find(p => p.number === pm[2] && (term === null || termOf(p) === term)) ?? null);
-        mainRef.current?.scrollTo(0, 0);
+        if (moved) mainRef.current?.scrollTo(0, 0);
         return;
       }
       setSelectedProject(null);
       if (!act) {
         setSelected(null);
-        requestAnimationFrame(() => mainRef.current?.scrollTo(0, listScroll.current));
+        if (moved) requestAnimationFrame(() => mainRef.current?.scrollTo(0, listScroll.current));
         return;
       }
       let found = [...acts, ...upcoming, ...(archive?.acts ?? [])].find(a => a.id === act);
@@ -305,7 +306,7 @@ export default function App() {
     };
     sync();
     // Komunikat o nieistniejącym akcie znika dopiero przy zmianie adresu, a nie przy doładowaniu danych
-    const onHash = () => { setMissingAct(null); sync(); };
+    const onHash = () => { setMissingAct(null); sync(true); };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, [acts, upcoming, loading, projects, archive]);
@@ -453,7 +454,7 @@ export default function App() {
   return (
     <>
     <div ref={mainRef} className={`h-full overflow-y-auto overflow-x-hidden overscroll-none ${quiz ? '' : 'nad-paskiem'}`}>
-      <header className={`${bare} pt-[env(safe-area-inset-top)]`}>
+      <header className={`${bare} naglowek`}>
         <div className="wrap flex items-center gap-3 py-2 lg:min-h-[76px] lg:gap-10">
           <a href="https://zmiennikprawny.pl" className="flex shrink-0 items-center gap-3 text-[19px] font-semibold tracking-[-.015em] lg:text-xl">
             <img src={logo} alt="" className="size-11" /><span className={learn ? 'py-2.5' : 'sr-only lg:not-sr-only'}>ZmiennikPrawny</span>
@@ -469,7 +470,7 @@ export default function App() {
             <form role="search" className="relative min-w-0 flex-1 lg:ml-auto lg:max-w-[340px]" onSubmit={e => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); }}>
               <Search size={20} aria-hidden className="pointer-events-none absolute left-3.5 top-[13px] text-muted" />
               <input type="search" enterKeyHint="search" value={search} aria-label={searchLabel} placeholder={searchLabel}
-                onChange={e => { setSearch(e.target.value); if (isDetail) go(current); }} className="field w-full !pl-[42px] !pr-11" />
+                onChange={e => { setSearch(e.target.value); if (isDetail) go(current); else mainRef.current?.scrollTo(0, 0); }} className="field w-full !pl-[42px] !pr-11" />
               {search && <button type="button" onClick={() => setSearch('')} aria-label="Wyczyść wyszukiwanie" className="absolute right-0 top-0 grid size-12 place-items-center text-muted hover:text-ink"><X size={20} aria-hidden /></button>}
             </form>
           )}

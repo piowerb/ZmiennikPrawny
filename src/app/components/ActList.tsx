@@ -52,9 +52,9 @@ export function ActList({ acts: all, search, groupBy, heading, foldTexts, onOpen
     const texts = foldTexts ? g.items.filter(isConsolidated) : [];
     const rows = (list: LegalAct[]) => list.map(a => <li key={a.id}><ActRow act={a} search={search} groupBy={groupBy} onOpen={onOpen} /></li>);
     return (
-    <section key={g.id ?? 'all'} id={g.id} aria-label={[g.date, g.name].filter(Boolean).join(', ')} className="mb-10 md:mb-14 md:grid md:grid-cols-[200px_1fr] md:gap-8 lg:gap-16">
-      <div className="sticky top-0 z-10 -mx-5 bg-white/95 px-5 backdrop-blur-xl sm:-mx-6 sm:px-6 md:static md:m-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
-        <h2 className="flex items-baseline justify-between gap-4 py-2.5 md:sticky md:top-0 md:block md:py-3">
+    <section key={g.id ?? 'all'} id={g.id} aria-label={[g.date, g.name].filter(Boolean).join(', ')} className="pod-naglowkiem mb-10 md:mb-14 md:grid md:grid-cols-[200px_1fr] md:gap-8 lg:gap-16">
+      <div className="sticky top-(--gora) z-10 -mx-5 bg-white/95 px-5 backdrop-blur-xl sm:-mx-6 sm:px-6 md:static md:m-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
+        <h2 className="flex items-baseline justify-between gap-4 py-2.5 md:sticky md:top-(--gora) md:block md:py-3">
           <span className="text-[21px] font-semibold leading-tight tracking-[-.018em] md:block md:text-[28px]">{g.date}</span>
           {g.name && <span className="small font-normal md:mt-1 md:block">{g.name}</span>}
         </h2>

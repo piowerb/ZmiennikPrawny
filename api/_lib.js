@@ -239,16 +239,21 @@ ul,ol{list-style:none}
 .wrap{max-width:1160px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
-header{padding-top:env(safe-area-inset-top)}
-header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:0 40px}
-.brand{display:flex;align-items:center;gap:12px;min-height:60px;color:var(--ink);font-size:19px;font-weight:600;letter-spacing:-.015em;text-decoration:none}
-.brand img{display:block;width:40px;height:40px;border-radius:10px}
+/* na telefonie i tablecie pasek z logo i wyszukiwarką zostaje na ekranie przy przewijaniu, tak samo jak w aplikacji */
+html{scroll-padding-top:calc(64px + env(safe-area-inset-top))}
+header{position:sticky;z-index:20;top:0;padding-top:env(safe-area-inset-top);background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+header .wrap{display:flex;align-items:center;gap:12px;min-height:64px}
+.brand{display:flex;flex:none;align-items:center;gap:12px;min-height:44px;color:var(--ink);font-size:19px;font-weight:600;letter-spacing:-.015em;text-decoration:none}
+.brand img{display:block;width:44px;height:44px;border-radius:11px}
+.brand:has(~.szukaj) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .menu{display:none;gap:28px;font-size:15px}
 .menu a{display:flex;align-items:center;min-height:44px;border-bottom:2px solid transparent;color:var(--ink);text-decoration:none;white-space:nowrap}
 .menu a:hover{color:var(--green)}
 .menu a[aria-current]{border-color:var(--green);font-weight:600}
-.szukaj{flex-basis:100%;padding-top:12px}
+.szukaj{flex:1;min-width:0}
+.szukaj::before{content:"";position:absolute;margin:14px 0 0 14px;width:20px;height:20px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2355635b' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E") center/contain no-repeat;pointer-events:none}
 .szukaj input,.fact input,.fact select{width:100%;height:48px;padding:0 16px;border:1px solid #7b8a82;border-radius:10px;background:#fff;color:var(--ink);font:inherit;-webkit-appearance:none;appearance:none;transition:border-color var(--ruch),box-shadow var(--ruch)}
+.szukaj input{padding-left:42px}
 .szukaj input:hover,.fact input:hover,.fact select:hover{border-color:var(--ink)}
 .szukaj input:focus,.fact input:focus,.fact select:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px var(--mint)}
 select{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2355635b' stroke-width='2'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 16px center!important}
@@ -386,12 +391,15 @@ body{padding-bottom:calc(55px + env(safe-area-inset-bottom))}
   form.facts{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;max-width:760px}
 }
 @media (min-width:1000px){
-  .brand{min-height:76px;font-size:20px}
-  .brand img{width:44px;height:44px;border-radius:11px}
+  html{scroll-padding-top:0}
+  header{position:static;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  header .wrap{gap:40px;min-height:76px}
+  .brand{font-size:20px}
+  .brand:has(~.szukaj) span{position:static;width:auto;height:auto;clip-path:none}
   .menu{display:flex}
   .pasek,.tel{display:none}
   body{padding-bottom:0}
-  .szukaj{flex:1;max-width:340px;margin-left:auto;padding:0}
+  .szukaj{max-width:340px;margin-left:auto}
   main{padding:48px 0 104px}
   main:has(.back){padding-top:24px}
   h1{font-size:40px}
@@ -476,7 +484,7 @@ ${ld}
 <body>
 <nav class="pasek" aria-label="Menu">${MENU.filter(m => m[3]).map(([href, , short, icon]) => `<a href="${href}"${inMenu(href, path) ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="${inMenu(href, path) ? 2.1 : 1.7}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>${short}</a>`).join('')}</nav>
 <header><div class="wrap">
-<a class="brand" href="${LANDING}/"><img src="/logo-144.webp" alt="" width="44" height="44">ZmiennikPrawny</a>
+<a class="brand" href="${LANDING}/"><img src="/logo-144.webp" alt="" width="44" height="44"><span>ZmiennikPrawny</span></a>
 <nav class="menu" aria-label="Menu">${MENU.map(([href, label]) => `<a href="${href}"${inMenu(href, path) ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>
 ${path.startsWith('/egzamin') ? '' : `<form class="szukaj" action="/" method="get" role="search"><label class="vh" for="q">Tytuł, temat albo numer aktu</label><input id="q" name="q" type="search" maxlength="120" autocomplete="off" enterkeyhint="search" placeholder="Tytuł, temat albo numer"></form>`}
 </div></header>
