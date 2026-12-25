@@ -154,6 +154,7 @@ ${fact('Źródło', `<a href="${isapUrl(law)}" rel="noopener">Strona ustawy w IS
     title: `${law.name}${law.short ? ` (${law.short})` : ''}: zmiany, aktualny tekst i co się zmieni | ZmiennikPrawny`,
     description: `${law.name}: ${next ? `najbliższa zmiana ${fmtDate(next.date)}` : last ? `ostatnia zmiana ${fmtDate(last.date)}` : 'historia zmian'}. ${n} ${plural(n, 'zmiana', 'zmiany', 'zmian')} od ${since} roku, aktualny tekst i teksty jednolite.`,
     path: `/ustawa/${law.slug}`,
+    image: `${SITE}/og/ustawa/${law.slug}`,
     back: { href: '/ustawy', label: 'Ustawy' },
     body, css: CSS,
     jsonLd: [

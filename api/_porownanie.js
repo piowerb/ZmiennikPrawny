@@ -153,6 +153,7 @@ ${order.map(section).join('')}
     description: empty ? `${law.name}: w aktualnym tekście nie ma teraz zaznaczonych zmian.`
       : `${law.name}: ${total} ${plural(total, 'artykuł', 'artykuły', 'artykułów')} w starym i nowym brzmieniu obok siebie${next ? `. Najbliższe zmiany od ${fmtDate(next)}` : ''}.`,
     path: `/ustawa/${law.slug}/porownanie`,
+    image: `${SITE}/og/ustawa/${law.slug}/porownanie`,
     robots: empty ? 'noindex, follow' : 'index, follow',
     back: { href: `/ustawa/${law.slug}`, label: law.name },
     body, css: CSS,

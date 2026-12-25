@@ -63,6 +63,11 @@ export const comparedLaws = (changes, entry) => {
 
 /** Temat „obserwuj tę ustawę”: numer pozwala Workerowi złapać każdą jej zmianę, nie tylko tę z nazwą w tytule. @param {{name:string,year:number,pos:number}} l */
 export const lawTopic = l => `${l.name.toLowerCase()} (ustawa ${l.year}/${l.pos})`;
+/** @param {string} s rdzenie słów, żeby „podatek dochodowy” i „o podatku dochodowym” znaczyły to samo */
+const stems = s => s.toLowerCase().match(/\p{L}{2,}/gu)?.filter(w => w !== 'ustawa').map(w => w.slice(0, 4)).sort().join(' ');
+/** Czy temat z ISAP nazywa się tak samo jak ustawa; wystarczy wtedy obserwować ustawę. @param {string} tag @param {{name:string}} law */
+export const namedLikeLaw = (tag, law) => stems(tag) === stems(law.name);
+
 /** Numer ustawy z tematu, np. „1974/141”, albo null przy zwykłym temacie. @param {string} t @returns {string | null} */
 export const lawIdOf = t => t.match(/ \(ustawa (\d{4}\/\d{1,5})\)$/)?.[1] ?? null;
 /** Nazwa tematu do pokazania. @param {string} t @returns {string} */

@@ -5,6 +5,7 @@ import { SITE, category, esc, fetchRecent, fetchUpcoming, fetchYear, send, slugi
 import { fetchProjectList, projectPath } from './_projekty.js';
 import { MIN_TOPIC_ACTS } from './akty.js';
 import { DOMAINS, years } from './_egzamin.js';
+import { keptComparison } from './_zestawienie.js';
 import { LAWS } from '../src/shared/ustawy.js';
 
 export default async function handler(req, res) {
@@ -12,8 +13,8 @@ export default async function handler(req, res) {
     const today = todayPl();
     const y = Number(today.slice(0, 4));
     const m = Number(today.slice(5, 7));
-    const [cur, prev, recent, upcoming, proj] = await Promise.all([fetchYear(y), fetchYear(y - 1), fetchRecent(90).catch(() => []), fetchUpcoming().catch(() => []),
-      fetchProjectList().catch(() => ({ projects: [] }))]);
+    const [cur, prev, recent, upcoming, proj, comparisons] = await Promise.all([fetchYear(y), fetchYear(y - 1), fetchRecent(90).catch(() => []), fetchUpcoming().catch(() => []),
+      fetchProjectList().catch(() => ({ projects: [] })), Promise.all(LAWS.map(keptComparison))]);
 
     const urls = [];
     const add = (loc, lastmod, changefreq) => urls.push({ loc, lastmod, changefreq });
@@ -35,7 +36,10 @@ export default async function handler(req, res) {
       add(`${SITE}/vacatio-legis/${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`, i === 0 ? today : null, i === 0 ? 'daily' : 'monthly');
     }
     add(`${SITE}/ustawy`, null, 'monthly');
-    for (const l of LAWS) add(`${SITE}/ustawa/${l.slug}`, today, 'weekly');
+    LAWS.forEach((l, i) => {
+      add(`${SITE}/ustawa/${l.slug}`, today, 'weekly');
+      if (comparisons[i]?.changes.length) add(`${SITE}/ustawa/${l.slug}/porownanie`, null, 'weekly');   // puste mają noindex
+    });
     add(`${SITE}/projekty`, today, 'daily');
     add(`${SITE}/egzamin`, null, 'monthly');
     for (const yy of years()) add(`${SITE}/egzamin/${yy}`, null, 'yearly');

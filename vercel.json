@@ -145,6 +145,14 @@
       "destination": "/api/og?type=akt&a=:a&b=:b"
     },
     {
+      "source": "/og/ustawa/:a([a-z0-9-]{2,80})/porownanie",
+      "destination": "/api/og?type=ustawa&a=:a&b=porownanie"
+    },
+    {
+      "source": "/og/ustawa/:a([a-z0-9-]{2,80})",
+      "destination": "/api/og?type=ustawa&a=:a"
+    },
+    {
       "source": "/og/projekt/:a(\\d{1,2})/:b(\\d{1,5})",
       "destination": "/api/og?type=projekt&a=:a&b=:b"
     },

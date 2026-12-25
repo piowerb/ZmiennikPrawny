@@ -29,6 +29,9 @@
   <img src="docs/screenshot-mobile-ai.png" width="23%" alt="ZmiennikPrawny na telefonie – wyjaśnienie aktu przez AI i najczęstsze pytania" />
   &nbsp;
   <img src="docs/screenshot-mobile-projects.png" width="23%" alt="ZmiennikPrawny na telefonie – projekty ustaw" />
+
+  <br><br>
+  <img src="docs/screenshot-porownanie.png" width="96%" alt="Porównanie przepisów: po lewej tekst obowiązujący teraz, po prawej tekst po zmianie, z zaznaczonymi różnicami" />
 </div>
 
 <p align="center"><a href="README.en.md">🇬🇧 English version</a></p>
@@ -113,7 +116,7 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 | czerwiec–wrzesień 2026 | v1.1 | Wersja wewnętrzna, niewydana publicznie |
 | październik 2026 | v1.2 | Aktualizacja: zakładki „Wkrótce” i „Obserwowane”, grupowanie po dniach, linki do aktów, klikalne tematy i organy, ikonki tematów, tryb ciemny, data wejścia w życie i organ wydający z ISAP, naprawa wyszukiwarki, pełne PWA, ok. 4× mniej pobieranych danych |
 | listopad 2026 | v1.3 | Wyjaśnienia AI (beta) z odnośnikami do przepisów i przyciskami „Zapytaj ChatGPT / Google AI”, zakładka „Projekty” z projektami ustaw w Sejmie, Senacie i u Prezydenta, własny backend na Cloudflare Workers, domena app.zmiennikprawny.pl, anonimowe statystyki i poprawki dostępności |
-| grudzień 2026 | v1.4–v1.5 | Powiadomienia push i podsumowanie tygodnia, najczęstsze pytania do aktu, skróty kodeksów w wyszukiwarce (KC, KPC, KSH…), „Dodaj do kalendarza” i gotowe zestawy tematów. Publiczne strony aktów, projektów ustaw i 450 pytań egzaminacyjnych dla wyszukiwarek, RSS i widżet dla innych stron, listy aktów wchodzących w życie danego dnia i wyszukiwanie prosto ze strony głównej |
+| grudzień 2026 | v1.4–v1.5 | Stare i nowe brzmienie przepisów obok siebie, historia zmian 37 ustaw i obserwowanie całej ustawy. Powiadomienia push i podsumowanie tygodnia, najczęstsze pytania do aktu, skróty kodeksów w wyszukiwarce (KC, KPC, KSH…), „Dodaj do kalendarza” i gotowe zestawy tematów. Publiczne strony aktów, projektów ustaw i 450 pytań egzaminacyjnych dla wyszukiwarek, RSS i widżet dla innych stron, listy aktów wchodzących w życie danego dnia i wyszukiwanie prosto ze strony głównej |
 
 ## Funkcje
 

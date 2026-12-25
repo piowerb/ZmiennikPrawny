@@ -2,6 +2,7 @@
 // na LinkedInie, Facebooku czy w Messengerze:
 //   /og/akt/2026/1586.png      → tytuł aktu, a na zielonym pasku data wejścia w życie
 //   /og/projekt/10/2644.png    → tytuł projektu, a na jasnym pasku etap prac
+//   /og/ustawa/pit             → nazwa ustawy i dzień najbliższej zmiany (tak samo /og/ustawa/pit/porownanie)
 // Czcionka Hanken Grotesk (licencja SIL OFL, plik api/_og/LICENSE-HankenGrotesk.txt) i logo leżą w api/_og.
 // Rysowanie: satori (układ → SVG) i resvg (SVG → PNG). Plik api/_og/resvg.wasm to kopia
 // node_modules/@resvg/resvg-wasm/index_bg.wasm – leży obok, żeby na pewno trafił na serwer.
@@ -14,6 +15,9 @@ import { Resvg, initWasm } from '@resvg/resvg-wasm';
 import { category, fetchAct, fmtDate, isDead, shortTitle, signature } from './_lib.js';
 import { PHASES, fetchProcess } from './_projekty.js';
 import { DOMAINS, find, plainQ } from './_egzamin.js';
+import { changesOf } from './_ustawa.js';
+import { nearest, withExactDates } from './_terminy.js';
+import { lawBySlug } from '../src/shared/ustawy.js';
 
 const asset = name => readFileSync(new URL(`./_og/${name}`, import.meta.url));
 let cache = null;
@@ -75,6 +79,17 @@ export async function actCard(year, pos) {
   });
 }
 
+export async function lawCard(slug, comparison) {
+  const law = lawBySlug(slug);
+  const a = law && await fetchAct(law.year, law.pos);
+  if (!a?.title) return null;
+  const changes = await withExactDates(law, changesOf(a));
+  const next = nearest(changes), last = changes.find(c => !c.next);
+  const sig = comparison ? 'Stare i nowe brzmienie' : 'Historia zmian';
+  if (next) return card({ sig, title: law.name, label: next.count > 1 ? 'Najbliższe zmiany' : 'Najbliższa zmiana', value: fmtDate(next.date), green: true });
+  return card({ sig, title: law.name, label: last ? 'Ostatnia zmiana' : 'Ustawa', value: last ? fmtDate(last.date) : signature(law) });
+}
+
 export async function projectCard(term, number) {
   const p = await fetchProcess(term, number);
   if (!p) return null;
@@ -102,12 +117,13 @@ export default async function handler(req, res) {
       const q = find(a, b);
       if (q) el = card({ sig: `Pytanie ${q.n}`, title: plainQ(q), label: `Egzamin na aplikację ${q.e}`, value: DOMAINS[q.d]?.label || 'Sprawdź odpowiedź' });
     }
+    if (type === 'ustawa' && /^[a-z0-9-]{2,80}$/.test(a)) el = await lawCard(a, b === 'porownanie');
     if (!el) return fallback();
     const png = await renderPng(el);
     res.statusCode = 200;
     res.setHeader('Content-Type', 'image/png');
-    // Akty się nie zmieniają; projekty zmieniają etap, więc krócej
-    res.setHeader('Cache-Control', `public, max-age=86400, s-maxage=${type === 'projekt' ? 86400 : 604800}, stale-while-revalidate=604800`);
+    // Akty się nie zmieniają; projekty zmieniają etap, a ustawy najbliższą datę, więc krócej
+    res.setHeader('Cache-Control', `public, max-age=86400, s-maxage=${['projekt', 'ustawa'].includes(type) ? 86400 : 604800}, stale-while-revalidate=${type === 'ustawa' ? 86400 : 604800}`);
     res.setHeader('X-Robots-Tag', 'noindex');
     return res.end(png);
   } catch (e) {

@@ -64,9 +64,11 @@ export function ActList({ acts: all, search, groupBy, heading, onOpen, empty }: 
 function ActRow({ act: a, search, groupBy, onOpen }: { act: LegalAct; search: string; groupBy: Props['groupBy']; onOpen: Props['onOpen'] }) {
   const number = groupBy === 'none' ? `${a.year} poz. ${a.position}` : `poz. ${a.position}`;
   // We „Wkrótce” data wejścia w życie jest już w nagłówku, więc przy tytule stoi data ogłoszenia
-  const when = groupBy === 'effective' ? '' : inForceFrom(a);
+  // Tekst jednolity tylko zbiera zmiany w jednym miejscu, więc nie ma własnej daty wejścia w życie
+  const consolidated = isConsolidated(a) && !a.dead && !a.effectiveDate;
+  const when = groupBy === 'effective' ? '' : consolidated ? 'tekst jednolity' : inForceFrom(a);
   const published = groupBy === 'effective' ? `ogłoszono ${fmtLong(a.publicationDate, false)}` : '';
-  const note = groupBy === 'none' && isConsolidated(a) && !a.dead ? 'aktualny tekst jednolity' : a.dead ? '' : otherDates(a);
+  const note = consolidated ? (groupBy === 'none' ? 'aktualny' : '') : a.dead ? '' : otherDates(a);
   const ahead = !a.dead && !!a.effectiveDate && daysFromToday(a.effectiveDate) >= 0;
   return (
     <a

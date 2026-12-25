@@ -6,7 +6,7 @@ import type { PushState } from '../services/pushService';
 import { AiSummary } from './AiSummary';
 import { WatchDialog } from './WatchDialog';
 import { BackBar, Fact, titleClass } from './ui';
-import { comparedLaws, lawTopic } from '../../shared/ustawy.js';
+import { comparedLaws, lawTopic, namedLikeLaw } from '../../shared/ustawy.js';
 import { Highlight, daysFromToday, effectiveShort, fmtLong, publishedFull } from '../lib/text';
 
 interface Props {
@@ -56,8 +56,10 @@ export function ActDetail({ act: a, recent, search, topics, push, pushBusy, push
   // Najbliższy przyszły termin: główny albo jednego z etapów
   const upcoming = [...a.entryPlan.map(p => p.date), a.effectiveDate].some(d => d && daysFromToday(d) >= 0);
   const [kind, ...status] = a.summary.split(' · ');
-  // Najpierw ustawy, które ten akt zmienia, potem tematy
-  const options = [...(a.law ? [a.law.topic] : compared.slice(0, 2).map(lawTopic)), ...tags];
+  // Najpierw ustawy, które ten akt zmienia, potem tematy; temat nazwany jak ustawa zostaje tylko wtedy, gdy ktoś już go obserwuje
+  const laws = compared.slice(0, 2);
+  const doubled = (t: string) => (a.law ? [a.law] : laws).some(l => namedLikeLaw(t, l)) && !topics.includes(t.toLowerCase());
+  const options = [...(a.law ? [a.law.topic] : laws.map(lawTopic)), ...tags.filter(t => !doubled(t))];
   const watching = options.some(t => topics.includes(t.toLowerCase()));
 
   const flash = (what: 'sig' | 'link') => { setCopied(what); setTimeout(() => setCopied(null), 1800); };
