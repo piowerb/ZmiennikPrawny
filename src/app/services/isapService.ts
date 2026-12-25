@@ -148,24 +148,14 @@ export function fetchActByEli(eli: string): Promise<LegalAct> {
 export interface LawState { pdf?: string; next?: { date: string; count: number }; last?: string }
 const lawStates = new Map<string, LawState>();
 
-/** Aktualny tekst ustawy i dzień jej najbliższej zmiany. */
-export async function fetchLawState(year: number, pos: number): Promise<LawState> {
-  const id = `${year}/${pos}`;
-  const known = lawStates.get(id);
+/** Aktualny tekst ustawy i dzień jej najbliższej zmiany, z terminami odczytanymi z przepisów (api/_terminy.js). */
+export async function fetchLawState(slug: string): Promise<LawState> {
+  const known = lawStates.get(slug);
   if (known) return known;
-  const res = await fetch(own(`${API}/DU/${id}`));
-  if (!res.ok) throw new Error(`API Sejmu: HTTP ${res.status}`);
-  const a: ApiAct = await res.json();
-  const today = todayPl();
-  const dates = (a.references?.['Akty zmieniające'] ?? []).map(r => String(r.date ?? '').slice(0, 10)).filter(Boolean).sort();
-  const next = dates.find(d => d > today);
-  const text = a.texts?.find(t => t.type === 'U')?.fileName;
-  const state: LawState = {
-    pdf: text && `${API}/DU/${id}/text/U/${encodeURIComponent(text)}`,
-    next: next ? { date: next, count: dates.filter(d => d === next).length } : undefined,
-    last: dates.filter(d => d <= today).at(-1),
-  };
-  lawStates.set(id, state);
+  const res = await fetch(`/ustawa/${slug}/stan.json`);
+  if (!res.ok) throw new Error(`Stan ustawy: HTTP ${res.status}`);
+  const state: LawState = await res.json();
+  lawStates.set(slug, state);
   return state;
 }
 

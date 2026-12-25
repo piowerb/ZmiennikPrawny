@@ -63,6 +63,12 @@ const CHECKS = {
     need(found, 'żadna z trzech ustaw nie pokazuje zmian');
     return `${found} zmian w trzech ustawach`;
   },
+  // Karty na stronie głównej; bez nich strona pokazuje stały przykład, więc awarii nie widać gołym okiem
+  'Przykład na stronie głównej': async () => {
+    const { comparison: c, history: h } = await json(`${APP}/przyklad.json`);
+    need(h?.years?.length > 30, 'brak historii zmian PIT');
+    return c ? `${c.law}, art. ${c.art} (od ${c.date})` : 'brak nadchodzącej zmiany, działa stały przykład';
+  },
   'Wyjaśnienia AI': async () => {
     const { items } = await json(`${APP}/nowe.json`);
     const acts = items.filter(a => a.type === 'Ustawa' && daysAgo(a.promulgation) >= 3).slice(0, 5);

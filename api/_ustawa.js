@@ -8,6 +8,7 @@ import {
 } from './_lib.js';
 import { comparisonFor } from './_zestawienie.js';
 import { comparePage } from './_porownanie.js';
+import { homeExample, nearest, withExactDates } from './_terminy.js';
 import { LAWS, lawBySlug, lawTopic } from '../src/shared/ustawy.js';
 
 const ID = /^DU\/(\d{4})\/(\d{1,5})$/;
@@ -31,6 +32,7 @@ details .rok:last-child{margin-bottom:12px}
 export async function lawHandler(req, res) {
   if (req.query.ustawa === 'spis') return listPage(res);
   if (req.query.ustawa === 'odswiez') return refresh(req, res);
+  if (req.query.ustawa === 'przyklad') return json(res, await homeExample(changesOf), { 'Access-Control-Allow-Origin': '*' });
   const law = lawBySlug(String(req.query.ustawa));
   const a = law && await fetchAct(law.year, law.pos);
   if (!a?.title) return notFound(res, 'Nie ma takiej ustawy');
@@ -39,8 +41,14 @@ export async function lawHandler(req, res) {
     if (!pdf) return notFound(res, 'Ta ustawa nie ma tekstu do porównania');
     return send(res, 200, comparePage(law, await comparisonFor(law, a, changesOf(a), pdf), pdf), 'text/html', 10800);
   }
+  if (req.query.widok === 'stan') {
+    const changes = await withExactDates(law, changesOf(a));
+    return json(res, { pdf: unifiedText(law, a), next: nearest(changes) || undefined, last: changes.find(c => c.date <= todayPl())?.date });
+  }
   return send(res, 200, await lawPage(law, a), 'text/html', 21600);
 }
+
+const json = (res, data, headers) => send(res, 200, JSON.stringify(data), 'application/json', 10800, headers);
 
 /** Nocne odświeżanie porównań (crons w vercel.json). Każde wywołanie bierze swoją część ustaw i kończy przed limitem czasu. */
 async function refresh(req, res) {
@@ -72,9 +80,9 @@ export function changesOf(a) {
 
 async function lawPage(law, a) {
   const today = todayPl();
-  const changes = changesOf(a);
-  const future = changes.filter(c => c.date > today).reverse();
-  const past = changes.filter(c => c.date <= today);
+  const changes = await withExactDates(law, changesOf(a), today);
+  const future = changes.filter(c => c.next).sort((x, y) => x.next.localeCompare(y.next) || y.year - x.year || y.pos - x.pos);
+  const past = changes.filter(c => !c.next);
   const recent = past.slice(0, SHOWN);
   const older = past.slice(SHOWN);
 
@@ -87,12 +95,12 @@ async function lawPage(law, a) {
   const unified = unifiedText(law, a);
   const consolidated = (a.references?.['Inf. o tekście jednolitym'] || []).map(r => ID.exec(r?.id || '')).filter(Boolean)
     .map(m => ({ year: Number(m[1]), pos: Number(m[2]) })).sort((x, y) => y.year - x.year || y.pos - x.pos);
-  const next = future[0];
+  const next = nearest(changes);
   const last = past[0];
   const n = changes.length;
   const since = changes.length ? changes[changes.length - 1].date.slice(0, 4) : '';
 
-  const atOnce = future.filter(c => c.date === next.date).length;
+  const atOnce = next?.count;
   const later = future.length - atOnce;
   const board = next ? `<div class="tablica"><p>${atOnce > 1 ? 'Najbliższe zmiany wejdą' : 'Najbliższa zmiana wejdzie'} w życie</p><strong>${fmtDate(next.date)}</strong><p>za ${dni(daysBetween(today, next.date))}${atOnce > 1 ? `, ${atOnce} ${plural(atOnce, 'zmiana', 'zmiany', 'zmian')} naraz` : ''}${later ? `, a później jeszcze ${later} ${plural(later, 'zmiana', 'zmiany', 'zmian')}` : ''}</p></div>`
     : last ? `<div class="tablica"><p>Ostatnia zmiana obowiązuje od</p><strong>${fmtDate(last.date)}</strong><p>Na razie nie ogłoszono kolejnych zmian.</p></div>` : '';
@@ -100,7 +108,11 @@ async function lawPage(law, a) {
   const item = c => {
     const title = c.act?.title ? clip(listTitle(c.act.title), 190) : 'Akt zmieniający';
     const about = c.ai?.czego ? `<small>${esc(clip(c.ai.czego, 200))}</small>` : '';
-    return `<li><a class="data" href="${actPath(c)}"><span class="m"><b>${c.date > today ? 'od ' : ''}${fmtDate(c.date)}</b></span><span class="t">${esc(title).replace(/akt (\S+) (?=\d)/, 'akt&nbsp;$1&nbsp;')}${about}</span><span class="p">${c.year} poz. ${c.pos}</span></a></li>`;
+    // Pozostałe terminy tego samego aktu: przepisy, które już działają albo zaczną później
+    const day = d => fmtDate(d).replace(/ /g, '&nbsp;'), and = l => [l.slice(0, -1).join(', '), l.at(-1)].filter(Boolean).join(' i&nbsp;');
+    const now = c.dates.filter(d => d <= today), then = c.dates.filter(d => d > today && d !== c.next);
+    const rest = c.next ? [now.length ? `Część przepisów działa już od ${day(now[0])}.` : '', then.length ? `Kolejne przepisy od ${and(then.map(day))}.` : ''].filter(Boolean).join(' ') : '';
+    return `<li><a class="data" href="${actPath(c)}"><span class="m"><b>${c.next ? 'od ' : ''}${fmtDate(c.next || c.date)}</b></span><span class="t">${esc(title).replace(/akt (\S+) (?=\d)/, 'akt&nbsp;$1&nbsp;')}${about}${rest ? `<small>${rest}</small>` : ''}</span><span class="p">${c.year} poz. ${c.pos}</span></a></li>`;
   };
   const section = (title, list) => (list.length ? `<section class="zm"><h2>${title}</h2><ul class="list">${list.map(item).join('')}</ul></section>` : '');
 
@@ -135,7 +147,7 @@ ${fact('Wcześniejsze teksty jednolite', consolidated.slice(1, 6).map(t => `<a h
 ${fact('Źródło', `<a href="${isapUrl(law)}" rel="noopener">Strona ustawy w ISAP</a>`)}
 </dl>
 <p class="small" style="margin-top:14px">Aktualny tekst przygotowuje Kancelaria Sejmu. Ułatwia czytanie, ale moc prawną ma tylko tekst z Dziennika Ustaw.</p>
-<p class="small" style="margin-top:10px">Data przy zmianie to dzień, który dla tej ustawy podaje ISAP. Część przepisów może obowiązywać od innego dnia.</p>
+<p class="small" style="margin-top:10px">Daty zmian pochodzą z ISAP, a przy najnowszych aktach także z samych przepisów.</p>
 </aside></div>`;
 
   return page({

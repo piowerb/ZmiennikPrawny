@@ -92,6 +92,11 @@ const cache = () => getCache({ namespace: 'porownanie' });
 /** Co musi się zmienić, żeby liczyć od nowa: ustawa w API Sejmu albo minięcie terminu którejś zmiany. */
 const signature = (a, acts, pdf) => [VERSION, a.changeDate, pdf, acts.length, acts.filter(c => c.date <= todayPl()).length].join('|');
 
+/** Gotowe porównanie z pamięci albo null. Nigdy nie liczy, więc nie spowalnia strony. */
+export async function keptComparison(law) {
+  try { const kept = await cache().get(`${law.year}/${law.pos}`); return kept?.v === VERSION ? kept.data : null; } catch { return null; }
+}
+
 /** Porównanie z pamięci, a gdy go nie ma – policzone teraz. `refresh`: nocne odświeżanie, liczy tylko to, co się zmieniło. */
 export async function comparisonFor(law, a, acts, pdf, refresh = false) {
   const key = `${law.year}/${law.pos}`, sign = signature(a, acts, pdf);

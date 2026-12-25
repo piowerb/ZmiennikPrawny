@@ -464,7 +464,7 @@ export default function App() {
 
       <main className={learn ? '' : `wrap pb-14 lg:pb-20 ${isDetail ? 'lg:pt-6' : 'pt-3 lg:pt-14'}`}>
         {learn ? <Suspense fallback={<div className="wrap py-6"><ListSkeleton /></div>}><Learn onQuiz={setQuiz} /></Suspense> : selected ? (
-          <ActDetail act={selected} search={search} topics={topics} push={push} pushBusy={pushBusy} pushError={pushError} onPush={togglePush} onBack={closeAct} onToggleTopic={toggleTopic}
+          <ActDetail act={selected} recent={acts} search={search} topics={topics} push={push} pushBusy={pushBusy} pushError={pushError} onPush={togglePush} onBack={closeAct} onToggleTopic={toggleTopic}
             onTag={t => applyRefine('tag', t)} onBody={b => applyRefine('body', b)} />
         ) : selectedProject ? (
           <ProjectDetail project={selectedProject} search={search} onBack={closeAct} />

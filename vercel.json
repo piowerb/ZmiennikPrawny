@@ -73,6 +73,14 @@
       "destination": "/api/akty?ustawa=:nazwa&widok=porownanie"
     },
     {
+      "source": "/ustawa/:nazwa([a-z0-9-]{2,80})/stan.json",
+      "destination": "/api/akty?ustawa=:nazwa&widok=stan"
+    },
+    {
+      "source": "/przyklad.json",
+      "destination": "/api/akty?ustawa=przyklad"
+    },
+    {
       "source": "/ustawa/:nazwa([a-z0-9-]{2,80})",
       "destination": "/api/akty?ustawa=:nazwa"
     },

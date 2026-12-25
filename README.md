@@ -246,6 +246,7 @@ api/                            # funkcje serwerowe Vercel – publiczne strony 
 ├── _brzmienie.js              # odczyt oznaczeń zmian z PDF-u Kancelarii Sejmu
 ├── _nowela.js                 # wykonuje polecenia ustawy zmieniającej („otrzymuje brzmienie”, „zastępuje się wyrazami”)
 ├── _zestawienie.js            # łączy oba źródła i trzyma wynik w pamięci; nocne odświeżanie (crons w vercel.json)
+├── _terminy.js               # dokładne terminy zmian ustawy, /ustawa/…/stan.json i /przyklad.json dla strony głównej
 ├── akty.js                     # /akty, /akty/2026/12, /akty/temat/podatki – listy aktów
 ├── sitemap.js                  # /sitemap-akty.xml
 ├── nowe.js                     # /nowe.json – szybka lista na start aplikacji (pamięć CDN)

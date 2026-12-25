@@ -18,9 +18,9 @@ export function LawCard({ law, topics, onToggleTopic }: Props) {
   useEffect(() => {
     let current = true;
     setState('loading');
-    fetchLawState(law.year, law.pos).then(s => current && setState(s)).catch(() => current && setState('error'));
+    fetchLawState(law.slug).then(s => current && setState(s)).catch(() => current && setState('error'));
     return () => { current = false; };
-  }, [law.year, law.pos]);
+  }, [law.slug]);
 
   const s = typeof state === 'object' ? state : null;
   const topic = lawTopic(law);

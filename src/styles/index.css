@@ -182,6 +182,7 @@
   .arkusz { max-width: 440px; margin: auto; border-radius: 16px; animation-name: wysun; }
 }
 @media (min-width: 1024px) {
+  .arkusz-szeroki { max-width: 880px; }
   .h1 { font-size: 40px; }
   .pasek { display: none; }
   .nad-paskiem { padding-bottom: 0; }

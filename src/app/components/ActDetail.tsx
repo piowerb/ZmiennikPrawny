@@ -6,11 +6,13 @@ import type { PushState } from '../services/pushService';
 import { AiSummary } from './AiSummary';
 import { WatchDialog } from './WatchDialog';
 import { BackBar, Fact, titleClass } from './ui';
-import { comparedLaws } from '../../shared/ustawy.js';
+import { comparedLaws, lawTopic } from '../../shared/ustawy.js';
 import { Highlight, daysFromToday, effectiveShort, fmtLong, publishedFull } from '../lib/text';
 
 interface Props {
   act: LegalAct;
+  /** Akty z ostatnich tygodni: z nich powstaje podgląd w oknie obserwowania */
+  recent: LegalAct[];
   search: string;
   /** Obserwowane tematy (małymi literami) */
   topics: string[];
@@ -46,7 +48,7 @@ function entry(a: LegalAct): { label: string; date?: string; note?: string } {
   return { label: 'Wchodzi w życie', date: a.effectiveDate, note: left(a.effectiveDate) };
 }
 
-export function ActDetail({ act: a, search, topics, push, pushBusy, pushError, onPush, onBack, onToggleTopic, onTag, onBody }: Props) {
+export function ActDetail({ act: a, recent, search, topics, push, pushBusy, pushError, onPush, onBack, onToggleTopic, onTag, onBody }: Props) {
   const compared = comparedLaws(a.changes, a.effectiveDate);
   const [choosing, setChoosing] = useState(false);
   const [copied, setCopied] = useState<'sig' | 'link' | null>(null);
@@ -54,7 +56,9 @@ export function ActDetail({ act: a, search, topics, push, pushBusy, pushError, o
   // Najbliższy przyszły termin: główny albo jednego z etapów
   const upcoming = [...a.entryPlan.map(p => p.date), a.effectiveDate].some(d => d && daysFromToday(d) >= 0);
   const [kind, ...status] = a.summary.split(' · ');
-  const watching = tags.some(t => topics.includes(t.toLowerCase()));
+  // Najpierw ustawy, które ten akt zmienia, potem tematy
+  const options = [...(a.law ? [a.law.topic] : compared.slice(0, 2).map(lawTopic)), ...tags];
+  const watching = options.some(t => topics.includes(t.toLowerCase()));
 
   const flash = (what: 'sig' | 'link') => { setCopied(what); setTimeout(() => setCopied(null), 1800); };
   const copySignature = async () => {
@@ -65,7 +69,7 @@ export function ActDetail({ act: a, search, topics, push, pushBusy, pushError, o
     if (await shareOrCopy({ title: `${a.journalNumber} – ${a.title}`, url: actPage(a) }) === 'copied') flash('link');
   };
   // Jeden temat obserwuje się od razu, przy kilku otwiera się okno z wyborem
-  const watch = () => (tags.length === 1 ? onToggleTopic(tags[0]) : setChoosing(true));
+  const watch = () => (options.length === 1 ? onToggleTopic(options[0]) : setChoosing(true));
 
   return (
     <article>
@@ -79,7 +83,7 @@ export function ActDetail({ act: a, search, topics, push, pushBusy, pushError, o
           <div className="mt-3 grid auto-cols-fr grid-flow-col gap-2 sm:flex sm:flex-wrap">
             {a.pdfUrl && <a href={a.pdfUrl} target="_blank" rel="noopener noreferrer" className={`btn-main ${ACTION}`}><FileText size={22} aria-hidden />Tekst (PDF)</a>}
             {upcoming && !a.dead && <a href={`${actPage(a)}/kalendarz.ics`} aria-label="Dodaj do kalendarza" className={ACTION}><CalendarPlus size={22} aria-hidden /><span><span className="max-sm:hidden">Do kalendarza</span><span className="sm:hidden">Kalendarz</span></span></a>}
-            {tags.length > 0 && <button type="button" onClick={watch} aria-pressed={tags.length === 1 ? watching : undefined} aria-haspopup={tags.length > 1 ? 'dialog' : undefined} className={ACTION}>{watching ? <BellRing size={22} aria-hidden /> : <Bell size={22} aria-hidden />}{watching ? 'Obserwujesz' : 'Obserwuj'}</button>}
+            {options.length > 0 && <button type="button" onClick={watch} aria-pressed={options.length === 1 ? watching : undefined} aria-haspopup={options.length > 1 ? 'dialog' : undefined} className={ACTION}>{watching ? <BellRing size={22} aria-hidden /> : <Bell size={22} aria-hidden />}{watching ? 'Obserwujesz' : 'Obserwuj'}</button>}
             <button type="button" onClick={share} className={ACTION}>{copied === 'link' ? <Check size={22} aria-hidden /> : canShare() ? <Share size={22} aria-hidden /> : <Link size={22} aria-hidden />}{copied === 'link' ? 'Skopiowano' : canShare() ? 'Udostępnij' : 'Kopiuj link'}</button>
           </div>
 
@@ -147,7 +151,7 @@ export function ActDetail({ act: a, search, topics, push, pushBusy, pushError, o
           )}
         </aside>
       </div>
-      {choosing && <WatchDialog tags={tags} topics={topics} push={push} pushBusy={pushBusy} pushError={pushError} onToggle={t => onToggleTopic(t, true)} onPush={onPush} onClose={() => setChoosing(false)} />}
+      {choosing && <WatchDialog options={options} recent={recent} topics={topics} push={push} pushBusy={pushBusy} pushError={pushError} onToggle={t => onToggleTopic(t, true)} onPush={onPush} onClose={() => setChoosing(false)} />}
     </article>
   );
 }
