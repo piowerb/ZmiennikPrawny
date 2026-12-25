@@ -8,7 +8,7 @@
 // Działa w Kalendarzu Google, Apple i Outlooku.
 
 import {
-  LANDING, SITE, actItem, actPath, actUrl, category, clip, dni, entryStages, esc, fetchAct, fetchEffective, fetchRecent, fetchUpcoming, fmtDate, fmtNum,
+  LANDING, SITE, actItem, actUrl, category, clip, dni, entryStages, esc, fetchAct, fetchEffective, fetchRecent, fetchUpcoming, fmtDate, fmtNum,
   issuingBody, matchesTopic, notFound, page, plural, send, serverError, shortTitle, signature, todayPl, topicsOf, vacatioDays, group,
 } from './_lib.js';
 

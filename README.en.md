@@ -75,9 +75,9 @@ Search-engine visits never trigger new AI summaries: act pages only read summari
 ## Run locally
 
 ```bash
-pnpm install
-pnpm dev        # http://localhost:5173
-pnpm build
+npm ci
+npm run dev     # http://localhost:5173
+npm run build
 ```
 
 The server-side pages in `api/` run on Vercel (`vercel dev` locally).

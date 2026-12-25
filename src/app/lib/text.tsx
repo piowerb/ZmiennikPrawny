@@ -23,7 +23,7 @@ const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDat
 export const daysFromToday = (iso: string) =>
   Math.round((startOfDay(new Date(iso)) - startOfDay(new Date())) / DAY);
 
-export const fmt = (iso: string) => numeric(iso);
+const fmt = (iso: string) => numeric(iso);
 
 const dni = (n: number) => (n === 1 ? '1 dzień' : `${n} dni`);
 

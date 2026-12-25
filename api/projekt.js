@@ -103,7 +103,6 @@ export function renderProject(p, today = todayPl()) {
   const sig = `druk nr ${p.number}`;
   const desc = p.description ? p.description.charAt(0).toUpperCase() + p.description.slice(1) : null;
   const stages = [...p.stages].reverse(); // jak w aplikacji: najnowszy etap na górze
-  const fact = (label, value, small = '') => `<div class="fact"><dt>${label}</dt><dd>${value}${small ? `<small>${small}</small>` : ''}</dd></div>`;
 
   const action = (href, label, main) => `<a class="btn${main ? ' primary' : ''}" href="${esc(href)}"${href.startsWith('http') && !href.startsWith(SITE) ? ' rel="noopener"' : ''}>${label}</a>`;
   const body = `

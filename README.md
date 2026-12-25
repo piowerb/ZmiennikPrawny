@@ -186,13 +186,13 @@ Strona, aplikacja i publiczne strony aktów mają jeden wygląd. Reguły są w `
 
 ## Uruchomienie lokalne
 
-Wymagania: **Node.js 18+** i **pnpm**.
+Wymagania: **Node.js 20+**.
 
 ```bash
 git clone https://github.com/piowerb/ZmiennikPrawny.git
 cd ZmiennikPrawny
-pnpm install
-pnpm run dev
+npm ci
+npm run dev
 ```
 
 Aplikacja będzie dostępna pod adresem `http://localhost:5173`.
@@ -200,7 +200,8 @@ Aplikacja będzie dostępna pod adresem `http://localhost:5173`.
 Wersja produkcyjna:
 
 ```bash
-pnpm run build
+npm run typy   # sprawdza typy
+npm run build
 ```
 
 Zbudowane pliki trafią do folderu `dist/`.

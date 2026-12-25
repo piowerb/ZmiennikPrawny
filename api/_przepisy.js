@@ -117,7 +117,7 @@ const sup = s => s.replace(/(\d)\[(\w+)\]/g, (all, d, i) => (/^[0-9a-g]+$/.test(
 export function checkText(lines, text) {
   let lost = false;
   text = text.replace(/(\d)([⁰¹²³⁴⁵⁶⁷⁸⁹ᵃ-ᵍ]+)/g, (_, d, i) => `${d}[${[...i].map(c => UNSUP[c] ?? c).join('')}]`);
-  const out = text.replace(/\(([^()]*(?:art\.|§)[^()]*)\)/gi, (all, inside) => {
+  const out = text.replace(/\(([^()]*(?:art\.|§)[^()]*)\)/gi, (_, inside) => {
     let good = 0, bad = 0;
     const done = inside.replace(REF, (whole, kind, n, tail) => {
       const ref = checkRef(lines, whole, kind, n, tail);

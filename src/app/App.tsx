@@ -18,7 +18,6 @@ import { lawIdOf, topicLabel } from '../shared/ustawy.js';
 import { PHASE_META, PHASE_ORDER, matchesProject } from './lib/phases';
 import { PushState, disablePush, enablePush, getPushState, showWelcome, syncPushTopics } from './services/pushService';
 
-// @ts-ignore
 import logo from '../imports/logo_zmiennikprawny_144.webp';
 
 const MAIL = ['kontakt', 'zmiennikprawny.pl'].join('@');
@@ -219,9 +218,10 @@ export default function App() {
         .then(data => { setProjects(data.projects); setProjUpdated(data.updated); setProjState('done'); })
         .catch(() => setProjState(s => (s === 'loading' ? 'idle' : s)));
     };
-    const ric = (window as any).requestIdleCallback as ((cb: () => void, o?: { timeout: number }) => number) | undefined;
-    const id = ric ? ric(run, { timeout: 3000 }) : window.setTimeout(run, 1500);
-    return () => { if (ric) (window as any).cancelIdleCallback?.(id); else clearTimeout(id); };
+    // Safari nie ma requestIdleCallback
+    const idle = 'requestIdleCallback' in window;
+    const id = idle ? requestIdleCallback(run, { timeout: 3000 }) : setTimeout(run, 1500);
+    return () => (idle ? cancelIdleCallback(id) : clearTimeout(id));
   }, [loading, projState]);
 
   // Fraza z ?q= jest już w polu wyszukiwania – adres wraca do zwykłej postaci

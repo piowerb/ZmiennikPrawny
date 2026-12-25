@@ -3,7 +3,7 @@ import { Project } from '../types/Project';
 /** Ten sam Cloudflare Worker co wyjaśnienia AI (worker/zp-ai-worker.js). */
 const WORKER_URL = 'https://ai.zmiennikprawny.pl';
 
-export interface ProjectsResponse {
+interface ProjectsResponse {
   updated: string;
   projects: Project[];
 }

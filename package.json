@@ -6,8 +6,9 @@
   "author": "piowerb",
   "type": "module",
   "scripts": {
+    "dev": "vite",
     "build": "vite build",
-    "dev": "vite"
+    "typy": "tsc"
   },
   "dependencies": {
     "@resvg/resvg-wasm": "2.4.1",
@@ -24,6 +25,10 @@
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "4.7.0",
     "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
     "vite": "6.4.6"
+  },
+  "overrides": {
+    "fflate": "0.7.5"
   }
 }
