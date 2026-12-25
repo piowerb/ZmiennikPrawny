@@ -174,11 +174,11 @@ Strona, aplikacja i publiczne strony aktów mają jeden wygląd. Reguły są w `
 | Budowanie | Vite 6 |
 | Ikony | Lucide React |
 | Dane | API Sejmu RP (ELI i proces legislacyjny) |
-| AI | Cloudflare Workers AI (Gemma 4 26B, zapasowo GLM-4.7 Flash) + Workers KV |
+| AI | Cloudflare Workers AI (Gemma 4 26B, zapasowo GLM-4.7 Flash; gdy Cloudflare wycofa oba, Worker sam wybiera następcę) + Workers KV |
 | Backend | Cloudflare Worker: wyjaśnienia AI, projekty ustaw, akty „Wkrótce” i powiadomienia, harmonogram (Cron Trigger) co 15 minut |
 | Powiadomienia | Web Push (VAPID, podpis przez Web Crypto) i service worker, bez zewnętrznych usług |
 | Statystyki | Cloudflare Web Analytics (bez ciasteczek) |
-| Kontrola działania | GitHub Actions: co tydzień sprawdza stronę, aplikację, świeżość danych i ważność domeny (`.github/sprawdz.mjs`) |
+| Kontrola działania | osobny Cloudflare Worker (`worker/zp-kontrola.js`): codziennie sprawdza stronę, aplikację, świeżość danych, wyjaśnienia AI i ważność domeny, a e-mail wysyła tylko przy awarii. Te same sprawdzenia uruchamia GitHub Actions po zmianach w kodzie |
 | Strony aktów | Funkcje serwerowe Vercel (Node.js): HTML generowany na serwerze, dane strukturalne schema.org `Legislation`, mapa witryny, RSS, pliki `.ics`, widżet; pamięć podręczna CDN |
 | Hosting | Vercel (aplikacja i strony aktów), Cloudflare Workers (backend) |
 
@@ -268,9 +268,10 @@ api/                            # funkcje serwerowe Vercel – publiczne strony 
 ├── og.js                       # /og/… – obrazki podglądu linku (satori + resvg)
 └── _og/                        # czcionka Hanken Grotesk (SIL OFL) i logo do obrazków podglądu
 worker/
-└── zp-ai-worker.js             # backend: wyjaśnienia AI, projekty ustaw, akty „Wkrótce” i powiadomienia (Cloudflare Worker)
+├── zp-ai-worker.js             # backend: wyjaśnienia AI, projekty ustaw, akty „Wkrótce” i powiadomienia (Cloudflare Worker)
+└── zp-kontrola.js              # codzienna kontrola działania z e-mailem przy awarii (Cloudflare Worker)
 docs/                           # zrzuty ekranu do README
-.github/                        # cotygodniowe sprawdzanie strony i aplikacji (GitHub Actions)
+.github/                        # sprawdzanie strony i aplikacji po zmianach w kodzie (GitHub Actions)
 ```
 
 ## Źródło danych (API Sejmu RP)

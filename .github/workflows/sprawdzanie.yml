@@ -1,8 +1,6 @@
 name: Sprawdzanie strony
 
 on:
-  schedule:
-    - cron: '23 6 * * 1' # poniedziałek rano
   workflow_dispatch:
   push:
     branches: [main]
