@@ -350,14 +350,15 @@ Zdanie jest błędne (ok: false), gdy:
 - przypisuje liczbie, kwocie albo terminowi inne znaczenie niż w akcie (np. kwota bazowa podana jako maksymalne wynagrodzenie),
 - mówi o czymś, czego w tekście aktu nie ma, albo jest niezrozumiałe.
 Zwykłe uproszczenie, skrót i inna kolejność słów nie są błędem. Numerów przepisów w nawiasach nie oceniaj.
-Najpierw przepisz z aktu krótki fragment, którego dotyczy zdanie, potem jednym zdaniem porównaj: co mówi akt, a co zdanie. Dopiero na końcu oceń. Przy błędnym zdaniu napisz poprawkę: jedno albo dwa proste zdania zgodne z tekstem aktu, z tym samym przepisem w nawiasie na końcu.
+Najpierw przepisz z aktu krótki fragment, którego dotyczy zdanie, potem porównaj słowa, od których zależy sens: „nie”, „jeżeli”, „do”, „od”, „po”, „przed”, „co najmniej”, „najwyżej”, „nie przekracza”, „z wyjątkiem”, daty i liczby. Napisz, jakie stoją w akcie, a jakie w zdaniu. Dopiero na końcu oceń. Przy błędnym zdaniu napisz poprawkę: jedno albo dwa proste zdania zgodne z tekstem aktu, z tym samym przepisem w nawiasie na końcu.
 Odpowiedz WYŁĄCZNIE poprawnym obiektem JSON:
 {"zdania":[{"n":1,"fragment":"do 25 słów z aktu","porownanie":"akt: …, zdanie: …","ok":true},{"n":2,"fragment":"do 25 słów z aktu","porownanie":"akt: …, zdanie: …","ok":false,"poprawka":"poprawione zdanie (art. 1)"}]}`;
 
 // W próbie na zdaniach ze znanymi błędami GLM przepuszczał odwrócony sens, a Gemma z rozumowaniem wyłapała wszystkie sześć.
 // Rozumowanie trwa jednak 2–3 minuty, więc gdy ktoś czeka na wyjaśnienie, najpierw jest szybka kontrola, a dokładna robi się potem w tle.
+// Szybka tylko usuwa podejrzane zdania: w próbie jej własna poprawka odwróciła sens dobrego zdania.
 const CHECKS = {
-  deep: { thinking: true, maxTokens: 16000, timeout: 300000 },
+  deep: { thinking: true, maxTokens: 16000, timeout: 480000 },
   quick: { thinking: false, maxTokens: 5000, timeout: 60000 },
 };
 
@@ -377,16 +378,14 @@ export async function verify(env, o, source, log, deep = false) {
     const name = `kontrola ${thinking ? 'dokładna' : 'szybka'}`;
     let timer;
     try {
-      const out = await Promise.race([
-        env.AI.run(MODELS[0].id, { messages, max_tokens: maxTokens, temperature: 0, chat_template_kwargs: { enable_thinking: thinking } }),
+      const raw = await Promise.race([
+        askStreaming(env, MODELS[0].id, { messages, max_tokens: maxTokens, temperature: 0, chat_template_kwargs: { enable_thinking: thinking } }),
         new Promise((_, no) => { timer = setTimeout(() => no(new Error('za długo')), timeout); }),
       ]);
-      let raw = out?.response ?? out?.choices?.[0]?.message?.content ?? '';
-      if (typeof raw !== 'string') raw = JSON.stringify(raw);
       const verdicts = parseVerdicts(raw, claims.length);
       if (!verdicts) { log(name, `zła odpowiedź: ${raw.slice(0, 200)}`); continue; }
       log(name, `błędne zdania: ${verdicts.filter(v => !v.ok).length} z ${claims.length}`);
-      return { summary: applyVerdicts(o, verdicts, source), level };
+      return { summary: applyVerdicts(o, verdicts, source, level === 'deep'), level };
     } catch (e) {
       log(`${name} BŁĄD`, String(e && e.message || e));
     } finally {
@@ -396,18 +395,25 @@ export async function verify(env, o, source, log, deep = false) {
   throw new Error('kontrola nieudana');
 }
 
-const CHECK_QUEUE = 'verify:queue';
-const CHECK_DAILY = 8;
-
-async function queueForCheck(env, eli) {
-  const queue = await env.CACHE.get(CHECK_QUEUE, 'json') || [];
-  if (!queue.includes(eli)) await env.CACHE.put(CHECK_QUEUE, JSON.stringify([...queue, eli].slice(-100)));
+/**
+ * Odpowiedź modelu odebrana strumieniem, bo zwykłe zapytanie Cloudflare przerywa po kilku minutach (błąd 3046).
+ * Całość czytamy naraz i wyłuskujemy treść wyrażeniem: osobne przetwarzanie każdego fragmentu przekracza limit procesora w planie Free.
+ */
+async function askStreaming(env, model, options) {
+  const raw = await new Response(await env.AI.run(model, { ...options, stream: true })).text();
+  const parts = [...raw.matchAll(/"(?:response|content)":"((?:[^"\\]|\\.)*)"/g)].map(m => m[1]);
+  return JSON.parse(`"${parts.join('')}"`);
 }
+
+const CHECK_DAILY = 8;
+const checkKey = eli => `check:${eli}`; // osobny wpis na akt, żeby dwa wyjaśnienia tworzone naraz się nie nadpisały
+const queueForCheck = (env, eli) => env.CACHE.put(checkKey(eli), '0', { expirationTtl: 60 * 60 * 24 * 30 });
 
 /** Dokładna kontrola jednego wyjaśnienia, które ktoś dostał po szybkiej. Zwraca null, gdy nie ma nic do zrobienia. */
 export async function recheckIfDue(env, now = Date.now()) {
-  const [eli, ...rest] = await env.CACHE.get(CHECK_QUEUE, 'json') || [];
-  if (!eli) return null;
+  const { keys } = await env.CACHE.list({ prefix: 'check:', limit: 1 });
+  if (!keys.length) return null;
+  const eli = keys[0].name.slice('check:'.length);
   const countKey = `verify:${new Date(now).toISOString().slice(0, 10)}`;
   const done = parseInt((await env.CACHE.get(countKey)) || '0', 10);
   if (done >= CHECK_DAILY) return null;
@@ -416,7 +422,7 @@ export async function recheckIfDue(env, now = Date.now()) {
   const key = `sum:${PROMPT_VERSION}:${eli}`;
   const stored = await env.CACHE.get(key, 'json');
   if (!stored || stored.verified !== 'quick') {
-    await env.CACHE.put(CHECK_QUEUE, JSON.stringify(rest));
+    await env.CACHE.delete(checkKey(eli));
     return `${eli}: już sprawdzone`;
   }
   await env.CACHE.put(countKey, String(done + 1), { expirationTtl: 60 * 60 * 48 });
@@ -425,11 +431,12 @@ export async function recheckIfDue(env, now = Date.now()) {
   if (!act.error) {
     try { check = await verify(env, stored, act.text, log, true); } catch { /* spróbujemy jeszcze raz */ }
   }
-  // W czasie kontroli ktoś mógł dopisać do kolejki następny akt
-  const others = (await env.CACHE.get(CHECK_QUEUE, 'json') || []).filter(e => e !== eli);
   if (check?.level !== 'deep') {
-    await env.CACHE.put(CHECK_QUEUE, JSON.stringify([...others, eli]));
-    return `${eli}: bez wyniku, wraca do kolejki`;
+    // Po trzech nieudanych próbach ustępuje miejsca następnym
+    const tries = 1 + parseInt((await env.CACHE.get(checkKey(eli))) || '0', 10);
+    if (tries < 3) await env.CACHE.put(checkKey(eli), String(tries), { expirationTtl: 60 * 60 * 24 * 30 });
+    else await env.CACHE.delete(checkKey(eli));
+    return `${eli}: bez wyniku (próba ${tries})`;
   }
   if (check.summary) {
     const result = { ...stored, ...readableAmounts(check.summary), verified: 'deep', generated: new Date(now).toISOString() };
@@ -437,7 +444,7 @@ export async function recheckIfDue(env, now = Date.now()) {
   } else {
     await env.CACHE.delete(key); // opis całego aktu był błędny i nie dało się go poprawić
   }
-  await env.CACHE.put(CHECK_QUEUE, JSON.stringify(others));
+  await env.CACHE.delete(checkKey(eli));
   return `${eli}: sprawdzone (${done + 1}/${CHECK_DAILY} dziś)`;
 }
 
@@ -453,17 +460,19 @@ export function parseVerdicts(raw, count) {
   return out.every(v => typeof v?.ok === 'boolean') ? out : null;
 }
 
-export function applyVerdicts(o, verdicts, source) {
+/** `rewrite`: błędne zdanie zastępuje poprawka; bez tego zdanie znika, a opis całego aktu zostaje do dokładnej kontroli. */
+export function applyVerdicts(o, verdicts, source, rewrite = true) {
   const provision = /\((?=[^()]*(?:art\.|§))[^()]*\)/;
   const fix = (text, v, max) => {
     if (v.ok) return text;
+    if (!rewrite) return '';
     const fixed = typeof v.poprawka === 'string' ? v.poprawka.trim() : '';
     if (!fixed || fixed.length > max) return '';
     const from = text.match(provision);
     return from && !provision.test(fixed) ? `${fixed.replace(/\.$/, '')} ${from[0]}` : fixed;
   };
   const [first, ...rest] = verdicts;
-  const czego = fix(o.czego, first, 600);
+  const czego = rewrite ? fix(o.czego, first, 600) : o.czego;
   if (!czego) return null;
   const zmiany = o.zmiany.map((z, i) => fix(z, rest[i], 300)).filter(Boolean);
   const pytania = o.pytania.map((p, i) => {
