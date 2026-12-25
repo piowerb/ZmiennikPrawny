@@ -7,7 +7,7 @@ import {
   fetchCachedSummary, fmtDate, isapUrl, issuingBody, listTitle, notFound, page, pdfUrl, row, send, serverError, shortTitle,
   entryPlan, entryStages, genderEnding, isConsolidated, isDead, isPartlyInForce, isPending, newerText, signature, slugify, todayPl, topicsOf, STANDARD_GAP,
 } from './_lib.js';
-import { lawByAct } from '../src/shared/ustawy.js';
+import { comparedLaws, lawByAct } from '../src/shared/ustawy.js';
 
 const ELI_ID = /^DU\/(\d{4})\/(\d{1,5})$/;
 const MAX_AGE_AI_DAYS = 90; // jak w Workerze: nowe wyjaśnienia tylko dla świeżych albo nadchodzących aktów
@@ -132,6 +132,9 @@ export function render(a, { today = todayPl(), ageDays = 9999, upcoming = false,
   const law = lawByAct(a.year, a.pos) || (base && lawByAct(Number(base[1]), Number(base[2])));
   const lawBox = law ? `<p class="uwaga"><a href="/ustawa/${law.slug}">${esc(law.name)}: historia zmian</a> i to, co się dopiero zmieni.</p>` : '';
 
+  const compared = comparedLaws((a.references?.['Akty zmienione'] || []).map(r => String(r?.id || '').replace(/^DU\//, '')), a.entryIntoForce);
+  const comparedBox = compared.length ? `<p class="uwaga">Stare i nowe brzmienie przepisów obok siebie: ${compared.map(l => `<a href="/ustawa/${l.slug}/porownanie">${esc(l.short || l.name)}</a>`).join(', ')}</p>` : '';
+
   const when = whenAnswer(a, cat, published, today);
 
   const fact = (label, value, small = '') =>
@@ -193,6 +196,7 @@ ${calendarDate ? `<a class="btn" href="${actPath(a)}/kalendarz.ics" rel="nofollo
 </div>
 ${newerBox}
 ${lawBox}
+${comparedBox}
 ${ai}
 ${list('Zmienia akty', changed.map(refRow))}
 ${list('Uchyla akty', repealed.map(refRow))}

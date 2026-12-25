@@ -200,7 +200,7 @@
   ],
   "functions": {
     "api/akty.js": {
-      "maxDuration": 30
+      "maxDuration": 60
     },
     "api/og.js": {
       "includeFiles": "{api/_og/**,public/nauka/**,node_modules/.pnpm/harfbuzzjs@*/node_modules/harfbuzzjs/hb.wasm}",
@@ -218,5 +218,34 @@
     "api/ics.js": {
       "maxDuration": 15
     }
-  }
+  },
+  "regions": [
+    "fra1"
+  ],
+  "crons": [
+    {
+      "path": "/api/akty?ustawa=odswiez&czesc=0",
+      "schedule": "3 1 * * *"
+    },
+    {
+      "path": "/api/akty?ustawa=odswiez&czesc=1",
+      "schedule": "10 2 * * *"
+    },
+    {
+      "path": "/api/akty?ustawa=odswiez&czesc=2",
+      "schedule": "17 3 * * *"
+    },
+    {
+      "path": "/api/akty?ustawa=odswiez&czesc=3",
+      "schedule": "24 1 * * *"
+    },
+    {
+      "path": "/api/akty?ustawa=odswiez&czesc=4",
+      "schedule": "31 2 * * *"
+    },
+    {
+      "path": "/api/akty?ustawa=odswiez&czesc=5",
+      "schedule": "38 3 * * *"
+    }
+  ]
 }

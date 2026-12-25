@@ -52,6 +52,15 @@ export const lawBySlug = s => LAWS.find(l => l.slug === s);
 /** @param {number} year @param {number} pos */
 export const lawByAct = (year, pos) => LAWS.find(l => l.year === year && l.pos === pos);
 
+/**
+ * Ustawy z listy, które akt zmienia i których porównanie ma jeszcze co pokazać: zmiana dopiero wejdzie albo jest świeża.
+ * @param {string[]} changes numery zmienianych aktów, np. „1991/350” @param {string | undefined} entry dzień wejścia w życie
+ */
+export const comparedLaws = (changes, entry) => {
+  if (!entry || Date.parse(entry) < Date.now() - 30 * 864e5) return [];
+  return LAWS.filter(l => changes.includes(`${l.year}/${l.pos}`));
+};
+
 /** Temat „obserwuj tę ustawę”: numer pozwala Workerowi złapać każdą jej zmianę, nie tylko tę z nazwą w tytule. @param {{name:string,year:number,pos:number}} l */
 export const lawTopic = l => `${l.name.toLowerCase()} (ustawa ${l.year}/${l.pos})`;
 /** Numer ustawy z tematu, np. „1974/141”, albo null przy zwykłym temacie. @param {string} t @returns {string | null} */

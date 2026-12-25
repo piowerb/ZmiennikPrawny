@@ -6,6 +6,7 @@ import type { PushState } from '../services/pushService';
 import { AiSummary } from './AiSummary';
 import { WatchDialog } from './WatchDialog';
 import { BackBar, Fact, titleClass } from './ui';
+import { comparedLaws } from '../../shared/ustawy.js';
 import { Highlight, daysFromToday, effectiveShort, fmtLong, publishedFull } from '../lib/text';
 
 interface Props {
@@ -46,6 +47,7 @@ function entry(a: LegalAct): { label: string; date?: string; note?: string } {
 }
 
 export function ActDetail({ act: a, search, topics, push, pushBusy, pushError, onPush, onBack, onToggleTopic, onTag, onBody }: Props) {
+  const compared = comparedLaws(a.changes, a.effectiveDate);
   const [choosing, setChoosing] = useState(false);
   const [copied, setCopied] = useState<'sig' | 'link' | null>(null);
   const tags = a.tags.filter(t => t !== 'ogólne');
@@ -95,6 +97,12 @@ export function ActDetail({ act: a, search, topics, push, pushBusy, pushError, o
                 {topics.includes(a.law.topic) ? <><Check size={18} aria-hidden />Obserwujesz tę ustawę</> : <><Bell size={18} aria-hidden />Obserwuj tę ustawę</>}
               </button>
             </div>
+          )}
+
+          {compared.length > 0 && (
+            <p className="mt-6 rounded-[10px] bg-soft px-5 py-4">
+              Stare i nowe brzmienie przepisów obok siebie: {compared.map((l, i) => <span key={l.slug}>{i > 0 && ', '}<a href={`${PUBLIC}/ustawa/${l.slug}/porownanie`} className="link">{l.short || l.name}</a></span>)}
+            </p>
           )}
 
           <AiSummary key={a.id} act={a} />

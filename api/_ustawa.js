@@ -6,12 +6,13 @@ import {
   LANDING, SITE, actPath, actUrl, category, clip, daysBetween, dni, esc, fetchAct, fetchCachedSummary, fmtDate, group, isapUrl, listTitle, notFound, page,
   plural, row, send, signature, todayPl,
 } from './_lib.js';
-import { readComparison } from './_brzmienie.js';
+import { comparisonFor } from './_zestawienie.js';
 import { comparePage } from './_porownanie.js';
 import { LAWS, lawBySlug, lawTopic } from '../src/shared/ustawy.js';
 
 const ID = /^DU\/(\d{4})\/(\d{1,5})$/;
 const SHOWN = 12;     // tyle ostatnich zmian ma pełny tytuł; starsze są niżej, zwinięte według lat
+const PARTS = 6;      // na tyle części dzielimy nocne odświeżanie porównań
 const WITH_AI = 4;    // przy tylu najnowszych i nadchodzących szukamy gotowego zdania z wyjaśnienia AI
 
 const CSS = `
@@ -29,16 +30,29 @@ details .rok:last-child{margin-bottom:12px}
 
 export async function lawHandler(req, res) {
   if (req.query.ustawa === 'spis') return listPage(res);
+  if (req.query.ustawa === 'odswiez') return refresh(req, res);
   const law = lawBySlug(String(req.query.ustawa));
   const a = law && await fetchAct(law.year, law.pos);
   if (!a?.title) return notFound(res, 'Nie ma takiej ustawy');
   if (req.query.widok === 'porownanie') {
     const pdf = unifiedText(law, a);
     if (!pdf) return notFound(res, 'Ta ustawa nie ma tekstu do porównania');
-    const today = todayPl();
-    return send(res, 200, comparePage(law, await readComparison(pdf), changesOf(a).filter(c => c.date > today).reverse(), pdf), 'text/html', 43200);
+    return send(res, 200, comparePage(law, await comparisonFor(law, a, changesOf(a), pdf), pdf), 'text/html', 10800);
   }
   return send(res, 200, await lawPage(law, a), 'text/html', 21600);
+}
+
+/** Nocne odświeżanie porównań (crons w vercel.json). Każde wywołanie bierze swoją część ustaw i kończy przed limitem czasu. */
+async function refresh(req, res) {
+  const part = Number(req.query.czesc) || 0, start = Date.now(), done = [];
+  for (const law of LAWS.filter((_, i) => i % PARTS === part % PARTS)) {
+    if (Date.now() - start > 40000) break;
+    try {
+      const a = await fetchAct(law.year, law.pos), pdf = a?.title && unifiedText(law, a);
+      if (pdf) { const t = Date.now(); await comparisonFor(law, a, changesOf(a), pdf, true); done.push(`${law.slug} ${Date.now() - t} ms`); }
+    } catch (e) { done.push(`${law.slug} błąd: ${e.message}`); }
+  }
+  return send(res, 200, `${done.join('\n')}\n`, 'text/plain', 0, { 'Cache-Control': 'no-store' });
 }
 
 /** Adres aktualnego tekstu ujednoliconego (PDF) w API Sejmu. */

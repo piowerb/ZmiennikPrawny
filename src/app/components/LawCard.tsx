@@ -35,6 +35,7 @@ export function LawCard({ law, topics, onToggleTopic }: Props) {
           : s?.last ? <>Ostatnia zmiana: <b className="font-semibold">{fmtLong(s.last)}</b>. Kolejnych na razie nie ogłoszono.</>
           : 'Aktualny tekst i wszystkie zmiany znajdziesz w historii zmian.'}
       </p>
+      {s?.next && <p className="mt-1"><a href={`/ustawa/${law.slug}/porownanie`} className="link">Zobacz stare i nowe brzmienie przepisów</a></p>}
       <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
         <a href={`/ustawa/${law.slug}`} className="btn btn-main max-sm:w-full">Historia zmian</a>
         {(s?.pdf || state === 'loading') && (
