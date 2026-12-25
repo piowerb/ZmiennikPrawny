@@ -14,8 +14,8 @@ const SAVED: Record<PushState | 'loading', string> = {
 };
 
 /** Wybór tego, co obserwować: na telefonie wysuwa się z dołu, na komputerze obok stoi podgląd ostatnich aktów. */
-export function WatchDialog({ options, recent, topics, push, pushBusy, pushError, onToggle, onPush, onClose }: {
-  options: string[]; recent: LegalAct[]; topics: string[]; push: PushState | 'loading'; pushBusy: boolean; pushError: boolean;
+export function WatchDialog({ intro = 'Nowe akty zobaczysz w zakładce „Tematy”.', nameOf = topicLabel, options, recent, topics, push, pushBusy, pushError, onToggle, onPush, onClose }: {
+  intro?: string; nameOf?: (topic: string) => string; options: string[]; recent: LegalAct[]; topics: string[]; push: PushState | 'loading'; pushBusy: boolean; pushError: boolean;
   onToggle: (topic: string) => void; onPush: () => void; onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -29,12 +29,12 @@ export function WatchDialog({ options, recent, topics, push, pushBusy, pushError
       <div className="lg:grid lg:min-h-[440px] lg:grid-cols-2">
         <div className="flex flex-col p-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:p-6 lg:p-8">
           <h2 id="co-obserwowac" className="h2">Co chcesz obserwować?</h2>
-          <p className="small mb-4 mt-1">Nowe akty zobaczysz w zakładce „Tematy”.</p>
+          <p className="small mb-4 mt-1">{intro}</p>
           <ul className="border-b border-line">
             {options.map(t => (
               <li key={t} className="border-t border-line">
                 <label className="flex min-h-[56px] cursor-pointer items-center justify-between gap-5 py-2">
-                  <span>{topicLabel(t)}{lawIdOf(t) && <span className="small block">każda zmiana tej ustawy</span>}</span>
+                  <span>{nameOf(t)}{lawIdOf(t) && <span className="small block">każda zmiana tej ustawy</span>}</span>
                   <input type="checkbox" className="switch" checked={topics.includes(t.toLowerCase())} onChange={() => onToggle(t)} />
                 </label>
               </li>

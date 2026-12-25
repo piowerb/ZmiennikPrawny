@@ -7,7 +7,7 @@ import { fixSummary, reviewSummary } from './_poprawki.js';
 const VERSION = 1;                 // zmień po poprawkach w api/_poprawki.js
 const KEPT = 86400, MISSING = 1800; // nowe wyjaśnienie powstaje w ciągu godzin od ogłoszenia, więc o brak pytamy częściej
 const VAGUE = /^(?:Ustawa|Akt) (?:wprowadza zmiany w|dotyczy zmian|zmienia przepisy|zmienia ustawę)/;   // „wprowadza zmiany w przepisach…” nic nie mówi
-export const NOTE = 'Zdania pod tytułami ustaw przygotowało AI na podstawie tekstu aktu.';
+export const NOTE = 'Zdania przy ustawach przygotowało AI na podstawie tekstu aktu.';
 
 const cache = () => getCache({ namespace: 'opisy' });
 

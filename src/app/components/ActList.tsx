@@ -1,7 +1,7 @@
 import { startTransition, useEffect, useState } from 'react';
 import { LegalAct } from '../types/LegalAct';
 import { isConsolidated } from '../../shared/status.js';
-import { CATEGORY, Highlight, dayHeading, daysFromToday, effectiveShort, fmtLong, inForceFrom, listTitle, otherDates } from '../lib/text';
+import { CATEGORY, Highlight, dayHeading, daysFromToday, effectiveShort, fmtLong, inForceFrom, lead, listTitle, otherDates } from '../lib/text';
 import { Message } from './ui';
 
 interface Props {
@@ -99,8 +99,8 @@ function ActRow({ act: a, search, groupBy, onOpen }: { act: LegalAct; search: st
         </span>
       )}
       <span className="block min-w-0 flex-1 leading-[1.42] lg:leading-normal">
-        <Highlight text={listTitle(a.title)} query={search} />
-        {a.note && <span className="small mt-0.5 block max-w-[680px]">{a.note}</span>}
+        {a.note && <span className="block max-w-[680px]">{lead(a.note)}</span>}
+        <span className={a.note ? 'small mt-0.5 line-clamp-2 max-w-[680px]' : ''}><Highlight text={listTitle(a.title)} query={search} /></span>
         {!when && note && <span className="small hidden lg:block">{note}</span>}
       </span>
       <span className="small mt-1 block lg:hidden">

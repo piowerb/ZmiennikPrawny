@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Plus } from 'lucide-react';
 import { lawIdOf, topicLabel } from '../../shared/ustawy.js';
+import { PRESETS } from '../lib/zestawy';
 import { InstallButton } from './InstallButton';
 import type { PushState } from '../services/pushService';
 
@@ -20,17 +21,6 @@ interface Props {
 
 const PUSH_LIMIT = 20; // jak w Workerze (PUSH_MAX_TOPICS)
 const SUGGESTIONS = ['podatku', 'pracy', 'zdrowia', 'energii', 'cyfryzacji'];
-
-// Gotowe zestawy tematów („kim jesteś”) – dodają kilka tematów naraz. Tematy dopasowują się do tytułów
-// i słów kluczowych tak samo jak wpisane ręcznie, więc formy są takie, jakie występują w tytułach aktów.
-const PRESETS: { label: string; topics: string[] }[] = [
-  { label: 'przedsiębiorca', topics: ['podatku', 'działalności gospodarczej', 'ubezpieczeń społecznych', 'przedsiębiorców'] },
-  { label: 'pracownik', topics: ['pracy', 'wynagrodzenia', 'zatrudnienia', 'emerytur'] },
-  { label: 'najemca i właściciel', topics: ['najmu', 'nieruchomości', 'budowlane', 'lokali'] },
-  { label: 'kierowca', topics: ['pojazd', 'ruchu drogowym', 'kierowców', 'dróg'] },
-  { label: 'rodzic', topics: ['oświaty', 'szkół', 'dzieci', 'rodzin'] },
-  { label: 'pacjent', topics: ['zdrowia', 'leków', 'pacjentów', 'opieki zdrowotnej'] },
-];
 
 export function TopicsPanel({ topics, counts, onAdd, onAddMany, onRemove, push, pushBusy, pushError, onPushToggle, weekly, onWeeklyToggle }: Props) {
   const [value, setValue] = useState('');

@@ -1,9 +1,11 @@
 // Dokładne terminy zmian i dane, które powstają z gotowych porównań: stan ustawy dla aplikacji i przykład na stronę główną.
 // ISAP podaje przy każdym akcie jeden dzień. Porównanie czyta przepisy, więc zna też terminy cząstkowe i wyjątki.
 
-import { fetchAct, todayPl } from './_lib.js';
+import { fetchAct, fetchRecent, todayPl } from './_lib.js';
+import { lawNotes } from './_opisy.js';
 import { wordDiff } from './_brzmienie.js';
 import { keptComparison } from './_zestawienie.js';
+import { lead } from '../src/shared/tytul.js';
 import { LAWS, lawBySlug } from '../src/shared/ustawy.js';
 
 const uniq = list => [...new Set(list)].sort();
@@ -71,5 +73,7 @@ export async function homeExample(changesOf) {
     const list = changes.filter(c => Number(c.date.slice(0, 4)) === from + i), ahead = list.filter(c => c.date > today).length;
     return [list.length - ahead, ahead];
   });
-  return { comparison, history: { from, years } };
+  // Zdania do listy „Ostatnio ogłoszone”: strona główna pobiera akty prosto z Sejmu, a tam ich nie ma
+  const notes = await lawNotes((await fetchRecent(30)).filter(a => a.type === 'Ustawa').slice(0, 8));
+  return { comparison, history: { from, years }, notes: Object.fromEntries(Object.entries(notes).map(([id, note]) => [id, lead(note)])) };
 }

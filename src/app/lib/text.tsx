@@ -2,7 +2,7 @@ import { LegalAct, LegalActCategory } from '../types/LegalAct';
 import { otherDates as otherDatesText } from '../../shared/wejscie.js';
 import { LAWS, lawIdOf } from '../../shared/ustawy.js';
 
-export { listTitle } from '../../shared/tytul.js';
+export { lead, listTitle } from '../../shared/tytul.js';
 
 const DAY = 86400000;
 

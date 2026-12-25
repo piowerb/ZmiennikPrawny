@@ -123,7 +123,7 @@ export function category(type = '', title = '') {
 // Organ wydający: najpierw z tytułu aktu, releasedBy z API tylko zapasowo (src/shared/organ.js)
 import { issuingBody } from '../src/shared/organ.js';
 import { deadText, isConsolidated, isDead, isPartlyInForce, isPending, newerText } from '../src/shared/status.js';
-import { listTitle } from '../src/shared/tytul.js';
+import { lead, listTitle } from '../src/shared/tytul.js';
 import { entryPlan, entryStages, otherDates } from '../src/shared/wejscie.js';
 export { deadText, entryPlan, entryStages, isConsolidated, isDead, isPartlyInForce, isPending, issuingBody, listTitle, newerText };
 
@@ -307,7 +307,7 @@ main .wrap>.dzien{margin-top:36px}
 .list .p+.m:not(:empty)::before,.list .m+.p::before,.list .m small::before{content:", "}
 .list .data{display:flex;flex-wrap:wrap}
 .list .data .t{flex:0 0 100%;order:-1;margin-bottom:4px}
-.list .t .opis{max-width:680px}
+.list .t .tytul{display:-webkit-box;max-width:680px;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .tj summary{min-height:52px;padding:8px 0;font-weight:400;font-size:15px;color:var(--muted)}
 details.tj:last-of-type{border-bottom:0}
 .list .data .m+.t+.p::before{content:",\\00a0"}
@@ -577,7 +577,7 @@ export function serverError(res, e) {
 export const row = ({ href, number = '', title, about = '', kind = '', info = '', note = '', date = false }) => {
   const m = `<span class="m">${date && info ? `<b>${esc(info)}</b>` : esc(info)}${note ? `<small>${esc(note)}</small>` : ''}</span>`;
   const p = number ? `<span class="p">${esc(number)}${kind ? `<span class="k">${esc(kind)}</span>` : ''}</span>` : '';
-  const t = `<span class="t">${esc(title)}${about ? `<small class="opis">${esc(about)}</small>` : ''}</span>`;
+  const t = `<span class="t">${about ? `${esc(lead(about))}<small class="tytul">${esc(title)}</small>` : esc(title)}</span>`;
   return `<li><a href="${esc(href)}"${date ? ' class="data"' : ''}>${date ? (info || note ? m : '') + t + p : (number ? t + p : t) + (info || note ? m : '')}</a></li>`;
 };
 

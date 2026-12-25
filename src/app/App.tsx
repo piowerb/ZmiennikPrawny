@@ -13,6 +13,8 @@ import { Project, ProjectPhase } from './types/Project';
 import { fetchProjects, termOf } from './services/projectsService';
 import { ProjectList } from './components/ProjectList';
 import { ProjectDetail } from './components/ProjectDetail';
+import { WatchDialog } from './components/WatchDialog';
+import { PRESETS, PRESET_NAMES } from './lib/zestawy';
 import { Filters, ListSkeleton, Message, Notice, Toast } from './components/ui';
 import { lawIdOf, topicLabel } from '../shared/ustawy.js';
 import { PHASE_META, PHASE_ORDER, matchesProject } from './lib/phases';
@@ -55,6 +57,8 @@ const PROJ_HASH = /^#\/projekt\/(?:(\d+)\/)?(\d+)$/;
 const WATCH_HASH = '#/obserwowane';
 // #/obserwuj/podatki – przycisk „Obserwuj ten temat” na publicznej stronie tematu
 const FOLLOW_HASH = /^#\/obserwuj\/(.+)$/;
+// #/dla/pracownik – „Co Cię dotyczy?” na stronie głównej: okno z wyborem tematów, nic nie zapisuje się samo
+const PRESET_HASH = /^#\/dla\/([a-z]+)$/;
 // #/projekty – link ze strony głównej prosto do zakładki „Projekty”
 const PROJECTS_HASH = '#/projekty';
 // #/nauka – pytania z egzaminów na aplikację
@@ -74,7 +78,7 @@ const queryFromUrl = () => {
 /** Zakładka z adresu od pierwszej klatki, żeby pod linkiem do „Tematów” nie mignęła lista aktów. */
 const tabFromUrl = (): Tab => {
   const { hash } = window.location;
-  return hash === WATCH_HASH || FOLLOW_HASH.test(hash) ? 'watch' : hash === PROJECTS_HASH || PROJ_HASH.test(hash) ? 'projects' : 'latest';
+  return hash === WATCH_HASH || FOLLOW_HASH.test(hash) || PRESET_HASH.test(hash) ? 'watch' : hash === PROJECTS_HASH || PROJ_HASH.test(hash) ? 'projects' : 'latest';
 };
 
 export default function App() {
@@ -115,6 +119,7 @@ export default function App() {
   const pushSynced = useRef(pushKey(topics, weekly));
   const lastVisit = useRef<number>(load('zp:lastVisit', 0));
   const mainRef = useRef<HTMLDivElement>(null);
+  const [preset, setPreset] = useState<(typeof PRESETS)[number] | null>(null);
   const listScroll = useRef(0);
   const openedFromList = useRef(false);
 
@@ -252,6 +257,15 @@ export default function App() {
         setSelectedProject(null);
         setTab(window.location.hash === WATCH_HASH ? 'watch' : 'projects');
         window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        return;
+      }
+      const chosenPreset = window.location.hash.match(PRESET_HASH)?.[1];
+      if (chosenPreset) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        setSelected(null);
+        setSelectedProject(null);
+        setTab('watch');
+        setPreset(PRESETS.find(p => p.id === chosenPreset) ?? null);
         return;
       }
       const followed = window.location.hash.match(FOLLOW_HASH)?.[1];
@@ -573,7 +587,7 @@ export default function App() {
         )}
       </main>
 
-      {!quiz && !learn && !isDetail && tab === 'latest' && acts.some(a => a.note) && <p className="small wrap -mt-6 pb-10">Zdania pod tytułami ustaw przygotowało AI na podstawie tekstu aktu.</p>}
+      {!quiz && !learn && !isDetail && tab === 'latest' && acts.some(a => a.note) && <p className="small wrap -mt-6 pb-10">Zdania przy ustawach przygotowało AI na podstawie tekstu aktu.</p>}
       {!quiz && (
         <footer className="small bg-soft">
           <div className="wrap flex flex-wrap justify-between gap-x-16 gap-y-8 py-12">
@@ -600,6 +614,7 @@ export default function App() {
       )}
     </div>
 
+    {preset && <WatchDialog intro={`Jako ${preset.label} możesz śledzić nowe akty dotyczące:`} nameOf={t => PRESET_NAMES[t] ?? t} options={preset.topics} recent={acts} topics={topics} push={push} pushBusy={pushBusy} pushError={pushError} onToggle={t => toggleTopic(t, true)} onPush={togglePush} onClose={() => setPreset(null)} />}
     {!quiz && (
       <nav aria-label="Menu" className="pasek">
         {menu.map(m => {
