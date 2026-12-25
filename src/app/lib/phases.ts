@@ -11,11 +11,11 @@ export const PHASE_META: Record<ProjectPhase, { filter: string; hint: string }> 
   },
   president: {
     filter: 'U Prezydenta',
-    hint: 'Prezydent ma 21 dni na podpis, weto lub skierowanie do TK',
+    hint: 'Prezydent ma zwykle 21 dni na podpis, weto lub skierowanie do TK',
   },
   senate: {
     filter: 'W Senacie',
-    hint: 'Uchwalone przez Sejm; Senat ma 30 dni na stanowisko',
+    hint: 'Uchwalone przez Sejm; Senat ma zwykle 30 dni na stanowisko',
   },
   sejm: {
     filter: 'W Sejmie',

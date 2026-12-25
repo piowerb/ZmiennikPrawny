@@ -1,11 +1,11 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import type { Guide } from './InstallGuide';
 
-const InstallGuide = lazy(() => import('./InstallGuide').then(m => ({ default: m.InstallGuide })).catch(() => ({ default: (_: { guide: Guide }) => <></> })));
+const InstallGuide = lazy(() => import('./InstallGuide').then(m => ({ default: m.InstallGuide })).catch(() => ({ default: (_: { guide: Guide; onClose: () => void }) => <></> })));
 
 // Instalacja aplikacji (PWA) – przycisk w stopce.
 // Chrome i Edge dają zdarzenie beforeinstallprompt: przycisk otwiera wtedy systemowe okienko instalacji.
-// Safari go nie ma, więc tam przycisk pokazuje jedno zdanie, jak to zrobić z menu.
+// Safari go nie ma, więc tam przycisk otwiera okienko z obrazkową instrukcją.
 // Gdy aplikacja jest już zainstalowana (działa we własnym oknie), przycisku nie ma.
 
 type PromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> };
@@ -69,13 +69,13 @@ export function InstallButton() {
       else rerender(n => n + 1);
       return;
     }
-    setHint(h => !h);
+    setHint(true);
   };
 
   return (
-    <div>
-      <button type="button" onClick={onClick} aria-expanded={deferred ? undefined : hint} className="min-h-[32px] hover:text-ink hover:underline">{label}</button>
-      {hint && manual && <Suspense fallback={null}><InstallGuide guide={manual} /></Suspense>}
-    </div>
+    <>
+      <button type="button" onClick={onClick} aria-haspopup={deferred ? undefined : 'dialog'} className="min-h-[32px] hover:text-ink hover:underline">{label}</button>
+      {hint && manual && <Suspense fallback={null}><InstallGuide guide={manual} onClose={() => setHint(false)} /></Suspense>}
+    </>
   );
 }

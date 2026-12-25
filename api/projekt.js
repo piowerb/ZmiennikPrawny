@@ -8,7 +8,7 @@ import { LANDING, SITE, clip, daysBetween, esc, fmtDate, fmtNum, notFound, page,
 import {
   PHASES, PHASE_ORDER, appProjectUrl, fetchProcess, fetchProjectList, firstSentence, projectPath, sejmUrl,
 } from './_projekty.js';
-import { stageInfo } from '../src/shared/etapy.js';
+import { phaseHint, stageInfo, timeLimits } from '../src/shared/etapy.js';
 
 export default async function handler(req, res) {
   try {
@@ -70,14 +70,14 @@ function deadlineNote(p, today) {
   if (p.phase === 'president') {
     const s = last(x => x.type === 'ToPresident' && x.date);
     if (!s) return '';
-    const d = addDays(s.date, 21);
+    const limit = timeLimits(p).president, d = addDays(s.date, limit);
     const left = daysBetween(today, d);
-    return left >= 0 ? `Termin na decyzję: ${num(d)} (zostało ${left} ${left === 1 ? 'dzień' : 'dni'})` : `Termin 21 dni minął ${num(d)}`;
+    return left >= 0 ? `Termin na decyzję: ${num(d)} (zostało ${left} ${left === 1 ? 'dzień' : 'dni'})` : `Termin ${limit} dni minął ${num(d)}`;
   }
   if (p.phase === 'senate') {
     const s = last(x => /uchwalono/i.test(x.decision || '') && x.date);
     if (!s) return '';
-    const d = addDays(s.date, 30);
+    const d = addDays(s.date, timeLimits(p).senate);
     return daysBetween(today, d) >= 0 ? `Stanowisko Senatu orientacyjnie do ${num(d)}` : '';
   }
   return '';
@@ -98,7 +98,7 @@ export function renderProject(p, today = todayPl()) {
   const eliM = p.eli && p.eli.match(/^DU\/(\d{4})\/(\d+)$/);
   const stage = eliM ? { label: 'Ustawa ogłoszona', hint: `Dz.U. ${eliM[1]} poz. ${eliM[2]}` }
     : p.closed ? { label: 'Prace zakończone', hint: `Bez uchwalenia ustawy${p.closureDate ? `, ${dateOnly(p.closureDate)}` : ''}` }
-      : { label: ph.label, hint: ph.hint };
+      : { label: ph.label, hint: phaseHint(p.phase, p) ? `${phaseHint(p.phase, p)}.` : ph.hint };
   const note = deadlineNote(p, today);
   const sig = `druk nr ${p.number}`;
   const desc = p.description ? p.description.charAt(0).toUpperCase() + p.description.slice(1) : null;

@@ -59,7 +59,7 @@ function AiLoading() {
 
 /** „Karta bez opłaty (art. 27).” → opis i przepis osobno; bez zmian, gdy na końcu nie ma jednego przepisu w nawiasie. */
 const splitProvision = (text: string): [string, string] => {
-  const m = text.match(/^(.+?)\s*\(((?:art\.|§|ust\.|pkt|zał)[^()]{0,60})\)\.?$/);
+  const m = text.match(/^(.+?)\s*\(((?:art\.|§|ust\.|pkt|zał)[^()]{0,90})\)\.?$/);
   return m ? [m[1], m[2]] : [text, ''];
 };
 
@@ -90,11 +90,12 @@ export function AiSummary({ act }: { act: LegalAct }) {
   useEffect(() => {
     if (!mayExist) return;
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 4000);
+    const timer = setTimeout(() => ctrl.abort(), 12000);
     let active = true;
-    fetch(`${AI_URL}/summary?eli=${encodeURIComponent(eli)}&cached=1`, { signal: ctrl.signal })
-      .then(r => (r.ok ? r.json() : null))
-      .catch(() => null)
+    // Numery przepisów sprawdza api/_wyjasnienie.js; gdyby nie odpowiadało, zostaje wersja prosto z Workera
+    fetch(`/wyjasnienie/${eli}`, { signal: ctrl.signal })
+      .then(r => (r.ok ? r.json() : r.status === 404 ? null : Promise.reject()))
+      .catch(() => (active ? fetch(`${AI_URL}/summary?eli=${encodeURIComponent(eli)}&cached=1`).then(r => (r.ok ? r.json() : null)).catch(() => null) : null))
       .then(data => { if (active) setState(data?.czego ? { kind: 'done', data } : rest); });
     return () => { active = false; clearTimeout(timer); ctrl.abort(); };
   }, [eli]);
@@ -111,7 +112,9 @@ export function AiSummary({ act }: { act: LegalAct }) {
         setState({ kind: 'error', message: ERRORS[data.error] ?? ERRORS.ai_unavailable });
         return;
       }
-      setState({ kind: 'done', data });
+      const checked = await fetch(`/wyjasnienie/${eli}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+        .then(r => (r.ok ? r.json() : null)).catch(() => null);
+      setState({ kind: 'done', data: { ...data, ...checked } });
     } catch {
       setState({ kind: 'error', message: ERRORS.ai_unavailable });
     }

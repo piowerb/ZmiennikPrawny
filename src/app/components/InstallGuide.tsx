@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { BookOpenIcon, ChevronLeftIcon, ChevronRightIcon, CopyIcon, LockIcon, ShareIcon, SquarePlusIcon, StarIcon } from 'lucide-react';
 import logo from '../../imports/logo_zmiennikprawny_144.webp';
@@ -191,30 +192,38 @@ const STEPS: Record<Guide, { pic: ReactNode; text: string }[]> = {
   mac: [
     { pic: <MacStep1 />, text: 'Otwórz menu Plik' },
     { pic: <MacStep2 />, text: 'Wybierz „Dodaj do Docka”' },
-    { pic: <MacStep3 />, text: 'Gotowe – otwieraj z Docka' },
+    { pic: <MacStep3 />, text: 'Otwieraj z Docka' },
   ],
   ios: [
     { pic: <IosStep1 />, text: 'Kliknij „Udostępnij” lub „⋯”' },
     { pic: <IosStep2 />, text: 'Wybierz „Do ekranu początkowego”' },
-    { pic: <IosStep3 />, text: 'Gotowe – ikona jest na ekranie' },
+    { pic: <IosStep3 />, text: 'Otwieraj z nowej ikony' },
   ],
 };
 
-export function InstallGuide({ guide }: { guide: Guide }) {
+const TITLE: Record<Guide, string> = { mac: 'Zainstaluj na Macu', ios: 'Dodaj do ekranu początkowego' };
+
+/** Okienko z instrukcją: na telefonie wysuwa się z dołu, na komputerze stoi na środku. Zamyka je przycisk, Esc i kliknięcie obok. */
+export function InstallGuide({ guide, onClose }: { guide: Guide; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => { ref.current?.showModal(); }, []);
+  const close = () => ref.current?.close();
   const tall = guide === 'ios';
   return (
-    <ol className={`mt-1 grid w-full grid-cols-3 gap-2 sm:gap-3 text-left ${tall ? 'max-w-sm' : 'max-w-xl'}`} aria-label="Jak zainstalować w Safari">
-      {STEPS[guide].map((s, i) => (
-        <li key={i} className="flex flex-col gap-1.5">
-          <div className={`${tall ? 'h-44' : 'h-28'} w-full overflow-hidden rounded-xl border border-line select-none`} aria-hidden>
-            {s.pic}
-          </div>
-          <span className="flex gap-1.5 leading-snug">
-            <span className="flex-none inline-flex items-center justify-center w-4 h-4 rounded-full bg-line text-[10px] font-semibold text-ink">{i + 1}</span>
-            <span>{s.text}</span>
-          </span>
-        </li>
-      ))}
-    </ol>
+    <dialog ref={ref} className={`arkusz text-ink ${tall ? '' : 'arkusz-instalacja'}`} aria-labelledby="instalacja" onClose={onClose} onClick={e => { if (e.target === e.currentTarget) close(); }}>
+      <div className="p-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:p-8">
+        <h2 id="instalacja" className="h2">{TITLE[guide]}</h2>
+        <p className="small mt-1">ZmiennikPrawny otworzy się wtedy jak zwykła aplikacja, we własnym oknie.</p>
+        <ol className="mt-6 grid grid-cols-3 gap-2.5 sm:gap-4">
+          {STEPS[guide].map((s, i) => (
+            <li key={i}>
+              <div className={`${tall ? 'h-44' : 'h-28'} w-full select-none overflow-hidden rounded-xl border border-line`} aria-hidden>{s.pic}</div>
+              <p className="mt-3 text-[15px] leading-snug"><b className="font-semibold">{i + 1}.</b> {s.text}</p>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-7 flex sm:justify-end"><button type="button" onClick={close} className="btn btn-main max-sm:flex-1">Gotowe</button></div>
+      </div>
+    </dialog>
   );
 }

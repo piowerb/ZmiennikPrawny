@@ -180,6 +180,7 @@
 @media (min-width: 640px) {
   .wrap { padding-inline: 24px; }
   .arkusz { max-width: 440px; margin: auto; border-radius: 16px; animation-name: wysun; }
+  .arkusz-instalacja { max-width: 680px; }
 }
 @media (min-width: 1024px) {
   .arkusz-szeroki { max-width: 880px; }

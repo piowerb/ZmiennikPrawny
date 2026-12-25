@@ -4,9 +4,10 @@
 
 import {
   SITE, LANDING, MONTHS, actPath, actUrl, appUrl, category, clip, daysBetween, dni, esc, fetchAct,
-  fetchCachedSummary, fmtDate, isapUrl, issuingBody, listTitle, notFound, page, pdfUrl, row, send, serverError, shortTitle,
+  fmtDate, isapUrl, issuingBody, listTitle, notFound, page, pdfUrl, row, send, serverError, shortTitle,
   entryPlan, entryStages, genderEnding, isConsolidated, isDead, isPartlyInForce, isPending, newerText, signature, slugify, todayPl, topicsOf, STANDARD_GAP,
 } from './_lib.js';
+import { checkedSummary, summaryHandler } from './_wyjasnienie.js';
 import { comparedLaws, lawByAct } from '../src/shared/ustawy.js';
 
 const ELI_ID = /^DU\/(\d{4})\/(\d{1,5})$/;
@@ -20,6 +21,8 @@ export default async function handler(req, res) {
   if (!Number.isInteger(year) || !Number.isInteger(pos) || year < 1918 || year > 2100 || pos < 1 || pos > 99999) {
     return notFound(res, 'Nie ma takiego aktu');
   }
+
+  if (req.query.widok === 'wyjasnienie') return summaryHandler(req, res, `DU/${year}/${pos}`);
 
   let a;
   try {
@@ -35,7 +38,7 @@ export default async function handler(req, res) {
   const ageDays = published ? daysBetween(published, today) : 9999;
   const upcoming = !!a.entryIntoForce && a.entryIntoForce >= today;
   const aiPossible = ageDays <= MAX_AGE_AI_DAYS || upcoming;
-  const [summary, titles] = await Promise.all([aiPossible || ageDays <= KEPT_AI_DAYS ? fetchCachedSummary(eli) : null, fetchTitles(relatedIds(a))]);
+  const [summary, titles] = await Promise.all([aiPossible || ageDays <= KEPT_AI_DAYS ? checkedSummary(eli) : null, fetchTitles(relatedIds(a))]);
 
   return send(res, 200, render(a, { today, ageDays, upcoming, aiPossible, summary, titles }), 'text/html',
     ageDays <= 30 || upcoming ? 3600 : 86400);

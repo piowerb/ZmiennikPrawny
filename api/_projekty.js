@@ -8,8 +8,8 @@ const SEJM_API = 'https://api.sejm.gov.pl/sejm';
 
 export const PHASES = {
   signed: { label: 'Podpisana przez Prezydenta', chip: 'Podpisana', hint: 'Czeka na ogłoszenie w Dzienniku Ustaw.', cls: 'n' },
-  president: { label: 'U Prezydenta', chip: 'U Prezydenta', hint: 'Prezydent ma 21 dni na podpis, weto albo skierowanie ustawy do Trybunału Konstytucyjnego.', cls: 'u' },
-  senate: { label: 'W Senacie', chip: 'W Senacie', hint: 'Ustawa uchwalona przez Sejm. Senat ma 30 dni, żeby ją przyjąć, wprowadzić poprawki albo odrzucić.', cls: 'o' },
+  president: { label: 'U Prezydenta', chip: 'U Prezydenta', hint: 'Prezydent ma 21 dni (przy ustawie pilnej i budżetowej 7) na podpis, weto albo skierowanie ustawy do Trybunału Konstytucyjnego.', cls: 'u' },
+  senate: { label: 'W Senacie', chip: 'W Senacie', hint: 'Ustawa uchwalona przez Sejm. Senat ma 30 dni (przy pilnej 14, przy budżetowej 20), żeby ją przyjąć, wprowadzić poprawki albo odrzucić.', cls: 'o' },
   sejm: { label: 'W Sejmie', chip: 'W Sejmie', hint: 'Trwają czytania i prace w komisjach sejmowych.', cls: 'r' },
   veto: { label: 'Weto Prezydenta', chip: 'Weto', hint: 'Sejm może odrzucić weto większością 3/5 głosów w obecności co najmniej połowy posłów.', cls: 'i' },
   tribunal: { label: 'W Trybunale Konstytucyjnym', chip: 'W TK', hint: 'Prezydent skierował ustawę do Trybunału Konstytucyjnego przed podpisaniem.', cls: 'i' },

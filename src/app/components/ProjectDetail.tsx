@@ -6,7 +6,7 @@ import { PHASE_META } from '../lib/phases';
 import { romanTerm, sejmProcessUrl, termOf } from '../services/projectsService';
 import { StageBar } from './ProjectList';
 import { AskLinks, BackBar, Fact, titleClass } from './ui';
-import { stageInfo } from '../../shared/etapy.js';
+import { phaseHint, stageInfo } from '../../shared/etapy.js';
 
 export function ProjectDetail({ project: p, search, onBack }: { project: Project; search: string; onBack: () => void }) {
   const [copied, setCopied] = useState(false);
@@ -31,7 +31,7 @@ export function ProjectDetail({ project: p, search, onBack }: { project: Project
           <h1 className={titleClass(p.title)}><Highlight text={p.title} query={search} /></h1>
 
           <div className="mt-7"><StageBar phase={p.phase} labels /></div>
-          <p className="mt-5"><b>{PHASE_META[p.phase].filter}.</b> {PHASE_META[p.phase].hint}.</p>
+          <p className="mt-5"><b>{PHASE_META[p.phase].filter}.</b> {phaseHint(p.phase, p) ?? PHASE_META[p.phase].hint}.</p>
 
           <div className="mt-5 flex flex-wrap gap-2">
             <a href={processUrl} target="_blank" rel="noopener noreferrer" className="btn btn-main">Przebieg prac na sejm.gov.pl</a>
