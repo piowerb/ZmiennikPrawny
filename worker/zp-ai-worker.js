@@ -15,6 +15,9 @@ const MODELS = [
   { id: '@cf/google/gemma-4-26b-a4b-it', label: 'Gemma 4 26B', maxTokens: 4000 },
   { id: '@cf/zai-org/glm-4.7-flash', label: 'GLM-4.7 Flash', maxTokens: 4000 },
 ];
+// Cloudflare wycofuje modele co kilka miesięcy. Gdy znikną oba powyższe, Worker sam bierze pierwszy pasujący z tej listy.
+const SUCCESSORS = [/^@cf\/google\/gemma-\d+-(1[2-9]|[2-4]\d)b/, /^@cf\/openai\/gpt-oss-\d{3}b/, /^@cf\/qwen\/qwen[\d.]+-(2|3)\db/, /^@cf\/mistralai\/mistral-small/, /^@cf\/zai-org\/glm-.*flash/];
+const NEXT_MODEL = 'model:next';
 const PROMPT_VERSION = 'v6';
 const OLD_VERSION = 'v5'; // wyjaśnienia sprzed kontroli kwot: pokazywane, dopóki nie powstaną nowe
 const MAX_DAYS = 90;
@@ -146,6 +149,39 @@ export async function takeClientSlot(request, cache = caches.default) {
   return used < CLIENT_LIMIT;
 }
 
+// Przełącznik rozumowania działa w modelach z listy MODELS i w Gemmie; następcy z innych rodzin dostają zapytanie bez niego
+const hasSwitch = model => !model.next || /\/gemma-/.test(model.id);
+const thinkingOff = model => (hasSwitch(model) ? { chat_template_kwargs: { enable_thinking: false } } : {});
+const thinkingOn = model => (hasSwitch(model) ? { chat_template_kwargs: { enable_thinking: true } } : {});
+
+const activeModels = async env => {
+  const next = await env.CACHE.get(NEXT_MODEL, 'json');
+  return next ? [next] : [...MODELS];
+};
+
+/** Model wycofany (5028), nieznany (5007) albo dostępny już tylko w płatnym planie (5035). */
+export const isGone = e => /\b(5007|5028|5035|410)\b|no such model|deprecated/i.test(String(e?.message || e));
+
+/** „@cf/google/gemma-5-27b-it” → „Gemma 5 27B” */
+const labelOf = id => id.split('/').pop().replace(/-(it|instruct|fp8|fast|a\d+b)(?=-|$)/g, '').replace(/-/g, ' ').replace(/\b(\d+)b\b/, '$1B').replace(/^gpt oss/, 'GPT-OSS').replace(/^\p{Ll}/u, c => c.toUpperCase());
+
+/** Najnowszy pasujący model z listy Cloudflare; zapamiętany na pół roku. */
+export async function successor(env, gone) {
+  const all = (await env.AI.models({ per_page: 200 })).filter(m => {
+    const until = m.properties?.find(p => p.property_id === 'planned_deprecation_date')?.value;
+    return m.name && !gone.includes(m.name) && !/lora|guard|coder|vision/.test(m.name) && !(until && Date.parse(until) < Date.now() + 30 * 864e5);
+  });
+  const version = m => Number(m.name.split('/').pop().match(/\d+(\.\d+)?/)?.[0] || 0);
+  for (const family of SUCCESSORS) {
+    const [best] = all.filter(m => family.test(m.name)).sort((a, b) => version(b) - version(a));
+    if (!best) continue;
+    const next = { id: best.name, label: labelOf(best.name), maxTokens: 8000, next: true };
+    await env.CACHE.put(NEXT_MODEL, JSON.stringify(next), { expirationTtl: CACHE_TTL });
+    return next;
+  }
+  return null;
+}
+
 /** Gotowe wyjaśnienie z pamięci. Starsze z kwotami w milionach i większymi pomijamy, bo bywały pomylone o rząd wielkości. */
 async function readSummary(env, eli) {
   const current = await env.CACHE.get(`sum:${PROMPT_VERSION}:${eli}`, 'json');
@@ -213,16 +249,18 @@ async function generateSummary(env, eli, log, defer, { takeSlot = async () => tr
   let usedModel = null;
   let verified = null;
   let aiError = false;
-  for (const model of MODELS) {
+  const queue = await activeModels(env);
+  const gone = [];
+  for (const model of queue) {
     try {
-      const out = await env.AI.run(model.id, { messages, max_tokens: model.maxTokens, temperature: 0.2, chat_template_kwargs: { enable_thinking: false } });
+      const out = await env.AI.run(model.id, { messages, max_tokens: model.maxTokens, temperature: 0.2, ...thinkingOff(model) });
       let raw = out?.response ?? out?.choices?.[0]?.message?.content ?? '';
       if (typeof raw !== 'string') raw = JSON.stringify(raw);
       parsed = checkSummary(parseSummary(raw), text);
       log(`model ${model.label}`, parsed ? 'OK' : `zła odpowiedź: ${raw.slice(0, 200)}`);
       if (!parsed) continue;
       usedModel = model;
-      const check = await verify(env, await proofread(env, model, parsed, log), text, log, deep ? ['deep', 'quick'] : undefined);
+      const check = await verify(env, await proofread(env, model, parsed, log), text, log, deep ? ['deep', 'quick'] : undefined, model);
       if (!check.summary) continue;
       parsed = readableAmounts(check.summary);
       verified = check.level;
@@ -232,6 +270,12 @@ async function generateSummary(env, eli, log, defer, { takeSlot = async () => tr
       aiError = true;
       // Darmowa pula Workers AI na dziś się skończyła: następny model też nie odpowie
       if (/4006|daily free allocation/.test(String(e))) return { error: 'limit', status: 429 };
+      if (isGone(e)) gone.push(model.id);
+      if (gone.length === queue.length && gone.length < 4) {
+        const next = await successor(env, gone);
+        log('nowy model', next?.id || 'brak');
+        if (next) queue.push(next);
+      }
     }
   }
   if (!verified) return { error: aiError ? 'ai_unavailable' : 'bad_output', status: aiError ? 503 : 502 };
@@ -336,7 +380,7 @@ const sameFacts = (a, b) => typeof b === 'string' && b && digits(a) === digits(b
 export async function proofread(env, model, o, log) {
   try {
     const messages = [{ role: 'system', content: PROOF_PROMPT }, { role: 'user', content: JSON.stringify(o) }];
-    const out = await env.AI.run(model.id, { messages, max_tokens: 2500, temperature: 0, chat_template_kwargs: { enable_thinking: false } });
+    const out = await env.AI.run(model.id, { messages, max_tokens: model.next ? model.maxTokens : 2500, temperature: 0, ...thinkingOff(model) });
     let raw = out?.response ?? out?.choices?.[0]?.message?.content ?? '';
     if (typeof raw !== 'string') raw = JSON.stringify(raw);
     const fixed = parseSummary(raw);
@@ -379,7 +423,7 @@ const CHECKS = {
  * Błędne zdanie zastępuje poprawka, a gdy jej nie ma albo powołuje się na coś spoza aktu, zdanie znika.
  * Zwraca { summary, level }; bez udanej kontroli rzuca błąd, więc wyjaśnienie nie jest pokazywane.
  */
-export async function verify(env, o, source, log, levels = ['quick', 'quick']) {
+export async function verify(env, o, source, log, levels = ['quick', 'quick'], model = MODELS[0]) {
   const claims = [o.czego, ...o.zmiany, ...o.pytania.map(p => `${p.q} ${p.a}`)];
   const messages = [
     { role: 'system', content: VERIFY_PROMPT },
@@ -392,7 +436,7 @@ export async function verify(env, o, source, log, levels = ['quick', 'quick']) {
     let timer;
     try {
       const raw = await Promise.race([
-        askStreaming(env, MODELS[0].id, { messages, max_tokens: maxTokens, temperature: 0, chat_template_kwargs: { enable_thinking: thinking } }),
+        askStreaming(env, model.id, { messages, max_tokens: Math.max(maxTokens, model.maxTokens), temperature: 0, ...(thinking ? thinkingOn(model) : thinkingOff(model)) }),
         new Promise((_, no) => { timer = setTimeout(() => no(new Error('za długo')), timeout); }),
       ]);
       const verdicts = parseVerdicts(raw, claims.length);
@@ -443,7 +487,7 @@ export async function recheckIfDue(env, now = Date.now()) {
   const act = await actText(env, eli, log);
   let check = null;
   if (!act.error) {
-    try { check = await verify(env, stored, act.text, log, ['deep']); } catch { /* spróbujemy jeszcze raz */ }
+    try { check = await verify(env, stored, act.text, log, ['deep'], (await activeModels(env))[0]); } catch { /* spróbujemy jeszcze raz */ }
   }
   if (!check) {
     // Po trzech nieudanych próbach ustępuje miejsca następnym

@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/sprawdz.mjs', '.github/workflows/sprawdzanie.yml']
+    paths: ['.github/sprawdz.mjs', 'worker/zp-kontrola.js', '.github/workflows/sprawdzanie.yml']
 
 permissions:
   contents: read
