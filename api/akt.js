@@ -35,6 +35,7 @@ export default async function handler(req, res) {
     return notFound(res, 'Nie ma takiego aktu');
   }
 
+  if (req.query.widok === 'tekst' && year < 2025) return notFound(res, 'Nie ma takiego tekstu');
   if (req.query.widok === 'tekst') return textHandler(res, `DU/${year}/${pos}`);
   if (req.query.widok === 'wyjasnienie') return summaryHandler(req, res, `DU/${year}/${pos}`);
 

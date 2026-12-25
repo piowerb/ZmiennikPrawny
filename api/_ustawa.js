@@ -2,6 +2,7 @@
 // Obsługuje ją funkcja api/akty.js, bo darmowy plan Vercel pozwala na 12 funkcji.
 // Sejm podaje przy ustawie wszystkie akty, które ją zmieniają, razem z dniem, od którego zmiana działa – także w przyszłości.
 
+import { getCache } from '@vercel/functions';
 import {
   LANDING, SITE, actPath, actUrl, category, clip, daysBetween, dni, esc, fetchAct, fetchCachedSummary, fmtDate, group, isapUrl, listTitle, notFound, page,
   plural, row, send, signature, todayPl,
@@ -50,10 +51,22 @@ export async function lawHandler(req, res) {
 
 const json = (res, data, headers) => send(res, 200, JSON.stringify(data), 'application/json', 10800, headers);
 
+/** Tytuł dla wyszukiwarki; Google ucina po około 60 znakach, więc przy długich nazwach skrót idzie na początek, a nazwa serwisu odpada. */
+export function pageTitle({ name, short }) {
+  const base = short ? `${short.charAt(0).toUpperCase()}${short.slice(1)}: zmiany i aktualny tekst – ${name.charAt(0).toLowerCase()}${name.slice(1)}` : `${name}: zmiany i aktualny tekst`;
+  return base.length > 60 ? base : `${base} | ZmiennikPrawny`;
+}
+
 /** Nocne odświeżanie porównań (crons w vercel.json). Każde wywołanie bierze swoją część ustaw i kończy przed limitem czasu. */
 async function refresh(req, res) {
-  const part = Number(req.query.czesc) || 0, start = Date.now(), done = [];
-  for (const law of LAWS.filter((_, i) => i % PARTS === part % PARTS)) {
+  const part = Math.abs(Math.trunc(Number(req.query.czesc) || 0)) % PARTS, start = Date.now(), done = [];
+  // Adres jest publiczny, a przeliczanie długie, więc każda część rusza najwyżej raz na 12 godzin
+  const lock = getCache({ namespace: 'odswiezanie' });
+  try {
+    if (await lock.get(String(part))) return send(res, 200, 'już dziś odświeżone\n', 'text/plain', 0, { 'Cache-Control': 'no-store' });
+    await lock.set(String(part), 1, { ttl: 12 * 3600 });
+  } catch { /* bez pamięci odświeżamy jak zwykle */ }
+  for (const law of LAWS.filter((_, i) => i % PARTS === part)) {
     if (Date.now() - start > 40000) break;
     try {
       const a = await fetchAct(law.year, law.pos), pdf = a?.title && unifiedText(law, a);
@@ -151,7 +164,7 @@ ${fact('Źródło', `<a href="${isapUrl(law)}" rel="noopener">Strona ustawy w IS
 </aside></div>`;
 
   return page({
-    title: `${law.name}${law.short ? ` (${law.short})` : ''}: zmiany, aktualny tekst i co się zmieni | ZmiennikPrawny`,
+    title: pageTitle(law),
     description: `${law.name}: ${next ? `najbliższa zmiana ${fmtDate(next.date)}` : last ? `ostatnia zmiana ${fmtDate(last.date)}` : 'historia zmian'}. ${n} ${plural(n, 'zmiana', 'zmiany', 'zmian')} od ${since} roku, aktualny tekst i teksty jednolite.`,
     path: `/ustawa/${law.slug}`,
     image: `${SITE}/og/ustawa/${law.slug}`,
