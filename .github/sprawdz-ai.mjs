@@ -27,7 +27,7 @@ let checked = 0, refs = 0, numbers = 0, badRefs = 0, badNumbers = 0;
 for (const a of all) {
   if (checked >= LIMIT) break;
   const s = await json(`${APP}/wyjasnienie/${a.ELI}`).catch(() => null);
-  if (!s?.czego) continue;
+  if (!s?.czego) { if (/^Ustawa/i.test(a.type || a.title)) console.log(`BEZ WYJAŚNIENIA ${a.ELI} ogłoszona ${a.promulgation || '?'} | ${a.title.slice(0, 110)}`); continue; }
   let lines;
   try { lines = linesOf(await readPdf(`${SEJM}/${a.ELI}/text.pdf`)); } catch (e) { console.log(`POMINIĘTY ${a.ELI} ${e.message}`); continue; }
   checked++;
