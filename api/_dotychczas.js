@@ -17,21 +17,22 @@ const raised = s => s.replace(/\^(\d+)/g, (_, n) => [...n].map(d => SUP[d]).join
 
 const bare = s => plain(s).toLowerCase().replace(/[^\p{L}\d]+/gu, '');
 /** Nowe brzmienia przytoczone w akcie: „otrzymuje brzmienie: „…””, „zastępuje się wyrazami „…””. @param {string} act */
-export const newWordings = act => [...act.matchAll(/(?:brzmieni[eu]|wyraz(?:ami|em|y)):?\s*„([^”]+)”/g)].map(m => bare(m[1])).filter(t => t.length >= 12);
+export const newWordings = act => [...act.matchAll(/(?:brzmieni[eu]|wyraz(?:ami|em|y)):?\s*„([^”]+)”/g)].map(m => bare(m[1]));
 
 /** Zmieniane miejsca jednej ustawy: przepis, jego stare brzmienie i początek wyliczenia, do którego należy.
  *  Gdy ustawa już obowiązuje, tekst jednolity bywa po zmianie. Takie miejsce pomijamy, bo AI uznałoby, że nic się nie zmieniło. */
 export function lines(found, law, wordings = []) {
+  const already = t => wordings.some(w => w.length >= 40 && bare(t).includes(w));
+  const applied = c => c.after && (bare(c.before) === bare(c.after) || (already(c.before) && bare(c.after).length >= bare(c.before).length));
   const out = [], intros = new Set(), arts = new Map(), whole = new Set(found.map(c => `${c.art}|${c.path}`));
   for (const c of found) {
     if (!c.art) continue;
     if (c.literal) {   // polecenia nie udało się wykonać, ale wiadomo, którego przepisu dotyczy
       const old = law.filter(p => p.art === c.art && (!c.path || p.path === c.path || p.path.startsWith(`${c.path} `))).map(p => p.t).join(' ');
-      const done = wordings.some(w => bare(old).includes(w));
-      if (old && !done) out.push({ key: `${c.art}|${c.path}`, text: `art. ${c.art} ${c.path}: ${cut(old, CHANGED)}` });
+      if (old && !already(old)) out.push({ key: `${c.art}|${c.path}`, text: `art. ${c.art} ${c.path}: ${cut(old, CHANGED)}` });
       continue;
     }
-    if (!c.before) continue;
+    if (!c.before || applied(c)) continue;
     const gone = !c.after, unit = c.path.match(/^(?:§|ust\.) \S+/)?.[0] || '';
     // Uchylony cały artykuł to jeden wpis, a nie osobny dla każdego ustępu
     if (gone && found.every(x => x.art !== c.art || !x.after)) {

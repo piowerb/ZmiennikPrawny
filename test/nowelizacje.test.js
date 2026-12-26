@@ -3,7 +3,8 @@
 
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { expand, readAmendment } from '../api/_nowela.js';
+import { expand, plainText, readAmendment } from '../api/_nowela.js';
+import { lines, newWordings } from '../api/_dotychczas.js';
 
 const KODEKS = { title: 'Ustawa z dnia 2 marca 2020 r. o przykładach', announcementDate: '2020-03-02' };
 const TEKST = [
@@ -140,4 +141,15 @@ describe('od kiedy działa zmiana', () => {
 describe('wyliczenia przepisów', () => {
   const przypadki = { '5 i 6': ['5', '6'], '1–4': ['1', '2', '3', '4'], '1a–1c': ['1a', '1b', '1c'], 'a–c': ['a', 'b', 'c'], '2, 4 oraz 7': ['2', '4', '7'], 12: ['12'] };
   for (const [zapis, lista] of Object.entries(przypadki)) test(zapis, () => assert.deepEqual(expand(zapis), lista));
+});
+
+describe('stare brzmienie dla AI, gdy ustawa już obowiązuje', () => {
+  const ZDANIE = 'Wykaz ten obowiązuje od dnia 1 stycznia 2023 do dnia 30 czerwca 2029.';
+  const zmiana = stare => {
+    const law = [{ art: '5', path: '', t: `Art. 5. Wykaz ogłasza się co roku. ${stare}` }];
+    const strony = pdf([`1) w art. 5 zdanie drugie otrzymuje brzmienie: „${ZDANIE}”.`]);
+    return lines(readAmendment(strony, KODEKS, law, '2027-01-01'), law, newWordings(plainText(strony)));
+  };
+  test('tekst z naniesioną zmianą jest pomijany', () => assert.deepEqual(zmiana(ZDANIE), []));
+  test('prawdziwe stare brzmienie zostaje', () => assert.match(zmiana('Wykaz ten obowiązuje do dnia 30 czerwca 2027.')[0], /2027/));
 });
