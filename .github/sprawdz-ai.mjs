@@ -8,6 +8,15 @@ import { checkRef, linesOf, REF } from '../api/_przepisy.js';
 
 const APP = 'https://app.zmiennikprawny.pl', WORKER = 'https://ai.zmiennikprawny.pl', SEJM = 'https://api.sejm.gov.pl/eli/acts';
 const json = async url => { const r = await fetch(url, { signal: AbortSignal.timeout(30000) }); return r.ok ? r.json() : null; };
+/** Gotowe wyjaśnienie prosto z Workera, żeby nie zużywać procesora na Vercelu. Worker hamuje szybkie serie, więc wtedy czekamy. */
+async function ready(eli) {
+  for (let i = 0; ; i++) {
+    const r = await fetch(`${WORKER}/summary?eli=${eli}&cached=1`, { signal: AbortSignal.timeout(30000) });
+    if (r.ok) return r.json();
+    if (r.status === 404 || i === 4) { if (r.status !== 404) console.log(`WORKER ${eli} ${r.status}`); return null; }
+    await new Promise(done => setTimeout(done, 20000));
+  }
+}
 const LIMIT = Number(process.env.ILE) || 60;
 const SHOW = (process.env.POKAZ || '').split(',').filter(Boolean);   // numery aktów, przy których wypisać całe wyjaśnienie
 
@@ -26,7 +35,7 @@ const all = [...new Map([...items, ...acts].map(a => [a.ELI, a])).values()].filt
 let checked = 0, refs = 0, numbers = 0, badRefs = 0, badNumbers = 0;
 for (const a of all) {
   if (checked >= LIMIT) break;
-  const s = await json(`${WORKER}/summary?eli=${a.ELI}&cached=1`).catch(() => null);
+  const s = await ready(a.ELI).catch(() => null);
   if (!s?.czego) { if (/^Ustawa/i.test(a.type || a.title)) console.log(`BEZ WYJAŚNIENIA ${a.ELI} ogłoszona ${a.promulgation || '?'} | ${a.title.slice(0, 110)}`); continue; }
   let lines;
   try { lines = linesOf(await readPdf(`${SEJM}/${a.ELI}/text.pdf`)); } catch (e) { console.log(`POMINIĘTY ${a.ELI} ${e.message}`); continue; }
