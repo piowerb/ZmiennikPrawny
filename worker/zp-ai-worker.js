@@ -12,8 +12,8 @@
 
 // Główny i zapasowy
 const MODELS = [
-  { id: '@cf/google/gemma-4-26b-a4b-it', label: 'Gemma 4 26B', maxTokens: 4000 },
-  { id: '@cf/zai-org/glm-4.7-flash', label: 'GLM-4.7 Flash', maxTokens: 4000 },
+  { id: '@cf/google/gemma-4-26b-a4b-it', label: 'Gemma 4 26B', maxTokens: 4000, neurons: [9.1, 27.3] },
+  { id: '@cf/zai-org/glm-4.7-flash', label: 'GLM-4.7 Flash', maxTokens: 4000, neurons: [5.5, 36.4] },
 ];
 // Cloudflare wycofuje modele co kilka miesięcy. Gdy znikną oba powyższe, Worker sam bierze pierwszy pasujący z tej listy.
 const SUCCESSORS = [/^@cf\/google\/gemma-\d+-(1[2-9]|[2-4]\d)b/, /^@cf\/openai\/gpt-oss-\d{3}b/, /^@cf\/qwen\/qwen[\d.]+-(2|3)\db/, /^@cf\/mistralai\/mistral-small/, /^@cf\/zai-org\/glm-.*flash/];
@@ -25,6 +25,12 @@ const MAX_DAYS = 90;
 const PINNED = new Set(['DU/2026/1530']);
 const MAX_CHARS = 60000;
 const DAILY_LIMIT = 150;
+// Darmowa pula to 10 000 neuronów. Po jej wyczerpaniu Cloudflare odmawiał przez całą dobę (25–26.12.2026), a nie tylko do północy,
+// dlatego Worker sam liczy zużycie z ostatnich 24 godzin i zatrzymuje się wcześniej. Zadania w tle mają mniejszy przydział niż użytkownicy.
+const POOL_USERS = 8500;
+const POOL_BACKGROUND = 6000;
+const POOL_KEY = 'ai:use';
+const NEURONS_UNKNOWN = [35, 75]; // na 1000 tokenów wejścia i wyjścia, z zapasem dla modelu-następcy
 const CLIENT_LIMIT = 20; // nowe wyjaśnienia na dobę z jednego adresu IP
 const CACHE_TTL = 60 * 60 * 24 * 180; // 180 dni
 const SEJM = 'https://api.sejm.gov.pl/eli/acts';
@@ -237,6 +243,30 @@ async function previousText(eli, log) {
   }
 }
 
+// ── Zużycie darmowej puli AI ─────────────────────────────────────────────────
+
+let unsaved = 0; // neurony zużyte od ostatniego zapisu
+
+/** Dolicza koszt jednej odpowiedzi modelu; bez danych o tokenach szacuje go z długości tekstu. */
+export function countNeurons(model, usage, inChars = 0, outChars = 0) {
+  const [perIn, perOut] = model.neurons || NEURONS_UNKNOWN;
+  const cost = (usage?.prompt_tokens ?? inChars / 3) / 1000 * perIn + (usage?.completion_tokens ?? outChars / 3) / 1000 * perOut;
+  unsaved += cost;
+  return cost;
+}
+
+/** Ile neuronów poszło przez ostatnie 24 godziny. Przy okazji zapisuje to, co doszło. */
+export async function poolUsed(env, now = Date.now()) {
+  const hour = Math.floor(now / 36e5), added = unsaved;
+  unsaved = 0;
+  const use = Object.fromEntries(Object.entries(await env.CACHE.get(POOL_KEY, 'json') || {}).filter(([h]) => Number(h) > hour - 24));
+  if (added) {
+    use[hour] = Math.round((use[hour] || 0) + added);
+    await env.CACHE.put(POOL_KEY, JSON.stringify(use), { expirationTtl: 60 * 60 * 48 });
+  }
+  return Object.values(use).reduce((a, b) => a + b, 0);
+}
+
 /** Zwraca { result } albo { error, status }. `deep`: dokładna kontrola, na którą nikt nie czeka (przygotowanie z góry). */
 async function generateSummary(env, eli, log, defer, { takeSlot = async () => true, deep = false } = {}) {
   const key = `sum:${PROMPT_VERSION}:${eli}`;
@@ -251,7 +281,7 @@ async function generateSummary(env, eli, log, defer, { takeSlot = async () => tr
 
   const dayKey = `gen:${new Date().toISOString().slice(0, 10)}`;
   const used = parseInt((await env.CACHE.get(dayKey)) || '0', 10);
-  if (used >= DAILY_LIMIT) return { error: 'limit', status: 429 };
+  if (used >= DAILY_LIMIT || await poolUsed(env) >= (deep ? POOL_BACKGROUND : POOL_USERS)) return { error: 'limit', status: 429 };
 
   const act = await actText(env, eli, log, takeSlot);
   if (act.error) return act;
@@ -273,6 +303,7 @@ async function generateSummary(env, eli, log, defer, { takeSlot = async () => tr
       const out = await env.AI.run(model.id, { messages, max_tokens: model.maxTokens, temperature: 0.2, ...thinkingOff(model) });
       let raw = out?.response ?? out?.choices?.[0]?.message?.content ?? '';
       if (typeof raw !== 'string') raw = JSON.stringify(raw);
+      countNeurons(model, out?.usage, messages[0].content.length + messages[1].content.length, raw.length);
       parsed = checkSummary(parseSummary(raw), text);
       log(`model ${model.label}`, parsed ? 'OK' : `zła odpowiedź: ${raw.slice(0, 200)}`);
       if (!parsed) continue;
@@ -286,7 +317,10 @@ async function generateSummary(env, eli, log, defer, { takeSlot = async () => tr
       log(`model ${model.label} BŁĄD`, String(e && e.message || e));
       aiError = true;
       // Darmowa pula Workers AI na dziś się skończyła: następny model też nie odpowie
-      if (/4006|daily free allocation/.test(String(e))) return { error: 'limit', status: 429 };
+      if (/4006|daily free allocation/.test(String(e))) {
+        defer(poolUsed(env));
+        return { error: 'limit', status: 429 };
+      }
       if (isGone(e)) gone.push(model.id);
       if (gone.length === queue.length && gone.length < 4) {
         const next = await successor(env, gone);
@@ -295,6 +329,7 @@ async function generateSummary(env, eli, log, defer, { takeSlot = async () => tr
       }
     }
   }
+  defer(poolUsed(env));
   if (!verified) return { error: aiError ? 'ai_unavailable' : 'bad_output', status: aiError ? 503 : 502 };
 
   const result = {
@@ -400,6 +435,7 @@ export async function proofread(env, model, o, log) {
     const out = await env.AI.run(model.id, { messages, max_tokens: model.next ? model.maxTokens : 2500, temperature: 0, ...thinkingOff(model) });
     let raw = out?.response ?? out?.choices?.[0]?.message?.content ?? '';
     if (typeof raw !== 'string') raw = JSON.stringify(raw);
+    countNeurons(model, out?.usage, PROOF_PROMPT.length + messages[1].content.length, raw.length);
     const fixed = parseSummary(raw);
     if (!fixed || fixed.zmiany.length !== o.zmiany.length || fixed.pytania.length !== o.pytania.length) return o;
     const pick = (a, b) => (sameFacts(a, b) ? b : a);
@@ -431,9 +467,10 @@ Odpowiedz WYŁĄCZNIE poprawnym obiektem JSON:
 // W próbie na zdaniach ze znanymi błędami GLM przepuszczał odwrócony sens, a Gemma z rozumowaniem wyłapała wszystkie sześć.
 // Rozumowanie trwa jednak 2–3 minuty, więc gdy ktoś czeka na wyjaśnienie, najpierw jest szybka kontrola, a dokładna robi się potem w tle.
 // Szybka tylko usuwa podejrzane zdania: w próbie jej własna poprawka odwróciła sens dobrego zdania.
+// Dokładna dostaje po 3 zdania: przy 8–9 naraz samo rozumowanie zużywało całą odpowiedź i wynik był pusty (5 z 7 prób).
 const CHECKS = {
-  deep: { thinking: true, maxTokens: 9000, timeout: 300000 },
-  quick: { thinking: false, maxTokens: 5000, timeout: 60000 },
+  deep: { thinking: true, maxTokens: 8000, timeout: 280000, batch: 3 },
+  quick: { thinking: false, maxTokens: 5000, timeout: 60000, batch: 100 },
 };
 
 /**
@@ -443,29 +480,36 @@ const CHECKS = {
  */
 export async function verify(env, o, source, log, levels = ['quick', 'quick'], model = MODELS[0]) {
   const claims = [o.czego, ...o.zmiany, ...o.pytania.map(p => `${p.q} ${p.a}`)];
-  const messages = [
-    { role: 'system', content: VERIFY_PROMPT },
-    { role: 'user', content: `TEKST AKTU:\n${source}\n\nZDANIA:\n${claims.map((c, i) => `${i + 1}. ${c}`).join('\n')}` },
-  ];
   let reason = 'zła odpowiedź';
   for (const level of levels) {
-    const { thinking, maxTokens, timeout } = CHECKS[level];
+    const { thinking, maxTokens, timeout, batch } = CHECKS[level];
     const name = `kontrola ${thinking ? 'dokładna' : 'szybka'}`;
-    let timer;
+    const check = async part => {
+      const messages = [
+        { role: 'system', content: VERIFY_PROMPT },
+        { role: 'user', content: `TEKST AKTU:\n${source}\n\nZDANIA:\n${part.map((c, i) => `${i + 1}. ${c}`).join('\n')}` },
+      ];
+      let timer;
+      try {
+        const raw = await Promise.race([
+          askStreaming(env, model, { messages, max_tokens: Math.max(maxTokens, model.maxTokens), temperature: 0, ...(thinking ? thinkingOn(model) : thinkingOff(model)) }),
+          new Promise((_, no) => { timer = setTimeout(() => no(new Error('za długo')), timeout); }),
+        ]);
+        const verdicts = parseVerdicts(raw, part.length);
+        if (!verdicts) throw new Error(`zła odpowiedź: ${raw.slice(0, 200) || 'pusta'}`);
+        return verdicts;
+      } finally {
+        clearTimeout(timer);
+      }
+    };
     try {
-      const raw = await Promise.race([
-        askStreaming(env, model.id, { messages, max_tokens: Math.max(maxTokens, model.maxTokens), temperature: 0, ...(thinking ? thinkingOn(model) : thinkingOff(model)) }),
-        new Promise((_, no) => { timer = setTimeout(() => no(new Error('za długo')), timeout); }),
-      ]);
-      const verdicts = parseVerdicts(raw, claims.length);
-      if (!verdicts) { log(name, `zła odpowiedź: ${raw.slice(0, 200)}`); continue; }
+      const parts = Array.from({ length: Math.ceil(claims.length / batch) }, (_, i) => claims.slice(i * batch, (i + 1) * batch));
+      const verdicts = (await Promise.all(parts.map(check))).flat();
       log(name, `błędne zdania: ${verdicts.filter(v => !v.ok).length} z ${claims.length}`);
       return { summary: applyVerdicts(o, verdicts, source, level === 'deep'), level };
     } catch (e) {
       reason = String(e && e.message || e);
       log(`${name} BŁĄD`, reason);
-    } finally {
-      clearTimeout(timer);
     }
   }
   throw new Error(`kontrola nieudana: ${reason}`);
@@ -476,8 +520,10 @@ export async function verify(env, o, source, log, levels = ['quick', 'quick'], m
  * Całość czytamy naraz i wyłuskujemy treść wyrażeniem: osobne przetwarzanie każdego fragmentu przekracza limit procesora w planie Free.
  */
 async function askStreaming(env, model, options) {
-  const raw = await new Response(await env.AI.run(model, { ...options, stream: true })).text();
+  const raw = await new Response(await env.AI.run(model.id, { ...options, stream: true })).text();
   const parts = [...raw.matchAll(/"(?:response|content)":"((?:[^"\\]|\\.)*)"/g)].map(m => m[1]);
+  const tokens = name => Number([...raw.matchAll(new RegExp(`"${name}":\\s*(\\d+)`, 'g'))].pop()?.[1]) || undefined;
+  countNeurons(model, { prompt_tokens: tokens('prompt_tokens'), completion_tokens: tokens('completion_tokens') ?? options.max_tokens }, options.messages[0].content.length + options.messages[1].content.length);
   return JSON.parse(`"${parts.join('')}"`);
 }
 
@@ -492,7 +538,7 @@ export async function recheckIfDue(env, now = Date.now()) {
   const eli = keys[0].name.slice('check:'.length);
   const countKey = `verify:${new Date(now).toISOString().slice(0, 10)}`;
   const done = parseInt((await env.CACHE.get(countKey)) || '0', 10);
-  if (done >= CHECK_DAILY) return null;
+  if (done >= CHECK_DAILY || await poolUsed(env, now) >= POOL_BACKGROUND) return null;
 
   const log = (step, extra = '') => console.log(`[zp-check] ${eli} ${step} ${extra}`);
   const key = `sum:${PROMPT_VERSION}:${eli}`;
@@ -506,6 +552,7 @@ export async function recheckIfDue(env, now = Date.now()) {
   let check = null;
   if (!act.error) {
     try { check = await verify(env, stored, act.text + await previousText(eli, log), log, ['deep'], (await activeModels(env))[0]); } catch { /* spróbujemy jeszcze raz */ }
+    await poolUsed(env, now);
   }
   if (!check) {
     // Po trzech nieudanych próbach ustępuje miejsca następnym
@@ -1228,6 +1275,8 @@ export async function pregenerateIfDue(env, now = Date.now(), fetchFn = fetch) {
   const used = parseInt(usedRaw || '0', 10);
   const done = parseInt(doneRaw || '0', 10);
   if (done >= PREGEN_DAILY) return `dzienny limit wyjaśnień z góry (${done})`;
+  const pool = await poolUsed(env, now);
+  if (pool >= POOL_BACKGROUND) return `zostawiam pulę AI dla użytkowników (${Math.round(pool)} neuronów w 24 godz.)`;
   if (used >= DAILY_LIMIT - PREGEN_RESERVE) return `zostawiam limit dla użytkowników (${used}/${DAILY_LIMIT})`;
 
   const from = new Date(now - PREGEN_DAYS * 864e5).toISOString().slice(0, 10);
@@ -1248,8 +1297,8 @@ export async function pregenerateIfDue(env, now = Date.now(), fetchFn = fetch) {
   const out = await generateSummary(env, next, (step, extra = '') => console.log(`[zp-pregen] ${next} ${step} ${extra}`), p => pending.push(p), { deep: true });
   await Promise.all(pending);
   if (out.error) {
-    // Nieudany akt czeka 6 godzin, żeby nie wstrzymywać następnych
-    await env.CACHE.put(`skip:${next}`, out.error, { expirationTtl: 60 * 60 * 6 });
+    // Nieudany akt czeka 6 godzin, żeby nie wstrzymywać następnych; wyczerpana pula nie jest winą aktu
+    if (out.error !== 'limit') await env.CACHE.put(`skip:${next}`, out.error, { expirationTtl: 60 * 60 * 6 });
     return `${next}: ${out.error}`;
   }
   await env.CACHE.put(`pregen:${day}`, String(done + 1), { expirationTtl: 60 * 60 * 48 });

@@ -219,6 +219,7 @@ Zbudowane pliki trafią do folderu `dist/`.
 | `wyjasnienia.test.js` | kontroli numerów przepisów w wyjaśnieniach AI |
 | `pobieranie.test.js` | ponawiania pytań, gdy API Sejmu jest wolne albo odmawia |
 | `projekty.test.js` | opisów projektów ustaw na każdym etapie: przed Senatem i po nim, po podpisie, po wecie |
+| `pula-ai.test.js` | pilnowania darmowej puli AI i dokładnej kontroli wyjaśnień |
 | `strony.test.js` | tytułów, plików kalendarza, zabezpieczenia przed wstrzyknięciem kodu i ustawień serwera |
 
 Osobno porównuję wynik programu z tekstami Kancelarii Sejmu: w 821 z 841 zmian (97%) był identyczny.
