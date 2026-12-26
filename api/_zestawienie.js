@@ -6,7 +6,7 @@ import { todayPl } from './_lib.js';
 import { clean, compare, readPdf } from './_brzmienie.js';
 import { readAmendment } from './_nowela.js';
 
-const VERSION = 1;               // zmień, gdy zmieni się sposób odczytu
+const VERSION = 2;               // zmień, gdy zmieni się sposób odczytu
 const DAY = 864e5;
 const MAX_ACTS = 12;             // tyle najnowszych aktów czytamy przy jednej ustawie
 const SEJM = 'https://api.sejm.gov.pl/eli/acts';

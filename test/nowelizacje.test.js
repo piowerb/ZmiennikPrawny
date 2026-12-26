@@ -151,5 +151,10 @@ describe('stare brzmienie dla AI, gdy ustawa już obowiązuje', () => {
     return lines(readAmendment(strony, KODEKS, law, '2027-01-01'), law, newWordings(plainText(strony)));
   };
   test('tekst z naniesioną zmianą jest pomijany', () => assert.deepEqual(zmiana(ZDANIE), []));
+  test('„(Dz. U. z …)” nie kończy zdania', () => {
+    const law = [{ art: '5', path: '', t: 'Art. 5. Wykaz z ustawy o lekach (Dz. U. z 2021 r. poz. 1285, z późn. zm.) ogłasza się co roku. Obowiązuje rok.' }];
+    const [z] = readAmendment(pdf(['1) w art. 5 zdanie drugie otrzymuje brzmienie: „Obowiązuje 2 lata.”.']), KODEKS, law, '2027-01-01');
+    assert.equal(z.after, 'Art. 5. Wykaz z ustawy o lekach (Dz. U. z 2021 r. poz. 1285, z późn. zm.) ogłasza się co roku. Obowiązuje 2 lata.');
+  });
   test('prawdziwe stare brzmienie zostaje', () => assert.match(zmiana('Wykaz ten obowiązuje do dnia 30 czerwca 2027.')[0], /2027/));
 });

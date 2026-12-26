@@ -197,12 +197,12 @@ function quotesOf(text) {
   return out;
 }
 
-/** Podział na zdania; skróty („art.”, „Dz. U.”, „r. poz.”) nie kończą zdania. */
+/** Podział na zdania; skróty („art.”, „(Dz. U.”, „r. poz.”) ani kropka w nawiasie nie kończą zdania. */
 function sentencesOf(text) {
   const out = [];
   let rest = text, from = 0;
   for (const m of text.matchAll(/([^\s.]*)\. (?=[A-ZĄĆĘŁŃÓŚŹŻ])/g)) {
-    if (/^(?:Dz|U|Urz|art|Art|ust|pkt|lit|poz|nr|tzw|np|tj|m\.in|[A-Z]|\d{1,3}[a-z]*|§)$/.test(m[1]) || /(?:^|\s)§ ?\S*$/.test(text.slice(from, m.index + m[1].length))) continue;
+    if (/^(?:Dz|U|Urz|art|Art|ust|pkt|lit|poz|nr|tzw|np|tj|m\.in|[A-Z]|\d{1,3}[a-z]*|§)$/.test(m[1].replace(/^[(„]+/, '')) || /(?:^|\s)§ ?\S*$|\([^()]*$/.test(text.slice(from, m.index + m[1].length))) continue;
     out.push(text.slice(from, m.index + m[0].length - 1));
     from = m.index + m[0].length;
   }
