@@ -90,7 +90,7 @@ async function projectPage(res, termRaw, numberRaw) {
 
   const p = await fetchProcess(term, number);
   if (!p) return notFound(res, `Nie ma projektu ustawy – druk nr ${number}, ${term}. kadencja`);
-  return send(res, 200, renderProject(p), 'text/html', !p.eli && !p.closed ? 3600 : 86400);
+  return send(res, 200, renderProject(p), 'text/html', !p.eli && !p.closed ? 14400 : 86400);
 }
 
 export function renderProject(p, today = todayPl()) {

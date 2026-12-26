@@ -238,6 +238,7 @@
       "permanent": true
     }
   ],
+  "ignoreCommand": "git diff --quiet ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ':!*.md' ':!docs' ':!test' ':!.github' ':!worker'",
   "functions": {
     "api/akt.js": {
       "maxDuration": 60

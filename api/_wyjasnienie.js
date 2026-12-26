@@ -5,6 +5,7 @@ import { getCache } from '@vercel/functions';
 import { fetchCachedSummary, send } from './_lib.js';
 import { readPdf } from './_brzmienie.js';
 import { plainText } from './_nowela.js';
+import { remember } from './_pamiec.js';
 import { fixSummary, reviewSummary } from './_poprawki.js';
 import { checkSummary, linesOf } from './_przepisy.js';
 import { CHECKED } from './_sprawdzone.js';
@@ -36,8 +37,11 @@ export async function checkedSummary(eli) {
 export async function textHandler(res, eli) {
   const headers = { 'X-Robots-Tag': 'noindex' };
   try {
-    const out = plainText(await readPdf(`https://api.sejm.gov.pl/eli/acts/${eli}/text.pdf`));
-    if (out.length < 80) throw new Error('pusty tekst');
+    const out = await remember('tekst', `1|${eli}`, 30 * 86400, async () => {
+      const read = plainText(await readPdf(`https://api.sejm.gov.pl/eli/acts/${eli}/text.pdf`));
+      if (read.length < 80) throw new Error('pusty tekst');
+      return read;
+    });
     return send(res, 200, out, 'text/plain', 30 * 86400, headers);
   } catch (e) {
     console.error('tekst', eli, e);
@@ -57,5 +61,5 @@ export async function summaryHandler(req, res, eli) {
     return send(res, 200, JSON.stringify(await check(eli, fixed) || reviewSummary(eli, fixed)), 'application/json', 0, { 'Cache-Control': 'no-store' });
   }
   const summary = await checkedSummary(eli);
-  return summary ? send(res, 200, JSON.stringify(summary), 'application/json', 3600) : send(res, 404, '{"error":"not_cached"}', 'application/json', 0, { 'Cache-Control': 'no-store' });
+  return summary ? send(res, 200, JSON.stringify(summary), 'application/json', CHECKED[eli] ? 86400 : 10800) : send(res, 404, '{"error":"not_cached"}', 'application/json', 0, { 'Cache-Control': 'no-store' });
 }

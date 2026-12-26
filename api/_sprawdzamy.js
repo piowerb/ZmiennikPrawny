@@ -31,7 +31,7 @@ const moment = date => {
 /** /stan.json – kiedy ostatnio pobraliśmy dane z API Sejmu. Stopka pokazuje z tego godzinę. */
 export async function stateHandler(res) {
   const [latest] = await fetchRecent(30);
-  return send(res, 200, JSON.stringify({ updated: new Date().toISOString(), latest: latest?.ELI }), 'application/json', 600, { 'Access-Control-Allow-Origin': '*' });
+  return send(res, 200, JSON.stringify({ updated: new Date().toISOString(), latest: latest?.ELI }), 'application/json', 1800, { 'Access-Control-Allow-Origin': '*' });
 }
 
 export async function checksHandler(res) {

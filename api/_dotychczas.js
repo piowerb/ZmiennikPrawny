@@ -4,8 +4,10 @@
 import { fetchAct, send, todayPl } from './_lib.js';
 import { compare, plain, readPdf } from './_brzmienie.js';
 import { plainText, readAmendment } from './_nowela.js';
+import { remember } from './_pamiec.js';
 
 const SEJM = 'https://api.sejm.gov.pl/eli/acts';
+const VERSION = 1;         // zmień, gdy zmieni się sposób odczytu
 const MAX_LAWS = 6;
 const MAX_CHARS = 14000;   // tyle jeszcze mieści się w darmowym limicie modelu razem z tekstem aktu
 const REPEALED = 700, CHANGED = 420, INTRO = 220;
@@ -66,13 +68,14 @@ function cited(act, target) {
   });
 }
 
-/** @param {string} eli np. „DU/2026/1541” */
+/** @param {string} eli np. „DU/2026/1541” @returns {Promise<{text:string, full:boolean}>} full: false, gdy części tekstów nie dało się pobrać */
 export async function previousText(eli) {
+  let full = true;
   const [, year, pos] = eli.split('/').map(Number);
   const act = await fetchAct(year, pos);
-  if (!act?.title) return '';
+  if (!act?.title) return { text: '', full: false };
   const ids = (act.references?.['Akty zmienione'] || []).map(r => /^DU\/(\d{4})\/(\d{1,5})$/.exec(r?.id || '')).filter(Boolean).slice(0, MAX_LAWS);
-  if (!ids.length) return '';
+  if (!ids.length) return { text: '', full };
   const pages = await readPdf(`${SEJM}/${eli}/text.pdf`), today = todayPl(), wordings = newWordings(plainText(pages));
   const parts = await Promise.all(ids.map(async ([, y, p]) => {
     try {
@@ -85,17 +88,21 @@ export async function previousText(eli) {
       const law = compare(await readPdf(`${SEJM}/DU/${y}/${p}/text/U/${file}`), today).text;
       const old = lines(readAmendment(pages, target, law, act.entryIntoForce) || [], law, wordings);
       return old.length ? `${nameOf(target)}:\n${old.join('\n')}` : '';
-    } catch (e) { console.error('dotychczas', eli, `${y}/${p}`, e?.message); return ''; }
+    } catch (e) { console.error('dotychczas', eli, `${y}/${p}`, e?.message); full = false; return ''; }
   }));
   // Każda ustawa dostaje sprawiedliwą część miejsca, żeby pierwsza nie wypchnęła pozostałych
-  const full = parts.filter(Boolean);
+  const laws = parts.filter(Boolean);
   let left = MAX_CHARS;
-  return full.sort((a, b) => a.length - b.length).map((t, i) => { const s = t.length > left / (full.length - i) ? t.slice(0, left / (full.length - i)).replace(/\n[^\n]*$/, '') : t; left -= s.length; return s; }).join('\n\n');
+  const text = laws.sort((a, b) => a.length - b.length).map((t, i) => { const s = t.length > left / (laws.length - i) ? t.slice(0, left / (laws.length - i)).replace(/\n[^\n]*$/, '') : t; left -= s.length; return s; }).join('\n\n');
+  return { text, full };
 }
 
 export async function previousHandler(res, eli) {
   const headers = { 'X-Robots-Tag': 'noindex' };
-  try { return send(res, 200, await previousText(eli), 'text/plain', 86400, headers); }
+  try {
+    const { text, full } = await remember('dotychczas', `${VERSION}|${eli}`, 30 * 86400, () => previousText(eli), v => v.full);
+    return send(res, 200, text, 'text/plain', full ? 86400 : 600, headers);
+  }
   catch (e) {
     console.error('dotychczas', eli, e);
     return send(res, 502, '', 'text/plain', 0, headers);

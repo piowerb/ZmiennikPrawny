@@ -43,13 +43,13 @@ export async function lawHandler(req, res) {
   if (req.query.widok === 'porownanie') {
     const pdf = unifiedText(law, a);
     if (!pdf) return notFound(res, 'Ta ustawa nie ma tekstu do porównania');
-    return send(res, 200, comparePage(law, await comparisonFor(law, a, changesOf(a), pdf), pdf), 'text/html', 10800);
+    return send(res, 200, comparePage(law, await comparisonFor(law, a, changesOf(a), pdf), pdf), 'text/html', 43200);
   }
   if (req.query.widok === 'stan') {
     const changes = await withExactDates(law, changesOf(a));
     return json(res, { pdf: unifiedText(law, a), next: nearest(changes) || undefined, last: changes.find(c => c.date <= todayPl())?.date });
   }
-  return send(res, 200, await lawPage(law, a), 'text/html', 21600);
+  return send(res, 200, await lawPage(law, a), 'text/html', 43200);
 }
 
 const json = (res, data, headers) => send(res, 200, JSON.stringify(data), 'application/json', 10800, headers);

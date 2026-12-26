@@ -59,7 +59,7 @@ export default async function handler(req, res) {
   const [summary, titles] = await Promise.all([aiPossible || ageDays <= KEPT_AI_DAYS ? checkedSummary(eli) : null, fetchTitles(relatedIds(a))]);
 
   return send(res, 200, render(a, { today, ageDays, upcoming, aiPossible, summary, titles }), 'text/html',
-    ageDays <= 30 || upcoming ? 3600 : 86400);
+    aiPossible && !summary ? 3600 : ageDays <= 30 || upcoming ? 21600 : 86400);   // na nowe wyjaśnienie czekamy krócej
 }
 
 /**

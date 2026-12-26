@@ -5,6 +5,7 @@ import { getCache } from '@vercel/functions';
 import { todayPl } from './_lib.js';
 import { clean, compare, readPdf } from './_brzmienie.js';
 import { readAmendment } from './_nowela.js';
+import { pack, unpack } from './_pamiec.js';
 
 const VERSION = 2;               // zmień, gdy zmieni się sposób odczytu
 const DAY = 864e5;
@@ -92,9 +93,12 @@ const cache = () => getCache({ namespace: 'porownanie' });
 /** Co musi się zmienić, żeby liczyć od nowa: ustawa w API Sejmu albo minięcie terminu którejś zmiany. */
 const signature = (a, acts, pdf) => [VERSION, a.changeDate, pdf, acts.length, acts.filter(c => c.date <= todayPl()).length].join('|');
 
+/** Wpisy sprzed 26 grudnia 2026 nie są spakowane. */
+const dataOf = kept => kept.data || unpack(kept.zip);
+
 /** Gotowe porównanie z pamięci albo null. Nigdy nie liczy, więc nie spowalnia strony. */
 export async function keptComparison(law) {
-  try { const kept = await cache().get(`${law.year}/${law.pos}`); return kept?.v === VERSION ? kept.data : null; } catch { return null; }
+  try { const kept = await cache().get(`${law.year}/${law.pos}`); return kept?.v === VERSION ? dataOf(kept) : null; } catch { return null; }
 }
 
 /** Porównanie z pamięci, a gdy go nie ma – policzone teraz. `refresh`: nocne odświeżanie, liczy tylko to, co się zmieniło. */
@@ -102,10 +106,10 @@ export async function comparisonFor(law, a, acts, pdf, refresh = false) {
   const key = `${law.year}/${law.pos}`, sign = signature(a, acts, pdf);
   let kept = null;
   try { kept = await cache().get(key); } catch { /* bez pamięci też działa */ }
-  const usable = kept?.v === VERSION && Date.now() - kept.at < 7 * DAY;
-  if (usable && (kept.sign === sign || (!refresh && Date.now() - kept.at < 2 * DAY))) return kept.data;
+  const usable = kept?.v === VERSION && Date.now() - kept.at < 28 * DAY;
+  if (usable && (kept.sign === sign || (!refresh && Date.now() - kept.at < 2 * DAY))) return dataOf(kept);
   const data = await build(a, acts, pdf);
-  try { await cache().set(key, { v: VERSION, sign, at: Date.now(), data }, { ttl: 30 * 86400 }); } catch { /* za duże albo chwilowy błąd */ }
+  try { await cache().set(key, { v: VERSION, sign, at: Date.now(), zip: pack(data) }, { ttl: 30 * 86400 }); } catch { /* za duże albo chwilowy błąd */ }
   return data;
 }
 
