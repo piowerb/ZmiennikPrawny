@@ -7,6 +7,7 @@ import { readPdf } from './_brzmienie.js';
 import { plainText } from './_nowela.js';
 import { fixSummary, reviewSummary } from './_poprawki.js';
 import { checkSummary, linesOf } from './_przepisy.js';
+import { CHECKED } from './_sprawdzone.js';
 
 const VERSION = 6;   // zmień, gdy zmieni się sposób sprawdzania albo lista poprawek
 const cache = () => getCache({ namespace: 'wyjasnienie' });
@@ -19,6 +20,7 @@ async function check(eli, summary) {
 
 /** Gotowe wyjaśnienie po kontroli albo null. */
 export async function checkedSummary(eli) {
+  if (CHECKED[eli]) return { eli, ...CHECKED[eli] };
   const found = await fetchCachedSummary(eli);
   if (!found) return null;
   const summary = fixSummary(eli, found);
@@ -47,7 +49,7 @@ const text = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
 
 /** GET: gotowe wyjaśnienie. POST: sprawdzenie dopiero co utworzonego, które aplikacja dostała z Workera; nic nie zapisujemy. */
 export async function summaryHandler(req, res, eli) {
-  if (req.method === 'POST') {
+  if (req.method === 'POST' && !CHECKED[eli]) {
     const b = req.body;
     if (!b || typeof b !== 'object' || !Array.isArray(b.zmiany) || !Array.isArray(b.pytania)) return send(res, 400, '{"error":"bad_body"}', 'application/json', 0);
     const summary = { czego: text(b.czego, 700), kogo: text(b.kogo, 500), zmiany: b.zmiany.slice(0, 5).map(z => text(z, 400)), pytania: b.pytania.slice(0, 5).map(p => ({ q: text(p?.q, 250), a: text(p?.a, 600) })) };

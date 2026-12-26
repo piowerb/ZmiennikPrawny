@@ -10,6 +10,7 @@ import {
 import { comparisonFor } from './_zestawienie.js';
 import { comparePage } from './_porownanie.js';
 import { reviewSummary } from './_poprawki.js';
+import { CHECKED } from './_sprawdzone.js';
 import { homeExample, nearest, withExactDates } from './_terminy.js';
 import { bank } from './_egzamin.js';
 import { LAWS, lawBySlug, lawTopic } from '../src/shared/ustawy.js';
@@ -108,8 +109,8 @@ async function lawPage(law, a) {
   await Promise.all(named.map(async c => { c.act = await fetchAct(c.year, c.pos, 4000).catch(() => null); }));
   await Promise.all([...future, ...recent.slice(0, WITH_AI)].slice(0, WITH_AI + 2).map(async c => {
     if (c.act?.promulgation && daysBetween(c.act.promulgation, today) <= 270) {
-      const eli = `DU/${c.year}/${c.pos}`, found = await fetchCachedSummary(eli);
-      c.ai = found && reviewSummary(eli, found);
+      const eli = `DU/${c.year}/${c.pos}`, found = CHECKED[eli] || await fetchCachedSummary(eli);
+      c.ai = CHECKED[eli] || (found && reviewSummary(eli, found));
     }
   }));
 

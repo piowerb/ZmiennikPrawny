@@ -4,6 +4,10 @@
 import { LANDING, SITE, actPath, esc, fetchRecent, fmtDate, page, send, signature } from './_lib.js';
 
 const CORRECTIONS = [
+  { date: '2026-12-26', about: 'Nowsze wersje kilku wyjaśnień okazały się słabsze od wcześniej poprawionych, więc wróciły tamte. Przy okazji poprawiliśmy dwa. To też robota modelu AI, a nie prawnika.', acts: [
+    [1591, 'Sieć szpitali', 'Wyjaśnienie podawało, że termin się nie zmienia. Zmienia się: wykaz szpitali przedłużono z 30 czerwca 2027 r. na 30 czerwca 2029 r.'],
+    [1592, 'Kodeks karny wykonawczy', 'Brakowało, co było wcześniej. Dotąd do odbycia mogło zostać najwyżej 6 miesięcy kary, a teraz rok i 6 miesięcy.'],
+  ].map(([pos, name, text]) => ({ year: 2026, pos, name, text })) },
   { date: '2026-12-25', about: 'Porównaliśmy z tekstem aktów ponad 50 gotowych wyjaśnień i w 24 poprawiliśmy zdania błędne, mylące albo zbyt ogólne. Zrobił to dokładniejszy model AI, a nie prawnik. Najważniejsze poprawki:', acts: [
     [1541, 'PIT i CIT', 'Wyjaśnienie nie mówiło, że znika ulga na internet i ulga na ekspansję.'],
     [1703, 'Wychowanie w trzeźwości', 'Brakowało zakazu reklamy alkoholu, także piwa. Nocny zakaz sprzedaży dotyczy zakupów na wynos, a tego też nie było.'],

@@ -4,6 +4,9 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { checkSummary, checkText } from '../api/_przepisy.js';
 import { FIXES, REVIEWED, reviewSummary } from '../api/_poprawki.js';
+import { CHECKED } from '../api/_sprawdzone.js';
+import { checkedSummary } from '../api/_wyjasnienie.js';
+import { lines, newWordings } from '../api/_dotychczas.js';
 import { wordDiff } from '../api/_brzmienie.js';
 import { lead } from '../src/shared/tytul.js';
 
@@ -46,4 +49,28 @@ describe('różnice słowo po słowie', () => {
     const d = wordDiff(a, b), bez = znak => d.filter(x => x.k !== znak).map(x => x.t).join(' ');
     assert.deepEqual([bez('+'), bez('-')], [a, b]);
   });
+});
+
+describe('sprawdzone wyjaśnienia mają pierwszeństwo', () => {
+  test('są kompletne i gotowe do pokazania', () => {
+    assert.ok(Object.keys(CHECKED).length >= 54);
+    for (const [eli, s] of Object.entries(CHECKED)) {
+      assert.match(eli, /^DU\/20\d{2}\/\d{1,5}$/);
+      assert.ok(s.czego && s.kogo && s.zmiany.length + s.pytania.length, eli);
+      assert.doesNotMatch(JSON.stringify(s), /zmienian(ej ustawy|ego rozporządzenia) zmienian/, eli);
+    }
+  });
+  test('Worker ani aplikacja ich nie nadpiszą', async () => {
+    const kept = globalThis.fetch;
+    globalThis.fetch = () => { throw new Error('nie powinno pytać Workera'); };
+    try { assert.equal((await checkedSummary('DU/2026/1591')).czego, CHECKED['DU/2026/1591'].czego); } finally { globalThis.fetch = kept; }
+  });
+});
+
+describe('stare brzmienie dla AI', () => {
+  const AKT = 'Art. 1. W ustawie w art. 2 w ust. 3 zdanie drugie otrzymuje brzmienie: „Wykaz ten obowiązuje od dnia 1 stycznia 2023 r. do dnia 30 czerwca 2029 r.”.';
+  const miejsce = [{ art: '2', path: 'ust. 3', before: '', after: '', literal: 'x' }];
+  const ustawa = data => [{ art: '2', path: 'ust. 3', t: `3. Wykaz ogłasza się do 30 września. Wykaz ten obowiązuje od dnia 1 stycznia 2023 r. do dnia ${data}.` }];
+  test('tekst już po zmianie nie udaje starego', () => assert.deepEqual(lines(miejsce, ustawa('30 czerwca 2029 r'), newWordings(AKT)), []));
+  test('prawdziwe stare brzmienie zostaje', () => assert.match(lines(miejsce, ustawa('31 grudnia 2026 r'), newWordings(AKT))[0], /31 grudnia 2026/));
 });

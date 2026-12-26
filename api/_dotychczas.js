@@ -15,14 +15,20 @@ const nameOf = a => a.title.replace(/^(Ustawa|Rozporządzenie .*?) z dnia \d{1,2
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
 const raised = s => s.replace(/\^(\d+)/g, (_, n) => [...n].map(d => SUP[d]).join(''));
 
-/** Zmieniane miejsca jednej ustawy: przepis, jego stare brzmienie i początek wyliczenia, do którego należy. */
-function lines(found, law) {
+const bare = s => plain(s).toLowerCase().replace(/[^\p{L}\d]+/gu, '');
+/** Nowe brzmienia przytoczone w akcie: „otrzymuje brzmienie: „…””, „zastępuje się wyrazami „…””. @param {string} act */
+export const newWordings = act => [...act.matchAll(/(?:brzmieni[eu]|wyraz(?:ami|em|y)):?\s*„([^”]+)”/g)].map(m => bare(m[1])).filter(t => t.length >= 12);
+
+/** Zmieniane miejsca jednej ustawy: przepis, jego stare brzmienie i początek wyliczenia, do którego należy.
+ *  Gdy ustawa już obowiązuje, tekst jednolity bywa po zmianie. Takie miejsce pomijamy, bo AI uznałoby, że nic się nie zmieniło. */
+export function lines(found, law, wordings = []) {
   const out = [], intros = new Set(), arts = new Map(), whole = new Set(found.map(c => `${c.art}|${c.path}`));
   for (const c of found) {
     if (!c.art) continue;
     if (c.literal) {   // polecenia nie udało się wykonać, ale wiadomo, którego przepisu dotyczy
       const old = law.filter(p => p.art === c.art && (!c.path || p.path === c.path || p.path.startsWith(`${c.path} `))).map(p => p.t).join(' ');
-      if (old) out.push({ key: `${c.art}|${c.path}`, text: `art. ${c.art} ${c.path}: ${cut(old, CHANGED)}` });
+      const done = wordings.some(w => bare(old).includes(w));
+      if (old && !done) out.push({ key: `${c.art}|${c.path}`, text: `art. ${c.art} ${c.path}: ${cut(old, CHANGED)}` });
       continue;
     }
     if (!c.before) continue;
@@ -66,7 +72,7 @@ export async function previousText(eli) {
   if (!act?.title) return '';
   const ids = (act.references?.['Akty zmienione'] || []).map(r => /^DU\/(\d{4})\/(\d{1,5})$/.exec(r?.id || '')).filter(Boolean).slice(0, MAX_LAWS);
   if (!ids.length) return '';
-  const pages = await readPdf(`${SEJM}/${eli}/text.pdf`), today = todayPl();
+  const pages = await readPdf(`${SEJM}/${eli}/text.pdf`), today = todayPl(), wordings = newWordings(plainText(pages));
   const parts = await Promise.all(ids.map(async ([, y, p]) => {
     try {
       const target = await fetchAct(Number(y), Number(p));
@@ -76,7 +82,7 @@ export async function previousText(eli) {
         return old.length ? `${nameOf(target)}:\n${old.slice(0, 8).join('\n')}` : '';
       }
       const law = compare(await readPdf(`${SEJM}/DU/${y}/${p}/text/U/${file}`), today).text;
-      const old = lines(readAmendment(pages, target, law, act.entryIntoForce) || [], law);
+      const old = lines(readAmendment(pages, target, law, act.entryIntoForce) || [], law, wordings);
       return old.length ? `${nameOf(target)}:\n${old.join('\n')}` : '';
     } catch (e) { console.error('dotychczas', eli, `${y}/${p}`, e?.message); return ''; }
   }));
