@@ -223,6 +223,19 @@
   ],
   "redirects": [
     {
+      "source": "/:path((?!robots\\.txt).*)",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*(ElevenlabsCrawler|SERankingBacklinksBot|ExaSearchBot-Images).*" }],
+      "destination": "/robots.txt",
+      "permanent": false
+    },
+    {
+      "source": "/akt/:year(1\\d{3}|200\\d|201\\d|202[0-4])/:pos(\\d{1,5})",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*ExaSearchBot.*" }],
+      "destination": "/robots.txt",
+      "permanent": false
+    },
+    { "source": "/og/akt/:year(1\\d{3}|200\\d|201\\d|202[0-4])/:pos(\\d{1,5})", "destination": "/og-image.png", "permanent": false },
+    {
       "source": "/akt/DU/:year(\\d{4})/:pos(\\d{1,5})",
       "destination": "/akt/:year/:pos",
       "permanent": true

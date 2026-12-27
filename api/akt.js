@@ -3,7 +3,7 @@
 // akty zmienione i przyciski do PDF, ISAP, aplikacji i kalendarza.
 
 import {
-  SITE, LANDING, MONTHS, actPath, actUrl, appUrl, category, clip, daysBetween, dni, esc, fetchAct,
+  CARD_DAYS, SITE, LANDING, MONTHS, actPath, actUrl, appUrl, category, clip, daysBetween, dni, esc, fetchAct,
   fmtDate, isapUrl, issuingBody, listTitle, notFound, page, pdfUrl, row, send, serverError, shortTitle,
   entryPlan, entryStages, genderEnding, isConsolidated, isDead, isPartlyInForce, isPending, newerText, signature, slugify, todayPl, topicsOf, STANDARD_GAP,
 } from './_lib.js';
@@ -245,7 +245,7 @@ ${published && published >= '2000' && a.entryIntoForce && (cat.id === 'ustawa' |
 </aside></div>
 `;
 
-  return page({ title, description, path: actPath(a), body: html, jsonLd, robots: indexable(a, { ageDays, upcoming, summary }) ? 'index, follow' : 'noindex, follow', ogType: 'article', back: { href: '/akty', label: 'Nowe akty' }, image: `${SITE}/og/akt/${a.year}/${a.pos}` });
+  return page({ title, description, path: actPath(a), body: html, jsonLd, robots: indexable(a, { ageDays, upcoming, summary }) ? 'index, follow' : 'noindex, nofollow', ogType: 'article', back: { href: '/akty', label: 'Nowe akty' }, image: ageDays <= CARD_DAYS || upcoming ? `${SITE}/og/akt/${a.year}/${a.pos}` : null });
 }
 
 /** Tablica z datą: najważniejsza informacja o akcie, a pod nią terminy przepisów, które wchodzą w życie wcześniej albo później. */

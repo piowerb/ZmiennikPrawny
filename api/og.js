@@ -10,7 +10,7 @@
 import { readFileSync } from 'node:fs';
 import satori from 'satori';
 import { Resvg, initWasm } from '@resvg/resvg-wasm';
-import { category, fetchAct, fmtDate, isDead, shortTitle, signature } from './_lib.js';
+import { CARD_DAYS, category, daysBetween, fetchAct, fmtDate, isDead, shortTitle, signature } from './_lib.js';
 import { fetchProcess } from './_projekty.js';
 import { DOMAINS, find, plainQ } from './_egzamin.js';
 import { changesOf } from './_ustawa.js';
@@ -71,6 +71,7 @@ export async function actCard(year, pos) {
   const cat = category(a.type, a.title);
   const e = isDead(a) ? null : a.entryIntoForce;
   const today = new Date().toISOString().slice(0, 10);
+  if (daysBetween(a.promulgation || `${year}-01-01`, today) > CARD_DAYS && !(e >= today)) return null;
   return card({
     sig: signature(a),
     title: shortTitle(a.title).replace(/ - /g, ' – '),
@@ -91,7 +92,7 @@ export async function lawCard(slug, comparison) {
 
 export async function projectCard(term, number) {
   const p = await fetchProcess(term, number);
-  if (!p) return null;
+  if (!p || p.eli || p.closed) return null;   // zakończone prace mają zwykły obrazek
   return card({
     sig: `Druk nr ${p.number}`,
     title: p.title,
@@ -105,7 +106,7 @@ export default async function handler(req, res) {
   const fallback = () => {
     res.statusCode = 302;
     res.setHeader('Location', '/og-image.png');
-    res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=3600');
+    res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=604800');
     res.end();
   };
   try {

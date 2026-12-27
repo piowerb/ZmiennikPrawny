@@ -199,6 +199,8 @@ export const fmtDate = iso => (iso ? new Intl.DateTimeFormat('pl-PL', { day: 'nu
 /** 20.11.2026 – jak w aplikacji. */
 export const fmtNum = iso => (iso ? String(iso).slice(0, 10).split('-').reverse().join('.') : '');
 export const fmtShort = iso => (iso ? new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(asDate(iso)) : '');
+/** Własny obrazek podglądu mają tylko świeże i nadchodzące akty. Rysowanie to najdroższa praca serwera, a roboty pobierały go do każdego aktu z archiwum. */
+export const CARD_DAYS = 120;
 export const daysBetween = (fromIso, toIso) => Math.round((asDate(toIso) - asDate(fromIso)) / 864e5);
 export const dni = n => (n === 1 ? '1 dzień' : `${n} dni`);
 

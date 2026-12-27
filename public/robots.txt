@@ -1,10 +1,33 @@
 # app.zmiennikprawny.pl
 # Strony aktów (/akt/…), projektów (/projekt/…), pytań egzaminacyjnych (/egzamin/…), listy i /dla-stron są dla wyszukiwarek.
 # Strona główna aplikacji (/) też jest w indeksie, żeby wyniki miały ikonkę i nazwę.
+User-agent: Googlebot
+User-agent: Bingbot
+User-agent: facebookexternalhit
+User-agent: LinkedInBot
+User-agent: Twitterbot
+Allow: /
+Disallow: /api/
+Disallow: /widzet
+
+# Zbierają treści albo linki na masową skalę i zużywają darmowy limit serwera
+User-agent: ElevenlabsCrawler
+User-agent: SERankingBacklinksBot
+User-agent: ExaSearchBot-Images
+Disallow: /
+
+# Archiwum aktów sprzed 2025 roku jest dla ludzi. Oryginały są w API Sejmu: https://api.sejm.gov.pl/eli.html
 User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /widzet
-Allow: /og/
+Disallow: /akt/1
+Disallow: /akt/200
+Disallow: /akt/201
+Disallow: /akt/2020
+Disallow: /akt/2021
+Disallow: /akt/2022
+Disallow: /akt/2023
+Disallow: /akt/2024
 
 Sitemap: https://app.zmiennikprawny.pl/sitemap-akty.xml

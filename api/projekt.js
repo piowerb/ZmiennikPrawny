@@ -141,7 +141,7 @@ ${p.lastStage ? `<div class="fact"><dt>Ostatnia zmiana</dt><dd>${esc(p.lastStage
     body,
     ogType: 'article',
     back: { href: '/projekty', label: 'Wszystkie projekty' },
-    image: `${SITE}/og/projekt/${p.term}/${p.number}`,
+    image: p.eli || p.closed ? null : `${SITE}/og/projekt/${p.term}/${p.number}`,
     jsonLd: [breadcrumbLd([['ZmiennikPrawny', `${LANDING}/`], ['Projekty ustaw', `${SITE}/projekty`], [`Druk nr ${p.number}`, `${SITE}${projectPath(p)}`]])],
   });
 }
