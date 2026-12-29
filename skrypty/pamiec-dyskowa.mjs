@@ -60,6 +60,10 @@ export function politeFetch(real, { gap = 300, pause = 15000 } = {}) {
   };
 }
 
+/** Świeże i nadchodzące akty (rok/pozycja). Tylko one mogą dostać nowe wyjaśnienie AI, więc przy reszcie „nie ma” jest pewne na dłużej. */
+export const fresh = new Set();
+const settledMiss = url => { const m = /\/summary\?eli=DU%2F(\d{4})%2F(\d+)&cached=1$/.exec(url); return m && fresh.size > 0 && !fresh.has(`${m[1]}/${m[2]}`) ? 5 + Number(m[2]) % 10 : 0; };
+
 /** fetch z pamięcią dla ustalonych aktów i z ograniczeniem liczby zapytań naraz do jednego serwera. */
 export function installFetch(dir, limit = 8) {
   const real = globalThis.fetch, worker = politeFetch(real), active = new Map(), waiting = new Map();
@@ -70,8 +74,14 @@ export function installFetch(dir, limit = 8) {
   const leave = host => { const [go, ...rest] = waiting.get(host) || []; waiting.set(host, rest); if (go) go(); else active.set(host, active.get(host) - 1); };
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input?.url || input), host = new URL(url).host, plain = !init.method || init.method === 'GET';
-    if (plain && host === 'ai.zmiennikprawny.pl') return worker(url);
     const file = join(dir, 'sejm', nameOf(url));
+    if (plain && host === 'ai.zmiennikprawny.pl') {
+      const days = settledMiss(url);
+      if (days && await read(file)) return new Response('{"error":"not_cached"}', { status: 404 });
+      const res = await worker(url);
+      if (days && res.status === 404) await write(file, { until: Date.now() + days * DAY });
+      return res;
+    }
     if (plain) { const kept = await read(file); if (kept) return new Response(kept.body, { status: 200, headers: { 'Content-Type': 'application/json' } }); }
     await enter(host);
     try {

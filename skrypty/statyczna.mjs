@@ -4,7 +4,7 @@
 
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { installCache, installFetch } from './pamiec-dyskowa.mjs';
+import { fresh, installCache, installFetch } from './pamiec-dyskowa.mjs';
 import { compileRoutes, filePath, inRange, linksIn, rewriteLinks, withCsp } from './adresy.mjs';
 
 const [dist = 'dist', out = 'strona'] = process.argv.slice(2);
@@ -107,7 +107,7 @@ async function patient(load) {
     }
   }
 }
-const fresh = [...await patient(() => fetchRecent(60)), ...await patient(fetchUpcoming)].map(a => `${a.year}/${a.pos}`);
+for (const a of [...await patient(() => fetchRecent(60)), ...await patient(fetchUpcoming)]) fresh.add(`${a.year}/${a.pos}`);
 for (const id of new Set([...fresh, ...Object.keys(CHECKED).map(e => e.slice(3))])) {
   add(`/akt/${id}`);
   add(`/wyjasnienie/DU/${id}`);
