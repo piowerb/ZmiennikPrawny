@@ -70,11 +70,16 @@ async function save(path, { headers, body }) {
   groups.set(group, (groups.get(group) || 0) + 1);
 }
 
+/** Bez tego awaria Workera po cichu wystawiłaby strony bez wyjaśnień. */
+let summaries = 0;
 async function one(path) {
   for (let i = 1; ; i++) {
     try {
       const r = await render(path);
-      if (r.status === 200) return await save(path, r);
+      if (r.status === 200) {
+        if (path.startsWith('/wyjasnienie/') && !CHECKED[path.slice(13)]) summaries++;
+        return await save(path, r);
+      }
       if (r.status < 500) { stats.brak++; return; }          // 404 albo przekierowanie: nie ma czego zapisywać
       throw new Error(`odpowiedź ${r.status}`);
     } catch (e) {
@@ -133,6 +138,9 @@ await Promise.all(Array.from({ length: PARALLEL }, async () => {
 const appCsp = rules.find(h => h.source === '/').headers.find(h => h.key === 'Content-Security-Policy').value;
 await writeFile(join(out, 'index.html'), withCsp(await readFile(join(out, 'index.html'), 'utf8'), appCsp));
 
+// Czytniki, które zapisały stary adres /rss, dostają ten sam kanał
+await cp(join(out, 'rss.xml'), join(out, 'rss', 'index.html'));
+
 // Adres, który jest zarazem stroną i folderem (/ustawa/pit i /ustawa/pit/porownanie), działa z ukośnikiem na końcu i bez niego
 const folders = new Set([...saved].map(f => dirname(f)));
 for (const f of saved) {
@@ -143,6 +151,7 @@ for (const f of saved) {
 await writeFile(join(out, '404.html'), await readFile('skrypty/404.html', 'utf8'));
 await writeFile(join(out, '.nojekyll'), '');
 console.log(`WYNIK: ${stats.pliki} plików, ${stats.brak} bez treści, ${stats.bledy.length} błędów, ${queue.length} nie zdążyło`);
+console.log(`Wyjaśnienia AI z Workera: ${summaries}`);
 console.log([...groups].sort((a, b) => b[1] - a[1]).map(([g, n]) => `${g}: ${n}`).join(', '));
 for (const f of await readdir(dist, { recursive: true })) saved.add(f);
 const dead = [...links].filter(([l]) => { const f = decodeURIComponent(l.slice(1)); return f && !saved.has(f) && !saved.has(`${f}.html`); });

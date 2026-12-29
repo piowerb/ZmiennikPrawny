@@ -93,9 +93,9 @@ export function AiSummary({ act }: { act: LegalAct }) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 12000);
     let active = true;
-    // Numery przepisów sprawdza api/_wyjasnienie.js; gdyby nie odpowiadało, zostaje wersja prosto z Workera
+    // Plik ma numery przepisów sprawdzone przy budowie strony. Wyjaśnienia młodszego niż ostatnia budowa szukamy w Workerze
     fetch(`/wyjasnienie/${eli}`, { signal: ctrl.signal })
-      .then(r => (r.ok ? r.json() : r.status === 404 ? null : Promise.reject()))
+      .then(r => (r.ok ? r.json() : Promise.reject()))
       .catch(() => (active ? fetch(`${AI_URL}/summary?eli=${encodeURIComponent(eli)}&cached=1`).then(r => (r.ok ? r.json() : null)).catch(() => null) : null))
       .then(data => { if (active) setState(data?.czego ? { kind: 'done', data } : rest); });
     return () => { active = false; clearTimeout(timer); ctrl.abort(); };

@@ -279,7 +279,7 @@ api/                            # programy, które tworzą publiczne strony dla 
 ├── akty.js                     # /akty, /akty/2026/12, /akty/temat/podatki – listy aktów
 ├── sitemap.js                  # /sitemap-akty.xml
 ├── nowe.js                     # /nowe.json – szybka lista na start aplikacji (pamięć CDN)
-├── rss.js                      # /rss?temat=…&rodzaj=…
+├── rss.js                      # /rss.xml, /rss/ustawa.xml, /rss/temat/….xml
 ├── ics.js                      # /akt/2026/1586/kalendarz.ics, /kalendarz, /kalendarz/2027-01-01 i /kalendarz.ics (subskrypcja)
 ├── vacatio.js                  # /vacatio-legis… – monitor vacatio legis i dane CSV
 ├── widzet.js                   # /widzet – widżet do osadzenia (iframe)
@@ -409,11 +409,11 @@ Aplikacja jest narzędziem (`noindex`), ale każdy akt ma też publiczną stron�
 | `/akty` | nowe akty z ostatnich 30 dni i najczęstsze tematy |
 | `/akty/2026/12` | wszystkie akty ogłoszone w danym miesiącu |
 | `/akty/temat/podatki` | nowe akty na dany temat (90 dni) |
-| `/rss`, `/rss?temat=podatek`, `/rss?rodzaj=ustawa` | kanały RSS |
+| `/rss.xml`, `/rss/ustawa.xml`, `/rss/temat/podatki.xml` | kanały RSS |
 | `/widzet?temat=…&liczba=5&motyw=auto` | widżet do osadzenia w `<iframe>` |
 | `/dla-stron` | generator kodu widżetu i lista kanałów RSS |
 | `/kalendarz/2027-01-01` | lista ustaw i rozporządzeń, które wchodzą w życie danego dnia |
-| `/kalendarz`, `/kalendarz.ics?temat=…&rodzaj=ustawa` | kalendarz do subskrypcji (Google, Apple, Outlook): akty w dniu wejścia w życie – nadchodzące i z ostatnich 30 dni, z filtrem tematu i rodzaju |
+| `/kalendarz`, `/kalendarz.ics`, `/kalendarz/ustawa.ics`, `/kalendarz/temat/podatki.ics` | kalendarz do subskrypcji (Google, Apple, Outlook): akty w dniu wejścia w życie – nadchodzące i z ostatnich 30 dni, z filtrem tematu i rodzaju |
 | `/vacatio-legis`, `/vacatio-legis/2026/11` | monitor vacatio legis: ile ustaw i rozporządzeń wchodzi w życie szybciej niż po 14 dniach od ogłoszenia, miesiąc po miesiącu, z podziałem na organy |
 | `/vacatio-legis/dane.csv`, `/vacatio-legis/2026/11/dane.csv` | te same dane w CSV (średniki, UTF-8 – otwiera się w Excelu) |
 | `/projekty` | projekty ustaw w toku, pogrupowane według etapu |

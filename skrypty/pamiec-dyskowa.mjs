@@ -35,9 +35,34 @@ export function keepFor(url, body, now = Date.now()) {
   return (5 + (Number(a.pos) || 0) % 10) * DAY;       // różnie, żeby nie odświeżać wszystkich jednego dnia
 }
 
+/**
+ * Zapytania do naszego Workera: po kolei, w odstępach, a po „za dużo zapytań” (429) z przerwą. Cloudflare odrzuca szybkie serie
+ * i budowa gubiła wtedy gotowe wyjaśnienia AI. Każdy adres pytamy raz na budowę.
+ * @param {typeof fetch} real @param {{gap?: number, pause?: number}} [times]
+ */
+export function politeFetch(real, { gap = 300, pause = 15000 } = {}) {
+  const asked = new Map();
+  let next = 0;
+  const ask = async url => {
+    for (let i = 1; ; i++) {
+      const at = Math.max(Date.now(), next);
+      next = at + gap;
+      await new Promise(go => setTimeout(go, at - Date.now()));
+      const res = await real(url, { signal: AbortSignal.timeout(60000) }).catch(e => { if (i >= 6) throw e; return null; });
+      if (res && ((res.status !== 429 && res.status < 500) || i >= 6)) return { status: res.status, body: await res.text() };
+      next = Math.max(next, Date.now() + pause);
+    }
+  };
+  return async url => {
+    if (!asked.has(url)) asked.set(url, ask(url));
+    const { status, body } = await asked.get(url);
+    return new Response(body, { status, headers: { 'Content-Type': 'application/json' } });
+  };
+}
+
 /** fetch z pamięcią dla ustalonych aktów i z ograniczeniem liczby zapytań naraz do jednego serwera. */
 export function installFetch(dir, limit = 8) {
-  const real = globalThis.fetch, active = new Map(), waiting = new Map();
+  const real = globalThis.fetch, worker = politeFetch(real), active = new Map(), waiting = new Map();
   const enter = async host => {
     if ((active.get(host) || 0) >= limit) await new Promise(go => waiting.set(host, [...(waiting.get(host) || []), go]));
     else active.set(host, (active.get(host) || 0) + 1);
@@ -45,6 +70,7 @@ export function installFetch(dir, limit = 8) {
   const leave = host => { const [go, ...rest] = waiting.get(host) || []; waiting.set(host, rest); if (go) go(); else active.set(host, active.get(host) - 1); };
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input?.url || input), host = new URL(url).host, plain = !init.method || init.method === 'GET';
+    if (plain && host === 'ai.zmiennikprawny.pl') return worker(url);
     const file = join(dir, 'sejm', nameOf(url));
     if (plain) { const kept = await read(file); if (kept) return new Response(kept.body, { status: 200, headers: { 'Content-Type': 'application/json' } }); }
     await enter(host);

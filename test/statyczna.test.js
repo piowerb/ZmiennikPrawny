@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 import { compileRoutes, filePath, inRange, linksIn, rewriteLinks, withCsp } from '../skrypty/adresy.mjs';
-import { keepFor } from '../skrypty/pamiec-dyskowa.mjs';
+import { keepFor, politeFetch } from '../skrypty/pamiec-dyskowa.mjs';
 
 const match = compileRoutes(JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')).rewrites);
 const DZIS = '2026-12-29', S = 'https://app.zmiennikprawny.pl';
@@ -38,5 +38,11 @@ describe('strona w plikach', () => {
     assert.equal(keepFor(url, akt({ promulgation: '2026-12-20' }), now), 0);
     assert.equal(keepFor(url, akt({ entryIntoForce: '2027-06-01' }), now), 0);
     assert.equal(keepFor('https://api.sejm.gov.pl/eli/acts/search?x', '{}', now), 0);
+  });
+  test('po odmowie Workera pytamy jeszcze raz, a o ten sam adres tylko raz', async () => {
+    const statuses = [429, 503, 200]; let calls = 0;
+    const ask = politeFetch(async () => new Response('{"czego":"x"}', { status: statuses[calls++] }), { gap: 1, pause: 5 });
+    const [a, b] = await Promise.all([ask('https://x/1'), ask('https://x/1')]);
+    assert.deepEqual([a.status, await a.json(), b.status, calls], [200, { czego: 'x' }, 200, 3]);
   });
 });
