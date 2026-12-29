@@ -32,6 +32,9 @@ const { items } = await json(`${APP}/nowe.json`);
 const { acts = [] } = await json(`${WORKER}/upcoming`) || {};
 const all = [...new Map([...items, ...acts].map(a => [a.ELI, a])).values()].filter(a => /^(Ustawa|Rozporządzenie)/i.test(a.type || a.title)).sort((a, b) => (b.type === 'Ustawa') - (a.type === 'Ustawa') || b.year - a.year || b.pos - a.pos);
 
+// „pokaz” wskazuje konkretne akty, także starsze niż na liście nowych
+if (SHOW.length) all.splice(0, all.length, ...(await Promise.all(SHOW.map(n => json(`${SEJM}/DU/${n}`)))).filter(Boolean));
+
 let checked = 0, refs = 0, numbers = 0, badRefs = 0, badNumbers = 0;
 for (const a of all) {
   if (checked >= LIMIT) break;
