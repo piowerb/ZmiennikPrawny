@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Nie ma takiej strony – ZmiennikPrawny</title>
+<script>
+// Starsze akty i projekty nie mają własnej strony: otwiera je aplikacja
+var a = /^\/akt\/(\d{4})\/(\d{1,5})\/?$/.exec(location.pathname), p = /^\/projekt\/(\d{1,2})\/([\w-]+)\/?$/.exec(location.pathname);
+if (a) location.replace('/#/DU/' + a[1] + '/' + a[2]);
+else if (p) location.replace('/#/projekt/' + p[1] + '/' + p[2]);
+else if (/^\/rss\/?$/.test(location.pathname)) location.replace('/rss.xml');
+</script>
+<style>body{font:18px/1.5 system-ui,sans-serif;color:#14211b;max-width:36rem;margin:18vh auto 0;padding:0 24px}h1{font-size:2rem;line-height:1.15;letter-spacing:-.02em}a{color:#005130}</style>
+</head><body><h1>Nie ma takiej strony</h1><p>Adres mógł się zmienić. Przejdź do <a href="/">nowych aktów</a> albo do <a href="/ustawy">najważniejszych ustaw</a>.</p></body></html>

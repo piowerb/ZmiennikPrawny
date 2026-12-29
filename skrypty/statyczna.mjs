@@ -1,0 +1,131 @@
+// Gotowa strona w plikach: node skrypty/statyczna.mjs dist strona
+// Uruchamia te same programy z api/, które na Vercelu odpowiadały na każde wejście, i zapisuje ich odpowiedzi.
+// Dzięki temu ani ludzie, ani roboty nie zużywają pracy serwera. Adresy i ich programy są w vercel.json („rewrites”).
+
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { installCache, installFetch } from './pamiec-dyskowa.mjs';
+import { compileRoutes, filePath, linksIn, rewriteLinks, withCsp } from './adresy.mjs';
+
+const [dist = 'dist', out = 'strona'] = process.argv.slice(2);
+const CACHE = process.env.PAMIEC || '.pamiec';
+const ONLY = Number(process.env.ILE) || Infinity;          // do prób: ile stron najwyżej
+const DEADLINE = Date.now() + (Number(process.env.MINUTY) || 50) * 60e3;
+const PARALLEL = 10;
+
+installCache(CACHE);
+installFetch(CACHE);
+
+const { rewrites } = JSON.parse(await readFile('vercel.json', 'utf8'));
+const match = compileRoutes(rewrites);
+const { SITE, todayPl } = await import('../api/_lib.js');
+const { CHECKED } = await import('../api/_sprawdzone.js');
+const FIRST_YEAR = Number(todayPl().slice(0, 4)) - 1;     // starsze akty otwiera aplikacja prosto z API Sejmu
+
+const handlers = new Map();
+const handler = async name => handlers.get(name) ?? handlers.set(name, (await import(`../api/${name}.js`)).default).get(name);
+
+/** Odpowiedź programu z api/ na jeden adres. */
+async function render(path) {
+  const found = match(path);
+  if (!found) return null;
+  const run = await handler(found.name);
+  return new Promise((resolve, reject) => {
+    const headers = {};
+    const res = {
+      statusCode: 200,
+      setHeader(k, v) { headers[k.toLowerCase()] = v; return res; },
+      getHeader: k => headers[k.toLowerCase()],
+      status(c) { res.statusCode = c; return res; },
+      end(body = '') { resolve({ status: res.statusCode, headers, body }); },
+      send(body) { res.end(body); },
+      json(o) { res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.end(JSON.stringify(o)); },
+    };
+    Promise.resolve(run({ method: 'GET', url: path, headers: { host: new URL(SITE).host }, query: found.query }, res)).catch(reject);
+    setTimeout(() => reject(new Error('za długo')), 180e3).unref();
+  });
+}
+
+const allowed = path => {
+  const act = /^\/(?:og\/)?akt\/(\d{4})\//.exec(path);
+  return !!match(path) && !(act && Number(act[1]) < FIRST_YEAR);
+};
+
+const queue = [], seen = new Set(), stats = { pliki: 0, brak: 0, bledy: [] };
+const add = path => { if (!seen.has(path) && allowed(path)) { seen.add(path); queue.push(path); } };
+
+async function save(path, { headers, body }) {
+  const type = headers['content-type'] || '';
+  let content = body;
+  if (type.startsWith('text/html')) {
+    for (const link of linksIn(body, SITE)) add(link);
+    content = withCsp(rewriteLinks(body, SITE, FIRST_YEAR), headers['content-security-policy']);
+  }
+  const file = join(out, filePath(path, type));
+  await mkdir(dirname(file), { recursive: true });
+  await writeFile(file, content);
+  stats.pliki++;
+}
+
+async function one(path) {
+  for (let i = 1; ; i++) {
+    try {
+      const r = await render(path);
+      if (r.status === 200) return await save(path, r);
+      if (r.status < 500) { stats.brak++; return; }          // 404 albo przekierowanie: nie ma czego zapisywać
+      throw new Error(`odpowiedź ${r.status}`);
+    } catch (e) {
+      if (i === 3) { stats.bledy.push(`${path}: ${e.message}`); return; }
+      await new Promise(done => setTimeout(done, i * 4000));
+    }
+  }
+}
+
+console.error = () => {};                                   // programy same opisują chwilowe błędy Sejmu, a tu liczy się wynik po próbach
+await rm(out, { recursive: true, force: true });
+await cp(dist, out, { recursive: true });
+
+// Najpierw to, bez czego aplikacja nie działa, potem wszystko z mapy strony i z linków
+for (const r of rewrites) if (!r.source.includes(':')) add(r.source);
+const { fetchRecent, fetchUpcoming } = await import('../api/_lib.js');
+const fresh = [...await fetchRecent(60), ...await fetchUpcoming()].map(a => `${a.year}/${a.pos}`);
+for (const id of new Set([...fresh, ...Object.keys(CHECKED).map(e => e.slice(3))])) {
+  add(`/akt/${id}`);
+  add(`/wyjasnienie/DU/${id}`);
+}
+for (const id of [...await fetchRecent(14)].map(a => `${a.year}/${a.pos}`)) { add(`/tekst/DU/${id}`); add(`/stare/DU/${id}`); }   // tekst dla AI
+const { LAWS } = await import('../src/shared/ustawy.js');
+for (const l of LAWS) for (const s of ['', '/porownanie', '/stan.json']) add(`/ustawa/${l.slug}${s}`);
+
+let started = 0;
+await Promise.all(Array.from({ length: PARALLEL }, async () => {
+  for (let idle = 0; idle < 200;) {
+    const path = started < ONLY && Date.now() < DEADLINE ? queue.shift() : null;
+    if (!path) {
+      if (started >= ONLY || Date.now() >= DEADLINE) return;
+      idle++; await new Promise(done => setTimeout(done, 100)); continue;
+    }
+    idle = 0; started++;
+    await one(path);
+    if (path === '/sitemap-akty.xml') {
+      const xml = await readFile(join(out, 'sitemap-akty.xml'), 'utf8').catch(() => '');
+      for (const [, loc] of xml.matchAll(/<loc>([^<]+)<\/loc>/g)) add(loc.slice(SITE.length) || '/');
+    }
+    if (started % 500 === 0) console.log(`${started} zrobione, ${queue.length} czeka`);
+  }
+}));
+
+await writeFile(join(out, '404.html'), await readFile('skrypty/404.html', 'utf8'));
+await writeFile(join(out, '.nojekyll'), '');
+console.log(`WYNIK: ${stats.pliki} plików, ${stats.brak} bez treści, ${stats.bledy.length} błędów, ${queue.length} nie zdążyło`);
+for (const b of stats.bledy.slice(0, 60)) console.log('BŁĄD', b);
+
+// Lepiej zostawić poprzednią wersję niż wystawić niepełną
+const must = ['index.html', 'nowe.json', 'stan.json', 'akty.html', 'ustawy.html', 'projekty.html', 'sitemap-akty.xml'];
+const missing = [];
+for (const f of must) await readFile(join(out, f)).catch(() => missing.push(f));
+if (missing.length || (ONLY === Infinity && (stats.pliki < 3000 || stats.bledy.length > stats.pliki * 0.02 || queue.length))) {
+  console.log('NIEPEŁNA STRONA, nie wystawiam.', missing.join(', '));
+  process.exit(1);
+}
+process.exit(0);
