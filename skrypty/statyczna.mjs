@@ -92,12 +92,22 @@ await cp(dist, out, { recursive: true });
 for (const r of rewrites) if (!r.source.includes(':') && r.source !== '/rss') add(r.source);
 for (const kind of ['ustawa', 'rozporzadzenie']) { add(`/rss/${kind}.xml`); add(`/kalendarz/${kind}.ics`); }
 const { fetchRecent, fetchUpcoming } = await import('../api/_lib.js');
-const fresh = [...await fetchRecent(60), ...await fetchUpcoming()].map(a => `${a.year}/${a.pos}`);
+/** Bez tych list nie ma czego budować, więc czekamy, aż API Sejmu znów odpowie (do 15 minut). */
+async function patient(load) {
+  for (let i = 1; ; i++) {
+    try { return await load(); } catch (e) {
+      if (i === 15) throw e;
+      console.log(`Brak odpowiedzi, próba ${i}: ${e.message}`);
+      await new Promise(done => setTimeout(done, 60e3));
+    }
+  }
+}
+const fresh = [...await patient(() => fetchRecent(60)), ...await patient(fetchUpcoming)].map(a => `${a.year}/${a.pos}`);
 for (const id of new Set([...fresh, ...Object.keys(CHECKED).map(e => e.slice(3))])) {
   add(`/akt/${id}`);
   add(`/wyjasnienie/DU/${id}`);
 }
-for (const id of [...await fetchRecent(14)].map(a => `${a.year}/${a.pos}`)) { add(`/tekst/DU/${id}`); add(`/stare/DU/${id}`); }   // tekst dla AI
+for (const id of (await patient(() => fetchRecent(14))).map(a => `${a.year}/${a.pos}`)) { add(`/tekst/DU/${id}`); add(`/stare/DU/${id}`); }   // tekst dla AI
 const { LAWS } = await import('../src/shared/ustawy.js');
 for (const l of LAWS) for (const s of ['', '/porownanie', '/stan.json']) add(`/ustawa/${l.slug}${s}`);
 
