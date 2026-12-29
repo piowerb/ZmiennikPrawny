@@ -24,14 +24,14 @@ jobs:
       - run: npm test
       - run: npx vite build
       - uses: actions/cache/restore@v4
-        with: { path: .pamiec, key: pamiec-${{ github.run_id }}, restore-keys: pamiec- }
+        with: { path: .pamiec, key: "pamiec-${{ github.run_id }}", restore-keys: pamiec- }
       - run: time node skrypty/statyczna.mjs dist strona
         env: { MINUTY: 60 }
       - run: du -sh strona .pamiec; find strona -type f | wc -l
         if: always()
       - uses: actions/cache/save@v4
         if: always()
-        with: { path: .pamiec, key: pamiec-${{ github.run_id }} }
+        with: { path: .pamiec, key: "pamiec-${{ github.run_id }}" }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: strona, path: strona, retention-days: 3, include-hidden-files: true }
