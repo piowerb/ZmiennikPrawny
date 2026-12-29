@@ -192,10 +192,13 @@ async function feed(req, res) {
 }
 
 // Wybór kalendarza podmienia adresy w przyciskach: każdy kalendarz jest osobnym plikiem
-const PICK_SCRIPT = `(function(){var s=document.getElementById('co');s.addEventListener('change',function(){
+const PICK_SCRIPT = String.raw`(function(){var s=document.getElementById('co');s.addEventListener('change',function(){
 var u=location.origin+'/kalendarz'+s.value+'.ics',w=u.replace(/^https?:/,'webcal:');
 document.getElementById('adres').textContent=u;document.getElementById('inne').href=w;
-document.getElementById('google').href='https://calendar.google.com/calendar/r?cid='+encodeURIComponent(w)})})()`;
+document.getElementById('google').href='https://calendar.google.com/calendar/r?cid='+encodeURIComponent(w)});
+var t=new URLSearchParams(location.search).get('temat');if(!t||!/^[a-z0-9-]{2,80}$/.test(t))return;
+var v='/temat/'+t;if(![].some.call(s.options,function(o){return o.value===v}))s.add(new Option('Temat: '+t.replace(/-/g,' '),v));
+s.value=v;s.dispatchEvent(new Event('change'))})()`;
 
 async function calendarPage(req, res) {
   const today = todayPl();

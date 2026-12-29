@@ -498,7 +498,7 @@ export function page({ title, description, path, body, jsonLd = [], robots = 'in
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="alternate" type="application/rss+xml" title="ZmiennikPrawny – nowe akty z Dziennika Ustaw" href="${SITE}/rss">
+<link rel="alternate" type="application/rss+xml" title="ZmiennikPrawny – nowe akty z Dziennika Ustaw" href="${SITE}/rss.xml">
 <meta name="theme-color" content="#ffffff">
 <style>${CSS}${css}</style>
 ${ld}

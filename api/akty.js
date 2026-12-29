@@ -84,7 +84,7 @@ async function latestPage(res) {
 ${topics.length ? `<p>Najczęstsze tematy: ${topics.slice(0, 8).map(([t]) => `<a href="/akty/temat/${slugify(t)}">${esc(t)}</a>`).join(', ')}.</p>` : ''}
 ${groupByDay(acts, today, notes)}
 ${Object.keys(notes).length ? `<p class="small">${NOTE}</p>` : ''}
-<div class="box">Wolisz dostawać to na telefon? W <a href="${SITE}/">aplikacji</a> dodasz tematy i włączysz powiadomienia. Możesz też dodać <a href="/rss">kanał RSS</a>, <a href="/kalendarz">kalendarz wejść w życie</a> albo <a href="/dla-stron">widżet na swoją stronę</a>. Co dopiero nadchodzi: <a href="/projekty">projekty ustaw</a>. Ile aktów wchodzi w życie szybciej niż po 14 dniach: <a href="/vacatio-legis">monitor vacatio legis</a>.</div>
+<div class="box">Wolisz dostawać to na telefon? W <a href="${SITE}/">aplikacji</a> dodasz tematy i włączysz powiadomienia. Możesz też dodać <a href="/rss.xml">kanał RSS</a>, <a href="/kalendarz">kalendarz wejść w życie</a> albo <a href="/dla-stron">widżet na swoją stronę</a>. Co dopiero nadchodzi: <a href="/projekty">projekty ustaw</a>. Ile aktów wchodzi w życie szybciej niż po 14 dniach: <a href="/vacatio-legis">monitor vacatio legis</a>.</div>
 <h2>Archiwum według miesięcy</h2>
 ${monthLinks(Number(today.slice(0, 4)), null, today)}`;
 
@@ -162,7 +162,7 @@ async function topicPage(res, slug) {
 ${upcoming.length ? group('Wkrótce wchodzi w życie', upcoming.sort((x, y) => x.entryIntoForce.localeCompare(y.entryIntoForce)).map(a => actItem(a, today))) : ''}
 ${acts.length ? group('Ostatnie 90 dni', acts.map(a => actItem(a, today))) : ''}
 ${related.length ? `<p>Powiązane tematy: ${related.map(([t]) => `<a href="/akty/temat/${slugify(t)}">${esc(t)}</a>`).join(', ')}.</p>` : ''}
-<div class="box"><p>Chcesz wiedzieć o nowych aktach na ten temat?</p><p class="btns"><a class="btn primary" href="${SITE}/#/obserwuj/${encodeURIComponent(name)}">Obserwuj ten temat</a></p><p>Bez konta. Powiadomienia włączysz w aplikacji. Jest też <a href="/rss?temat=${encodeURIComponent(name)}">kanał RSS</a> i <a href="/kalendarz?temat=${encodeURIComponent(name)}">kalendarz wejść w życie</a> dla tego tematu.</p></div>`;
+<div class="box"><p>Chcesz wiedzieć o nowych aktach na ten temat?</p><p class="btns"><a class="btn primary" href="${SITE}/#/obserwuj/${encodeURIComponent(name)}">Obserwuj ten temat</a></p><p>Bez konta. Powiadomienia włączysz w aplikacji. Jest też <a href="/rss/temat/${slugify(name)}.xml">kanał RSS</a> i <a href="/kalendarz?temat=${slug}">kalendarz wejść w życie</a> dla tego tematu.</p></div>`;
 
   return send(res, 200, page({
     title: `Nowe przepisy: ${name} – Dziennik Ustaw | ZmiennikPrawny`,

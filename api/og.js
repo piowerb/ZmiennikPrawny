@@ -62,7 +62,9 @@ export async function renderPng(element) {
   wasmReady ||= initWasm(asset('resvg.wasm'));
   await wasmReady;
   const svg = await satori(element, { width: 1200, height: 630, fonts: assets().fonts });
-  return Buffer.from(new Resvg(svg, { fitTo: { mode: 'width', value: 1200 } }).render().asPng());
+  // Bez free() pamięć kończy się po około 700 obrazkach i kolejne się nie rysują
+  const drawing = new Resvg(svg, { fitTo: { mode: 'width', value: 1200 } }), image = drawing.render();
+  try { return Buffer.from(image.asPng()); } finally { image.free(); drawing.free(); }
 }
 
 export async function actCard(year, pos) {

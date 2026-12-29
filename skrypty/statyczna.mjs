@@ -16,7 +16,7 @@ const PARALLEL = 10;
 installCache(CACHE);
 installFetch(CACHE);
 
-const { rewrites } = JSON.parse(await readFile('vercel.json', 'utf8'));
+const { rewrites, headers: rules } = JSON.parse(await readFile('vercel.json', 'utf8'));
 const match = compileRoutes(rewrites);
 const { SITE, todayPl } = await import('../api/_lib.js');
 const { CHECKED } = await import('../api/_sprawdzone.js');
@@ -118,6 +118,17 @@ await Promise.all(Array.from({ length: PARALLEL }, async () => {
     if (started % 500 === 0) console.log(`${started} zrobione, ${queue.length} czeka`);
   }
 }));
+
+// Aplikacja nie przechodzi przez api/, więc jej zasady bezpieczeństwa bierzemy z vercel.json
+const appCsp = rules.find(h => h.source === '/').headers.find(h => h.key === 'Content-Security-Policy').value;
+await writeFile(join(out, 'index.html'), withCsp(await readFile(join(out, 'index.html'), 'utf8'), appCsp));
+
+// Adres, który jest zarazem stroną i folderem (/ustawa/pit i /ustawa/pit/porownanie), działa z ukośnikiem na końcu i bez niego
+const folders = new Set([...saved].map(f => dirname(f)));
+for (const f of saved) {
+  const folder = f.replace(/\.html$/, '');
+  if (f !== folder && folders.has(folder)) await cp(join(out, f), join(out, folder, 'index.html'));
+}
 
 await writeFile(join(out, '404.html'), await readFile('skrypty/404.html', 'utf8'));
 await writeFile(join(out, '.nojekyll'), '');
