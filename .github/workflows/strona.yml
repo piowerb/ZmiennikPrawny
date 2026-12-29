@@ -36,7 +36,8 @@ jobs:
       - run: npx vite build
       - uses: actions/cache/restore@v4
         with: { path: .pamiec, key: "pamiec-${{ github.run_id }}", restore-keys: pamiec- }
-      - run: node skrypty/statyczna.mjs dist strona
+      # .nojekyll powstaje na końcu, więc jego brak znaczy, że budowa urwała się w połowie
+      - run: node skrypty/statyczna.mjs dist strona && test -f strona/.nojekyll
         env: { MINUTY: 75 }
       - uses: actions/cache/save@v4
         if: always()

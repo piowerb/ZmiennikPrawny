@@ -25,7 +25,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
-      - run: npm install --no-save --no-package-lock --ignore-scripts --prefix /tmp/pdf unpdf@1 && mkdir -p node_modules && cp -r /tmp/pdf/node_modules/. node_modules/
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: node .github/sprawdz-ai.mjs
         env:
           ILE: ${{ inputs.ile }}

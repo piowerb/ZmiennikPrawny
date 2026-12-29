@@ -36,9 +36,12 @@ const all = [...new Map([...items, ...acts].map(a => [a.ELI, a])).values()].filt
 // „pokaz” wskazuje konkretne akty, także starsze niż na liście nowych
 if (SHOW.length) all.splice(0, all.length, ...(await Promise.all(SHOW.map(n => json(`${SEJM}/DU/${n}`)))).filter(Boolean));
 
+process.on('exit', code => { if (!done) { console.log(`PRZERWANE przy ${now}, kod ${code}`); process.exitCode = 1; } });
+let done = false, now = '';
 let checked = 0, refs = 0, numbers = 0, badRefs = 0, badNumbers = 0;
 for (const a of all) {
   if (checked >= LIMIT) break;
+  now = a.ELI;
   const s = await ready(a.ELI).catch(() => null);
   if (!s?.czego) { if (/^Ustawa/i.test(a.type || a.title)) console.log(`BEZ WYJAŚNIENIA ${a.ELI} ogłoszona ${a.promulgation || '?'} | ${a.title.slice(0, 110)}`); continue; }
   let lines;
@@ -62,3 +65,4 @@ for (const a of all) {
   if (SHOW.includes(`${a.year}/${a.pos}`)) console.log(`\n=== ${a.ELI} ${a.title}\n${claims.map(c => `* ${c}`).join('\n')}\n`);
 }
 console.log(`\nWYNIK: ${checked} wyjaśnień, ${refs} odwołań do przepisów (nieznalezione: ${badRefs}), ${numbers} liczb (nieznalezione: ${badNumbers})`);
+done = true;
