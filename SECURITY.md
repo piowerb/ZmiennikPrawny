@@ -16,7 +16,7 @@ Odpowiem najszybciej, jak to możliwe, zwykle w ciągu kilku dni.
 - strona: [zmiennikprawny.pl](https://zmiennikprawny.pl)
 
 Poza zakresem są usługi zewnętrzne, z których korzysta projekt, m.in. API Sejmu RP,
-Cloudflare i Vercel. Problemy z nimi zgłaszaj bezpośrednio ich operatorom.
+Cloudflare i GitHub. Problemy z nimi zgłaszaj bezpośrednio ich operatorom.
 
 ## Dane
 

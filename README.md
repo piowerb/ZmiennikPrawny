@@ -9,7 +9,6 @@
     <img alt="JavaScript (Node.js)" src="docs/odznaki/javascript.svg" />
     <img alt="Tailwind CSS v4" src="docs/odznaki/tailwind.svg" />
     <img alt="Vite" src="docs/odznaki/vite.svg" />
-    <img alt="Vercel" src="docs/odznaki/vercel.svg" />
     <img alt="Cloudflare Workers AI" src="docs/odznaki/cloudflare.svg" />
     <br />
     <img alt="Dane: API Sejmu RP" src="docs/odznaki/dane.svg" />
@@ -50,7 +49,7 @@
 | **Aktualna wersja** | v1.5 (grudzień 2026) |
 | **Język interfejsu** | polski |
 | **Platformy** | przeglądarka, Android, iOS (jako PWA) |
-| **Technologie** | React, TypeScript, Tailwind CSS, Vite, JavaScript (Node.js na Vercel), Cloudflare Workers i Workers AI |
+| **Technologie** | React, TypeScript, Tailwind CSS, Vite, JavaScript (Node.js), Cloudflare Workers i Workers AI |
 | **Źródło danych** | API Sejmu RP (ELI i proces legislacyjny) |
 | **Licencja** | wszelkie prawa zastrzeżone |
 | **Dokumenty** | [Regulamin](https://zmiennikprawny.pl/regulamin) · [Polityka prywatności](https://zmiennikprawny.pl/prywatnosc) |
@@ -182,8 +181,8 @@ Strona, aplikacja i publiczne strony aktów mają jeden wygląd. Reguły są w `
 | Powiadomienia | Web Push (VAPID, podpis przez Web Crypto) i service worker, bez zewnętrznych usług |
 | Statystyki | Cloudflare Web Analytics (bez ciasteczek) |
 | Kontrola działania | osobny Cloudflare Worker (`worker/zp-kontrola.js`): codziennie sprawdza stronę, aplikację, świeżość danych, wyjaśnienia AI i ważność domeny, a e-mail wysyła tylko przy awarii. Te same sprawdzenia uruchamia GitHub Actions po zmianach w kodzie |
-| Strony aktów | Funkcje serwerowe Vercel (Node.js): HTML generowany na serwerze, dane strukturalne schema.org `Legislation`, mapa witryny, RSS, pliki `.ics`, widżet; pamięć podręczna CDN |
-| Hosting | Vercel (aplikacja i strony aktów), Cloudflare Workers (backend) |
+| Strony aktów | Gotowe pliki HTML z programów w `api/` (Node.js), budowane przez GitHub Actions co 2 godziny w ciągu dnia i tuż po północy; dane strukturalne schema.org `Legislation`, mapa witryny, RSS, pliki `.ics`, widżet |
+| Hosting | GitHub Pages (aplikacja i strony aktów), Cloudflare Workers (backend) |
 
 ## Uruchomienie lokalne
 
@@ -262,14 +261,14 @@ src/
 public/                         # manifest PWA, ikony i sw.js (service worker powiadomień)
 ├── fonts/                      # czcionka Hanken Grotesk (SIL OFL)
 └── nauka/                      # baza pytań egzaminacyjnych (JSON)
-api/                            # funkcje serwerowe Vercel – publiczne strony dla ludzi i wyszukiwarek
+api/                            # programy, które tworzą publiczne strony dla ludzi i wyszukiwarek
 ├── _lib.js                     # wspólne: pobieranie z API Sejmu, opis aktu, daty, szablon strony
 ├── akt.js                      # /akt/2026/1586 – strona aktu
 ├── _ustawa.js                  # /ustawy i /ustawa/kodeks-pracy – historia zmian ustawy
 ├── _porownanie.js             # /ustawa/…/porownanie – stare i nowe brzmienie obok siebie
 ├── _brzmienie.js              # odczyt oznaczeń zmian z PDF-u Kancelarii Sejmu
 ├── _nowela.js                 # wykonuje polecenia ustawy zmieniającej („otrzymuje brzmienie”, „zastępuje się wyrazami”)
-├── _zestawienie.js            # łączy oba źródła i trzyma wynik w pamięci; nocne odświeżanie (crons w vercel.json)
+├── _zestawienie.js            # łączy oba źródła i trzyma wynik w pamięci
 ├── _terminy.js               # dokładne terminy zmian ustawy, /ustawa/…/stan.json i /przyklad.json dla strony głównej
 ├── _wyjasnienie.js           # /wyjasnienie/DU/… – wyjaśnienie AI ze sprawdzonymi numerami przepisów
 ├── _przepisy.js              # szuka każdego podanego przepisu w tekście aktu i poprawia pomyłki („ust.” zamiast „pkt”)
@@ -400,7 +399,7 @@ Service worker w telefonie ◄────────────────�
 
 ## Strony aktów, RSS i widżet
 
-Aplikacja jest narzędziem (`noindex`), ale każdy akt ma też publiczną stronę, którą Google może zaindeksować. Strony generują funkcje serwerowe w katalogu `api/`, a Vercel trzyma je w pamięci podręcznej (świeże akty 1 godz., starsze dłużej, ale nigdy po północy, żeby „jutro” i „za 5 dni” były zawsze aktualne).
+Aplikacja jest narzędziem (`noindex`), ale każdy akt ma też publiczną stronę, którą Google może zaindeksować. Strony tworzą programy z katalogu `api/`, a `skrypty/statyczna.mjs` uruchamia je z góry i zapisuje wynik do plików (`.github/workflows/strona.yml`). Budowa rusza co 2 godziny w ciągu dnia i tuż po północy, żeby „jutro” i „za 5 dni” były aktualne. Ani ludzie, ani roboty nie zużywają więc pracy serwera. Gdy budowa wyjdzie niepełna, np. przez awarię API Sejmu, zostaje poprzednia wersja. Adresy i ich programy opisuje `vercel.json` (nazwa pliku została po poprzednim hostingu). Strony mają akty z tego i poprzedniego roku, a starsze otwiera aplikacja.
 
 | Adres | Co pokazuje |
 |---|---|

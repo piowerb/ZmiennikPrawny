@@ -14,7 +14,6 @@
     <img alt="JavaScript (Node.js)" src="docs/odznaki/javascript.svg" />
     <img alt="Tailwind CSS v4" src="docs/odznaki/tailwind.svg" />
     <img alt="Vite" src="docs/odznaki/vite.svg" />
-    <img alt="Vercel" src="docs/odznaki/vercel.svg" />
     <img alt="Cloudflare Workers AI" src="docs/odznaki/cloudflare.svg" />
     <img alt="Data: Polish Sejm API" src="docs/odznaki/data.svg" />
   </p>
@@ -75,7 +74,7 @@ Being a law student, I treated the legal side of the product as seriously as the
 | Layer | Technology |
 |---|---|
 | Front end | React 18, TypeScript, Tailwind CSS v4, Vite 6, installable PWA |
-| Act pages, RSS, widget, sitemap | Vercel serverless functions (Node.js), server-rendered HTML, CDN caching |
+| Act pages, RSS, widget, sitemap | Static HTML pre-rendered by the Node.js programs in `api/`; GitHub Actions rebuilds it every 2 hours during the day and hosts it on GitHub Pages |
 | Back end | Cloudflare Worker (free plan): AI summaries, bills, upcoming acts, Web Push, Cron Trigger every 15 min |
 | AI | Cloudflare Workers AI (Gemma 4 26B, GLM-4.7 Flash as fallback); every act is summarised once and cached in Workers KV, with a daily cap |
 | Notifications | Web Push with VAPID signatures implemented on Web Crypto – no third-party libraries or services |
@@ -89,7 +88,9 @@ Browser / PWA ──► api.sejm.gov.pl (latest acts)
       ├──► ai.zmiennikprawny.pl (Cloudflare Worker) ──► Workers AI + KV cache
       │         └── cron: bills, upcoming acts, push notifications, weekly digest
       │
-Google ──► app.zmiennikprawny.pl/akt/… (Vercel functions) ──► Sejm API + cached AI summaries only
+Google ──► app.zmiennikprawny.pl/akt/… (GitHub Pages, static files)
+              ▲
+              └── GitHub Actions every 2 h: Sejm API + cached AI summaries only
 ```
 
 Search-engine visits never trigger new AI summaries: act pages only read summaries that are already cached (`/summary?…&cached=1`), so crawling costs nothing.
@@ -103,7 +104,7 @@ npm test
 npm run build
 ```
 
-Requires Node.js 22 or newer. The server-side pages in `api/` run on Vercel (`vercel dev` locally).
+Requires Node.js 22 or newer. The public pages are built with `node skrypty/statyczna.mjs dist strona` after `npm run build`.
 
 ## Tests
 
