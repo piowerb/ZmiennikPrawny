@@ -15,6 +15,9 @@ on:
       zrzut:
         description: Wypisz też teksty aktów do testów (1 = tak)
         default: ''
+      arty:
+        description: Zamiast tego wypisz artykuły z tekstów jednolitych, np. 2026/490:119,132;2026/384:49a
+        default: ''
 
 permissions:
   contents: read
@@ -26,7 +29,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: node .github/sprawdz-ai.mjs
+      - if: inputs.arty != ''
+        run: node .github/stare-przepisy.mjs
+        env: { ARTY: "${{ inputs.arty }}" }
+      - if: inputs.arty == ''
+        run: node .github/sprawdz-ai.mjs
         env:
           ILE: ${{ inputs.ile }}
           POKAZ: ${{ inputs.pokaz }}
