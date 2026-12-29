@@ -52,8 +52,10 @@ jobs:
       - id: pages
         run: echo "wlaczone=$(gh api "repos/$GITHUB_REPOSITORY/pages" -q .build_type 2>/dev/null | grep -x workflow || true)" | tee -a "$GITHUB_OUTPUT"
         env: { GH_TOKEN: "${{ github.token }}" }
-      # GitHub wyłącza harmonogram po 60 dniach bez zmian w repozytorium; ponowne włączenie odnawia ten czas
-      - run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/strona.yml/enable"
+      # GitHub wyłącza harmonogram po 60 dniach bez zmian w repozytorium; ponowne włączenie odnawia ten czas.
+      # Tylko dwa razy w miesiącu, bo włączanie po każdej budowie może zerować harmonogram
+      - if: github.event_name == 'schedule'
+        run: case "$(date +%d)" in 01|15) gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/strona.yml/enable";; esac
         env: { GH_TOKEN: "${{ github.token }}" }
 
       # Część maszyn GitHuba nie łączy się z API Sejmu; nowa budowa dostaje inną maszynę. Najwyżej trzy próby, potem czeka na harmonogram
