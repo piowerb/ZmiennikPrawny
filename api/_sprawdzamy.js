@@ -4,6 +4,20 @@
 import { LANDING, SITE, actPath, esc, fetchRecent, fmtDate, page, send, signature } from './_lib.js';
 
 const CORRECTIONS = [
+  { date: '2026-12-29', about: 'Sprawdziliśmy pozostałe wyjaśnienia z tekstem aktów, a te o ustawach zmieniających także z dotychczasowymi przepisami. Najczęstszy błąd: coś, co obowiązywało już wcześniej, było opisane jako nowość. To też robota modelu AI, a nie prawnika. Najważniejsze poprawki:', acts: [
+    [1545, 'Pożyczki dla powodzian', 'Wyjaśnienie myliło podatników z pożyczkodawcami. Zwolnienie z podatku dotyczy tych, którym umorzono pożyczkę.'],
+    [1538, 'Deklaracje od wydobycia kopalin', 'Błędna data. Rozporządzenie obowiązuje od lipca 2021 r., a od 1 stycznia 2026 r. tylko jego zmiana.'],
+    [1669, 'Tajemnica bankowa', 'Odwrócony sens. Ustawa zawęża dane, które bank przekazuje skarbówce na samo żądanie, a nie je rozszerza.'],
+    [1680, 'Wsparcie mieszkalnictwa', 'Organizacje pozarządowe nie zyskują prawa do wsparcia. Dochodzi im dodatkowy warunek.'],
+    [1518, 'Reklama aptek', 'Brakowało najważniejszego: reklama aptek była dotąd całkowicie zakazana, a teraz jest dozwolona z ograniczeniami.'],
+    [1440, 'Kodeks spółek handlowych', 'Zawiadomienia e-mailem nie są nowością. Nowe jest to, że zgoda i pełnomocnictwo nie muszą być na piśmie.'],
+    [1600, 'Kodeks postępowania karnego', 'Adresy i telefony świadków były chronione już wcześniej. Dochodzi PESEL i dane dokumentu tożsamości.'],
+    [1604, 'Poręczenia Skarbu Państwa', 'Opłata i progi kwotowe istniały już wcześniej. Nowe jest to, że poręczeń w imieniu państwa nie udziela już Bank Gospodarstwa Krajowego.'],
+    [1656, 'Rejestr PESEL', 'Banki mają dostęp do danych o dowodach już dziś. Nowi są ubezpieczyciele.'],
+    [1762, 'CIT portów morskich', 'Zwolnienie z podatku istniało już wcześniej. Ustawa zmienia jego zasady.'],
+    [1775, 'Najem na doby', 'Brakowało daty: wspólnoty i spółdzielnie zakażą takiego najmu dopiero od 1 stycznia 2028 r.'],
+    [1556, 'Asystencja osobista', 'Brakowało, że system do składania wniosków ruszy dopiero po roku od ogłoszenia ustawy.'],
+  ].map(([pos, name, text]) => ({ year: 2026, pos, name, text })) },
   { date: '2026-12-26', about: 'Nowsze wersje kilku wyjaśnień okazały się słabsze od wcześniej poprawionych, więc wróciły tamte. Przy okazji poprawiliśmy dwa. To też robota modelu AI, a nie prawnika.', acts: [
     [1591, 'Sieć szpitali', 'Wyjaśnienie podawało, że termin się nie zmienia. Zmienia się: wykaz szpitali przedłużono z 30 czerwca 2027 r. na 30 czerwca 2029 r.'],
     [1592, 'Kodeks karny wykonawczy', 'Brakowało, co było wcześniej. Dotąd do odbycia mogło zostać najwyżej 6 miesięcy kary, a teraz rok i 6 miesięcy.'],
