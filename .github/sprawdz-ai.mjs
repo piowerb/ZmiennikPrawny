@@ -4,6 +4,7 @@
 
 import { gzipSync } from 'node:zlib';
 import { readPdf } from '../api/_brzmienie.js';
+import { previousText } from '../api/_dotychczas.js';
 import { checkRef, linesOf, REF } from '../api/_przepisy.js';
 
 const APP = 'https://app.zmiennikprawny.pl', WORKER = 'https://ai.zmiennikprawny.pl', SEJM = 'https://api.sejm.gov.pl/eli/acts';
@@ -43,7 +44,7 @@ for (const a of all) {
   let lines;
   try { lines = linesOf(await readPdf(`${SEJM}/${a.ELI}/text.pdf`)); } catch (e) { console.log(`POMINIĘTY ${a.ELI} ${e.message}`); continue; }
   checked++;
-  if (process.env.ZRZUT) console.log(`ZRZUT ${gzipSync(JSON.stringify({ eli: a.ELI, title: a.title, s, lines })).toString('base64')}`);
+  if (process.env.ZRZUT) console.log(`ZRZUT ${gzipSync(JSON.stringify({ eli: a.ELI, title: a.title, s, lines, old: await previousText(a.ELI).catch(e => ({ text: '', error: e.message })) })).toString('base64')}`);
   const text = squeeze(lines.join(' ').replace(/(\p{L})- (\p{Ll})/gu, '$1$2'));
   const claims = [s.czego, ...(s.zmiany || []), ...(s.pytania || []).map(p => `${p.q} → ${p.a}`)];
   for (const c of claims) {
