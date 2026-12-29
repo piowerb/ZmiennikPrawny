@@ -3,6 +3,10 @@ name: Strona
 
 on:
   workflow_dispatch:
+    inputs:
+      proba:
+        description: Która to próba z rzędu
+        default: '1'
   push:
     branches: [main]
     paths-ignore: ['*.md', 'docs/**', 'worker/**', '.github/sprawdz*']
@@ -51,6 +55,11 @@ jobs:
       # GitHub wyłącza harmonogram po 60 dniach bez zmian w repozytorium; ponowne włączenie odnawia ten czas
       - run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/strona.yml/enable"
         env: { GH_TOKEN: "${{ github.token }}" }
+
+      # Część maszyn GitHuba nie łączy się z API Sejmu; nowa budowa dostaje inną maszynę. Najwyżej trzy próby, potem czeka na harmonogram
+      - if: failure() && (inputs.proba || '1') < 3
+        run: gh workflow run strona.yml --ref main -f proba=$(( ${{ inputs.proba || 1 }} + 1 ))
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
 
   wystaw:
     needs: buduj

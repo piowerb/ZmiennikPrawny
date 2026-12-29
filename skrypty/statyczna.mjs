@@ -97,11 +97,11 @@ await cp(dist, out, { recursive: true });
 for (const r of rewrites) if (!r.source.includes(':') && r.source !== '/rss') add(r.source);
 for (const kind of ['ustawa', 'rozporzadzenie']) { add(`/rss/${kind}.xml`); add(`/kalendarz/${kind}.ics`); }
 const { fetchRecent, fetchUpcoming } = await import('../api/_lib.js');
-/** Bez tych list nie ma czego budować, więc czekamy, aż API Sejmu znów odpowie (do 15 minut). */
+/** Bez tych list nie ma czego budować, więc czekamy, aż API Sejmu znów odpowie (kilka minut); potem próbuje inna maszyna (strona.yml). */
 async function patient(load) {
   for (let i = 1; ; i++) {
     try { return await load(); } catch (e) {
-      if (i === 15) throw e;
+      if (i === 4) throw e;
       console.log(`Brak odpowiedzi, próba ${i}: ${e.message}`);
       await new Promise(done => setTimeout(done, 60e3));
     }
