@@ -208,6 +208,12 @@
       "source": "/nowe.json",
       "destination": "/api/nowe"
     },
+    { "source": "/rss.xml", "destination": "/api/rss" },
+    { "source": "/rss/temat/:temat([a-z0-9-]{2,80}).xml", "destination": "/api/rss?temat=:temat" },
+    { "source": "/rss/:rodzaj(ustawa|rozporzadzenie).xml", "destination": "/api/rss?rodzaj=:rodzaj" },
+    { "source": "/kalendarz/temat/:temat([a-z0-9-]{2,80}).ics", "destination": "/api/ics?feed=1&temat=:temat" },
+    { "source": "/kalendarz/:rodzaj(ustawa|rozporzadzenie).ics", "destination": "/api/ics?feed=1&rodzaj=:rodzaj" },
+    { "source": "/widzet.json", "destination": "/api/widzet?dane=1" },
     {
       "source": "/rss",
       "destination": "/api/rss"

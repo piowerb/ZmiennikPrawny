@@ -2,10 +2,10 @@
 // Uruchamia te same programy z api/, które na Vercelu odpowiadały na każde wejście, i zapisuje ich odpowiedzi.
 // Dzięki temu ani ludzie, ani roboty nie zużywają pracy serwera. Adresy i ich programy są w vercel.json („rewrites”).
 
-import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { installCache, installFetch } from './pamiec-dyskowa.mjs';
-import { compileRoutes, filePath, linksIn, rewriteLinks, withCsp } from './adresy.mjs';
+import { compileRoutes, filePath, inRange, linksIn, rewriteLinks, withCsp } from './adresy.mjs';
 
 const [dist = 'dist', out = 'strona'] = process.argv.slice(2);
 const CACHE = process.env.PAMIEC || '.pamiec';
@@ -20,7 +20,7 @@ const { rewrites } = JSON.parse(await readFile('vercel.json', 'utf8'));
 const match = compileRoutes(rewrites);
 const { SITE, todayPl } = await import('../api/_lib.js');
 const { CHECKED } = await import('../api/_sprawdzone.js');
-const FIRST_YEAR = Number(todayPl().slice(0, 4)) - 1;     // starsze akty otwiera aplikacja prosto z API Sejmu
+const today = todayPl();
 
 const handlers = new Map();
 const handler = async name => handlers.get(name) ?? handlers.set(name, (await import(`../api/${name}.js`)).default).get(name);
@@ -46,25 +46,28 @@ async function render(path) {
   });
 }
 
-const allowed = path => {
-  const act = /^\/(?:og\/)?akt\/(\d{4})\//.exec(path);
-  return !!match(path) && !(act && Number(act[1]) < FIRST_YEAR);
-};
+const allowed = path => !!match(path) && inRange(path, today);
 
-const queue = [], seen = new Set(), stats = { pliki: 0, brak: 0, bledy: [] };
-const add = path => { if (!seen.has(path) && allowed(path)) { seen.add(path); queue.push(path); } };
+const queue = [], seen = new Set(), saved = new Set(), links = new Map(), groups = new Map(), stats = { pliki: 0, brak: 0, bledy: [] };
+const add = path => {
+  const topic = /^\/akty\/temat\/([a-z0-9-]+)$/.exec(path)?.[1];
+  if (topic && !seen.has(path)) { add(`/rss/temat/${topic}.xml`); add(`/kalendarz/temat/${topic}.ics`); }
+  if (!seen.has(path) && allowed(path)) { seen.add(path); queue.push(path); } };
 
 async function save(path, { headers, body }) {
   const type = headers['content-type'] || '';
   let content = body;
   if (type.startsWith('text/html')) {
-    for (const link of linksIn(body, SITE)) add(link);
-    content = withCsp(rewriteLinks(body, SITE, FIRST_YEAR), headers['content-security-policy']);
+    const html = rewriteLinks(body, SITE, today);
+    for (const link of linksIn(html, SITE)) { add(link.replace(/^(\/og\/.+)\.png$/, '$1')); if (!links.has(link)) links.set(link, path); }
+    content = withCsp(html, headers['content-security-policy']);
   }
-  const file = join(out, filePath(path, type));
+  const name = filePath(path, type), file = join(out, name), group = path.split('/')[1] || 'start';
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, content);
   stats.pliki++;
+  saved.add(name);
+  groups.set(group, (groups.get(group) || 0) + 1);
 }
 
 async function one(path) {
@@ -86,7 +89,8 @@ await rm(out, { recursive: true, force: true });
 await cp(dist, out, { recursive: true });
 
 // Najpierw to, bez czego aplikacja nie działa, potem wszystko z mapy strony i z linków
-for (const r of rewrites) if (!r.source.includes(':')) add(r.source);
+for (const r of rewrites) if (!r.source.includes(':') && r.source !== '/rss') add(r.source);
+for (const kind of ['ustawa', 'rozporzadzenie']) { add(`/rss/${kind}.xml`); add(`/kalendarz/${kind}.ics`); }
 const { fetchRecent, fetchUpcoming } = await import('../api/_lib.js');
 const fresh = [...await fetchRecent(60), ...await fetchUpcoming()].map(a => `${a.year}/${a.pos}`);
 for (const id of new Set([...fresh, ...Object.keys(CHECKED).map(e => e.slice(3))])) {
@@ -118,6 +122,10 @@ await Promise.all(Array.from({ length: PARALLEL }, async () => {
 await writeFile(join(out, '404.html'), await readFile('skrypty/404.html', 'utf8'));
 await writeFile(join(out, '.nojekyll'), '');
 console.log(`WYNIK: ${stats.pliki} plików, ${stats.brak} bez treści, ${stats.bledy.length} błędów, ${queue.length} nie zdążyło`);
+console.log([...groups].sort((a, b) => b[1] - a[1]).map(([g, n]) => `${g}: ${n}`).join(', '));
+for (const f of await readdir(dist, { recursive: true })) saved.add(f);
+const dead = [...links].filter(([l]) => { const f = decodeURIComponent(l.slice(1)); return f && !saved.has(f) && !saved.has(`${f}.html`); });
+console.log(`Linki donikąd: ${dead.length}`, dead.slice(0, 25).map(([l, from]) => `${l} (z ${from})`).join('; '));
 for (const b of stats.bledy.slice(0, 60)) console.log('BŁĄD', b);
 
 // Lepiej zostawić poprzednią wersję niż wystawić niepełną

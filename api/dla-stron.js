@@ -37,12 +37,12 @@ export default async function handler(req, res) {
 <h2>Kanały RSS</h2>
 <p>Do czytnika RSS, Slacka, Teams albo automatyzacji (Zapier, Make, n8n):</p>
 <ul class="list">
-${row({ href: '/rss', title: 'Wszystkie nowe akty' })}
-${row({ href: '/rss?rodzaj=ustawa', title: 'Tylko ustawy' })}
-${row({ href: '/rss?rodzaj=rozporzadzenie', title: 'Tylko rozporządzenia' })}
-${topics.slice(0, 8).map(t => row({ href: `/rss?temat=${encodeURIComponent(t)}`, title: `Temat: ${t}` })).join('')}
+${row({ href: '/rss.xml', title: 'Wszystkie nowe akty' })}
+${row({ href: '/rss/ustawa.xml', title: 'Tylko ustawy' })}
+${row({ href: '/rss/rozporzadzenie.xml', title: 'Tylko rozporządzenia' })}
+${topics.slice(0, 8).map(t => row({ href: `/rss/temat/${slugify(t)}.xml`, title: `Temat: ${t}` })).join('')}
 </ul>
-<p class="small">Dowolny temat: dopisz <code>?temat=…</code>, kilka tematów oddziel przecinkiem. Strony tematów: ${topics.slice(0, 4).map(t => `<a href="/akty/temat/${slugify(t)}">${esc(t)}</a>`).join(', ')}.</p>
+<p class="small">Swój kanał ma każdy temat, który ma stronę, np. <code>/rss/temat/${slugify(topics[0] || 'podatki')}.xml</code>. Strony tematów: ${topics.slice(0, 4).map(t => `<a href="/akty/temat/${slugify(t)}">${esc(t)}</a>`).join(', ')}.</p>
 
 <h2>Kalendarz wejść w życie</h2>
 <p>Ustawy i rozporządzenia w dniu wejścia w życie, w Kalendarzu Google, Apple albo Outlooku – także dla wybranego tematu: <a href="/kalendarz">dodaj kalendarz</a>.</p>

@@ -26,7 +26,6 @@ export function filePath(path, type) {
   const clean = decodeURIComponent(path.split('?')[0]).replace(/^\/+/, '');
   if (type.startsWith('text/html')) return `${clean || 'index'}.html`;
   if (type.startsWith('image/png')) return `${clean}.png`;
-  if (clean === 'rss') return 'rss.xml';
   return clean;
 }
 
@@ -40,10 +39,28 @@ const local = (link, site) => {
 /** Adresy na tej samej stronie, bez tych z parametrami. */
 export const linksIn = (html, site) => [...new Set([...html.matchAll(LINK)].map(m => local(m[1], site)).filter(p => p && !p.includes('?')))];
 
-/** Akty sprzed `firstYear` nie mają własnej strony, więc linki prowadzą do nich w aplikacji. */
-export const rewriteLinks = (html, site, firstYear) => html
-  .replace(/href="(?:https:\/\/app\.zmiennikprawny\.pl)?\/akt\/(\d{4})\/(\d{1,5})"/g, (all, y, p) => (Number(y) < firstYear ? `href="/#/DU/${y}/${p}"` : all))
-  .replace(/(href="(?:https:\/\/app\.zmiennikprawny\.pl)?)\/rss"/g, '$1/rss.xml"')
+const shift = (iso, days) => new Date(Date.parse(`${iso}T12:00:00Z`) + days * 864e5).toISOString().slice(0, 10);
+
+/**
+ * Które strony przygotowujemy: akty i miesiące z tego i poprzedniego roku oraz dni od miesiąca wstecz do dwóch lat naprzód.
+ * Bez tego „poprzedni dzień” i „poprzedni miesiąc” prowadziłyby generator w nieskończoność.
+ * @param {string} path @param {string} today
+ */
+export function inRange(path, today) {
+  const first = Number(today.slice(0, 4)) - 1;
+  const year = /^\/(?:(?:og\/)?akt|akty|vacatio-legis|(?:wyjasnienie|tekst|stare)\/DU)\/(\d{4})(?:\/|$)/.exec(path)?.[1];
+  if (year) return Number(year) >= first && Number(year) <= first + 2;
+  const day = /^\/kalendarz\/(\d{4}-\d{2}-\d{2})$/.exec(path)?.[1];
+  return !day || (day >= shift(today, -31) && day <= shift(today, 730));
+}
+
+/** Linki do stron, których nie przygotowujemy: stary akt otwiera aplikacja, a miesiąc albo dzień prowadzi do strony głównej działu. */
+export const rewriteLinks = (html, site, today) => html
+  .replace(/href="((?:https:\/\/app\.zmiennikprawny\.pl)?)(\/(?:akt|akty|vacatio-legis|kalendarz)\/[\d/-]+)"/g, (all, host, path) => {
+    if (inRange(path, today)) return all;
+    const [, section, rest] = path.split(/^\/([a-z-]+)\//);
+    return section === 'akt' ? `href="${host}/#/DU/${rest}"` : `href="${host}/${section}"`;
+  })
   .replaceAll(new RegExp(`(content="${site}/og/[a-z0-9/-]+)"`, 'g'), '$1.png"');
 
 /** GitHub Pages nie pozwala ustawić nagłówków, więc zasady bezpieczeństwa idą do <meta>. */

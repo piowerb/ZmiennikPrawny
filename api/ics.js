@@ -2,7 +2,7 @@
 //   /akt/2026/1586/kalendarz.ics – jeden akt: całodniowe wydarzenie w dniu wejścia w życie,
 //                                  z przypomnieniem dzień wcześniej o 9:00
 //   /kalendarz.ics               – kalendarz do subskrypcji: co wchodzi w życie (ostatnie 30 dni i przyszłość)
-//                                  filtry jak w RSS: ?temat=podatek (kilka po przecinku), ?rodzaj=ustawa|rozporzadzenie
+//   /kalendarz/ustawa.ics, /kalendarz/rozporzadzenie.ics, /kalendarz/temat/podatki.ics – to samo dla jednego rodzaju albo tematu
 //   /kalendarz                   – strona z instrukcją dodania kalendarza
 //   /kalendarz/2027-01-01        – lista aktów, które wchodzą w życie danego dnia
 // Działa w Kalendarzu Google, Apple i Outlooku.
@@ -10,7 +10,7 @@
 import { NOTE, lawNotes } from './_opisy.js';
 import {
   LANDING, SITE, actItem, actUrl, category, clip, dni, entryStages, esc, fetchAct, fetchEffective, fetchRecent, fetchUpcoming, fmtDate, fmtNum,
-  issuingBody, matchesTopic, notFound, page, plural, send, serverError, shortTitle, signature, todayPl, topicsOf, vacatioDays, group,
+  hasTopicSlug, issuingBody, notFound, page, plural, send, serverError, shortTitle, signature, slugify, todayPl, topicsOf, vacatioDays, group,
 } from './_lib.js';
 
 /** Linie pliku .ics: znaki specjalne i zawijanie co 75 bajtów (RFC 5545). */
@@ -97,18 +97,11 @@ const PAST_DAYS = 30;
 const MAX_EVENTS = 600;
 
 function filters(query) {
-  const temat = String(query.temat || '').trim().replace(/\s+/g, ' ').slice(0, 120);
+  const slug = String(query.temat || '').slice(0, 80);
   const rodzaj = Object.hasOwn(RODZAJE, String(query.rodzaj)) ? String(query.rodzaj) : '';
-  return { temat, rodzaj };
+  return { slug, rodzaj };
 }
-const feedQuery = ({ temat, rodzaj }) => {
-  const p = new URLSearchParams();
-  if (temat) p.set('temat', temat);
-  if (rodzaj) p.set('rodzaj', rodzaj);
-  const q = p.toString();
-  return q ? `?${q}` : '';
-};
-const calName = ({ temat, rodzaj }) =>
+const calName = ({ temat = '', rodzaj = '' }) =>
   ['Wchodzi w życie', rodzaj === 'ustawa' ? 'ustawy' : rodzaj === 'rozporzadzenie' ? 'rozporządzenia' : '', temat && `temat: ${temat}`]
     .filter(Boolean).join(' – ') + ' (ZmiennikPrawny)';
 
@@ -116,7 +109,7 @@ const calName = ({ temat, rodzaj }) =>
  * Akty, które weszły w życie w ostatnich 30 dniach albo dopiero wejdą (z listy Workera, także z długim
  * vacatio legis). Gdy Worker nie odpowie, przyszłe akty bierzemy z ostatnich 90 dni publikacji.
  */
-export async function calendarActs({ temat, rodzaj }, today = todayPl()) {
+export async function calendarActs({ slug = '', rodzaj = '' }, today = todayPl()) {
   const [recent, upcoming] = await Promise.all([fetchRecent(90), fetchUpcoming().catch(() => [])]);
   const past = new Date(Date.parse(`${today}T12:00:00Z`) - PAST_DAYS * 864e5).toISOString().slice(0, 10);
   const byEli = new Map();
@@ -125,7 +118,7 @@ export async function calendarActs({ temat, rodzaj }, today = todayPl()) {
     const cat = category(a.type, a.title).id;
     if (cat === 'obwieszczenie') continue; // obwieszczenie nie ma własnego wejścia w życie
     if (rodzaj && cat !== rodzaj) continue;
-    if (temat && !matchesTopic(a, temat)) continue;
+    if (slug && !hasTopicSlug(a, slug)) continue;
     byEli.set(a.ELI, { ...byEli.get(a.ELI), ...a });
   }
   return [...byEli.values()]
@@ -191,33 +184,37 @@ async function feed(req, res) {
     res.setHeader('Cache-Control', 'no-store');
     return res.end('');
   }
-  return send(res, 200, buildFeed(acts, f), 'text/calendar', 3600, {
+  const temat = f.slug ? acts.flatMap(topicsOf).find(t => slugify(t) === f.slug) || f.slug.replace(/-/g, ' ') : '';
+  return send(res, 200, buildFeed(acts, { ...f, temat }), 'text/calendar', 3600, {
     'Content-Disposition': 'inline; filename="zmiennikprawny-wchodzi-w-zycie.ics"',
     'X-Robots-Tag': 'noindex',
   });
 }
 
+// Wybór kalendarza podmienia adresy w przyciskach: każdy kalendarz jest osobnym plikiem
+const PICK_SCRIPT = `(function(){var s=document.getElementById('co');s.addEventListener('change',function(){
+var u=location.origin+'/kalendarz'+s.value+'.ics',w=u.replace(/^https?:/,'webcal:');
+document.getElementById('adres').textContent=u;document.getElementById('inne').href=w;
+document.getElementById('google').href='https://calendar.google.com/calendar/r?cid='+encodeURIComponent(w)})})()`;
+
 async function calendarPage(req, res) {
-  const f = filters(req.query);
   const today = todayPl();
   let acts = [];
   let topics = [];
   let failed = false;
   try {
-    acts = await calendarActs(f, today);
+    acts = await calendarActs({}, today);
     const count = new Map();
     for (const a of await fetchRecent(90)) for (const t of topicsOf(a)) count.set(t, (count.get(t) || 0) + 1);
-    topics = [...count].sort((x, y) => y[1] - x[1]).slice(0, 30).map(([t]) => t);
+    topics = [...count].sort((x, y) => y[1] - x[1]).slice(0, 30).map(([t]) => t).sort((x, y) => x.localeCompare(y, 'pl'));
   } catch (e) {
     console.error(e);
     failed = true;
   }
   const next = acts.filter(a => a.entryIntoForce >= today);
-  const httpsUrl = `${SITE}/kalendarz.ics${feedQuery(f)}`;
+  const httpsUrl = `${SITE}/kalendarz.ics`;
   const webcal = httpsUrl.replace(/^https:/, 'webcal:');
   const google = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`;
-  const filtered = !!(f.temat || f.rodzaj);
-  const sel = v => (f.rodzaj === v ? ' selected' : '');
 
   // Najbliższe dni z wydarzeniami – podgląd tego, co pojawi się w kalendarzu
   const days = new Map();
@@ -233,21 +230,16 @@ async function calendarPage(req, res) {
 <p class="lead">Dodaj do swojego kalendarza ustawy i rozporządzenia w dniu, w którym wchodzą w życie. Kalendarz sam się aktualizuje, gdy w Dzienniku Ustaw pojawiają się nowe akty. Jest darmowy i nie wymaga konta.</p>
 
 <h2>1. Wybierz, co ma pokazywać</h2>
-<form method="get" action="/kalendarz" class="facts">
-<label class="fact"><span>Temat (opcjonalnie)</span><input name="temat" list="tematy" value="${esc(f.temat)}" placeholder="np. podatek, prawo pracy"></label>
-<label class="fact"><span>Rodzaj aktów</span><select name="rodzaj"><option value="">Ustawy i rozporządzenia</option><option value="ustawa"${sel('ustawa')}>Tylko ustawy</option><option value="rozporzadzenie"${sel('rozporzadzenie')}>Tylko rozporządzenia</option></select></label>
-<div style="padding-top:14px"><button class="btn" type="submit">Pokaż kalendarz</button>${filtered ? ' <a href="/kalendarz" class="note-s" style="margin-left:8px">wyczyść</a>' : ''}</div>
-</form>
-<datalist id="tematy">${topics.map(t => `<option value="${esc(t)}">`).join('')}</datalist>
+<form class="facts"><label class="fact"><span>Co pokazywać</span><select id="co"><option value="">Ustawy i rozporządzenia</option><option value="/ustawa">Tylko ustawy</option><option value="/rozporzadzenie">Tylko rozporządzenia</option>${topics.length ? `<optgroup label="Temat">${topics.map(t => `<option value="/temat/${slugify(t)}">${esc(t)}</option>`).join('')}</optgroup>` : ''}</select></label></form>
 <p class="note-s">Wszystkie ustawy i rozporządzenia to zwykle kilka aktów dziennie. Jeśli to za dużo, wybierz same ustawy albo temat.</p>
 
-<h2>2. Dodaj do kalendarza${filtered ? `: ${esc(calName(f).replace(/ \(ZmiennikPrawny\)$/, ''))}` : ''}</h2>
+<h2>2. Dodaj do kalendarza</h2>
 <div class="btns">
-<a class="btn primary" href="${esc(google)}" rel="noopener">Dodaj do Kalendarza Google</a>
-<a class="btn" href="${esc(webcal)}">Apple, Outlook i inne</a>
+<a class="btn primary" id="google" href="${esc(google)}" rel="noopener">Dodaj do Kalendarza Google</a>
+<a class="btn" id="inne" href="${esc(webcal)}">Apple, Outlook i inne</a>
 </div>
 <p>Adres kalendarza do wklejenia ręcznie:</p>
-<pre style="margin-top:6px">${esc(httpsUrl)}</pre>
+<pre id="adres" style="margin-top:6px">${esc(httpsUrl)}</pre>
 <p class="note-s" style="margin-top:8px">Outlook w przeglądarce: Dodaj kalendarz → Subskrybuj z internetu → wklej adres. Google i Outlook odświeżają subskrybowane kalendarze co kilka godzin, czasem rzadziej, więc nowy akt może pojawić się z opóźnieniem.</p>
 
 <h2>Najbliższe w tym kalendarzu</h2>
@@ -256,16 +248,14 @@ ${preview || (failed
     : '<p class="lead">Na razie nic nie czeka na wejście w życie. Kalendarz pokaże nowe akty, gdy tylko się pojawią.</p>')}
 ${next.length > 15 ? `<p class="note-s">To tylko początek – w kalendarzu jest ${next.length} nadchodzących ${next.length === 1 ? 'aktu' : 'aktów'}.</p>` : ''}
 
-<div class="box">Kalendarz pokazuje też akty, które weszły w życie w ostatnich ${PAST_DAYS} dniach. Jak często akty wchodzą w życie szybciej niż po 14 dniach, pokazuje <a href="/vacatio-legis">monitor vacatio legis</a>. Wolisz powiadomienia? Włączysz je w <a href="${SITE}/">aplikacji</a>.</div>`;
+<div class="box">Kalendarz pokazuje też akty, które weszły w życie w ostatnich ${PAST_DAYS} dniach. Jak często akty wchodzą w życie szybciej niż po 14 dniach, pokazuje <a href="/vacatio-legis">monitor vacatio legis</a>. Wolisz powiadomienia? Włączysz je w <a href="${SITE}/">aplikacji</a>.</div>
+<script>${PICK_SCRIPT}</script>`;
 
   return send(res, 200, page({
-    title: filtered
-      ? `Kalendarz wejść w życie – ${calName(f).replace(/^Wchodzi w życie – /, '').replace(/ \(ZmiennikPrawny\)$/, '')} | ZmiennikPrawny`
-      : 'Kalendarz: co wchodzi w życie – ustawy i rozporządzenia w Google, Apple i Outlook | ZmiennikPrawny',
+    title: 'Kalendarz: co wchodzi w życie – ustawy i rozporządzenia w Google, Apple i Outlook | ZmiennikPrawny',
     description: 'Darmowy kalendarz do subskrypcji: ustawy i rozporządzenia z Dziennika Ustaw w dniu wejścia w życie. Działa w Kalendarzu Google, Apple i Outlooku, z filtrem tematu. Bez konta.',
     path: '/kalendarz',
     body,
-    robots: filtered ? 'noindex, follow' : 'index, follow',
   }), 'text/html', failed ? 300 : 3600);
 }
 
@@ -323,4 +313,4 @@ ${Object.keys(notes).length ? `<p class="small">${NOTE}</p>` : ''}
   }), 'text/html', 3600);
 }
 
-export const _test = { calendarActs, buildFeed, filters, feedQuery, calName };
+export const _test = { calendarActs, buildFeed, filters, calName };

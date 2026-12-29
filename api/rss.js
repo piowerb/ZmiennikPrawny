@@ -1,18 +1,18 @@
 // Kanał RSS: /rss – nowe akty z ostatnich 30 dni.
-// Filtry (można łączyć): ?temat=podatek (też kilka po przecinku), ?rodzaj=ustawa|rozporzadzenie|obwieszczenie
+// /rss/ustawa.xml, /rss/rozporzadzenie.xml – jeden rodzaj; /rss/temat/podatki.xml – jeden temat (nazwa jak w /akty/temat/…)
 
 import {
-  SITE, actUrl, category, effectiveText, esc, fetchRecent, issuingBody, matchesTopic, send, signature, todayPl, topicsOf,
+  SITE, actUrl, category, effectiveText, esc, fetchRecent, hasTopicSlug, issuingBody, send, signature, slugify, todayPl, topicsOf,
 } from './_lib.js';
 
 const RODZAJE = new Set(['ustawa', 'rozporzadzenie', 'obwieszczenie']);
 
 export default async function handler(req, res) {
-  const temat = String(req.query.temat || '').trim().slice(0, 120);
+  const slug = String(req.query.temat || '').slice(0, 80);
   const rodzaj = RODZAJE.has(String(req.query.rodzaj)) ? String(req.query.rodzaj) : '';
   let acts;
   try {
-    acts = await fetchRecent(30);
+    acts = await fetchRecent(slug ? 90 : 30);
   } catch (e) {
     console.error(e);
     res.statusCode = 503;
@@ -22,11 +22,12 @@ export default async function handler(req, res) {
   const today = todayPl();
   const list = acts
     .filter(a => !rodzaj || category(a.type, a.title).id === rodzaj)
-    .filter(a => !temat || matchesTopic(a, temat))
+    .filter(a => !slug || hasTopicSlug(a, slug))
     .slice(0, 100);
+  const temat = slug && list.length ? topicsOf(list[0]).find(t => slugify(t) === slug) : '';
 
   const name = ['Nowe akty z Dziennika Ustaw', temat && `temat: ${temat}`, rodzaj && `rodzaj: ${rodzaj}`].filter(Boolean).join(' – ');
-  const self = `${SITE}/rss${temat || rodzaj ? `?${new URLSearchParams({ ...(temat && { temat }), ...(rodzaj && { rodzaj }) })}` : ''}`;
+  const self = `${SITE}/rss${slug ? `/temat/${slug}` : rodzaj ? `/${rodzaj}` : ''}.xml`;
   const rfc822 = iso => new Date(`${iso}T08:00:00+01:00`).toUTCString();
 
   const items = list.map(a => {
