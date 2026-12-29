@@ -29,6 +29,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node .github/sprawdz-poprawki.mjs
+        continue-on-error: true
       - if: inputs.arty != ''
         run: node .github/stare-przepisy.mjs
         env: { ARTY: "${{ inputs.arty }}" }
