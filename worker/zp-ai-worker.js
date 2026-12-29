@@ -36,6 +36,7 @@ const CACHE_TTL = 60 * 60 * 24 * 180; // 180 dni
 const SEJM = 'https://api.sejm.gov.pl/eli/acts';
 const APP_TEXT = 'https://app.zmiennikprawny.pl/tekst';
 const APP_OLD = 'https://app.zmiennikprawny.pl/stare';
+const WAIT_DAYS = 3;                 // tyle czekamy, aż aplikacja (budowana co 2 godziny) poda tekst nowego aktu i dotychczasowe brzmienie
 // Strony aktów sprawdzają tę listę, zanim zapytają o wyjaśnienie
 const FEATURES = ['cached-only', 'weekly', 'pregen', 'laws', 'verify'];
 
@@ -203,12 +204,13 @@ async function readSummary(env, eli) {
  * Tekst aktu: { text, truncated } albo { error, status }. Najpierw z aplikacji (api/_nowela.js), bo odczyt PDF-ów w Cloudflare
  * gubi spacje: z „po dniu 31 grudnia” robi „podniu 31 grudnia”, a model czyta to jako „do dnia”. Został tylko jako zapas.
  */
-async function actText(env, eli, log, takeSlot = async () => true) {
+async function actText(env, eli, log, takeSlot = async () => true, wait = false) {
   let text = '';
   try {
     const res = await fetch(`${APP_TEXT}/${eli}`, { signal: AbortSignal.timeout(30000) });
     if (res.ok) text = await res.text();
   } catch (e) { log('tekst z aplikacji BŁĄD', String(e && e.message || e)); }
+  if (!text && wait) { log('tekstu nie ma jeszcze w aplikacji', eli); return { error: 'no_text', status: 404 }; }
   const pdfRes = text ? null : await fetch(`${SEJM}/${eli}/text.pdf`);
   if (pdfRes && !pdfRes.ok) return { error: 'no_text', status: 404 };
   // Dopiero tutaj, żeby akty bez opublikowanego jeszcze PDF-u nie zużywały limitu
@@ -230,16 +232,17 @@ async function actText(env, eli, log, takeSlot = async () => true) {
   return { text: text.slice(0, MAX_CHARS), truncated: text.length > MAX_CHARS };
 }
 
-/** Stare brzmienie zmienianych przepisów z aplikacji (api/_dotychczas.js); pusty tekst, gdy akt niczego nie zmienia albo aplikacja nie odpowie. */
+/** Stare brzmienie zmienianych przepisów z aplikacji (api/_dotychczas.js); pusty tekst, gdy akt niczego nie zmienia, a null, gdy aplikacja go nie podała. */
 async function previousText(eli, log) {
   try {
     const res = await fetch(`${APP_OLD}/${eli}`, { signal: AbortSignal.timeout(60000) });
-    const old = res.ok ? (await res.text()).trim() : '';
+    if (!res.ok) { log('dotychczasowe brzmienie', `HTTP ${res.status}`); return null; }
+    const old = (await res.text()).trim();
     log('dotychczasowe brzmienie', `${old.length} znaków`);
     return old && `\n\nDOTYCHCZASOWE BRZMIENIE przepisów, które ten akt zmienia albo uchyla (to nie jest treść aktu, tylko stan sprzed zmiany):\n${old}`;
   } catch (e) {
     log('dotychczasowe brzmienie BŁĄD', String(e && e.message || e));
-    return '';
+    return null;
   }
 }
 
@@ -283,10 +286,14 @@ async function generateSummary(env, eli, log, defer, { takeSlot = async () => tr
   const used = parseInt((await env.CACHE.get(dayKey)) || '0', 10);
   if (used >= DAILY_LIMIT || await poolUsed(env) >= (deep ? POOL_BACKGROUND : POOL_USERS)) return { error: 'limit', status: 429 };
 
-  const act = await actText(env, eli, log, takeSlot);
+  // Bez dotychczasowego brzmienia model opisuje stare zasady jako nowość, więc przy świeżym akcie wolimy poczekać
+  const wait = ageDays <= WAIT_DAYS;
+  const old = await previousText(eli, log);
+  if (old === null && wait) return { error: 'no_text', status: 404 };
+  const act = await actText(env, eli, log, takeSlot, wait);
   if (act.error) return act;
   const { truncated } = act;
-  const text = act.text + await previousText(eli, log);   // kontrola porównuje wyjaśnienie z tym samym tekstem
+  const text = act.text + (old || '');   // kontrola porównuje wyjaśnienie z tym samym tekstem
 
   const messages = [
     { role: 'system', content: SYSTEM_PROMPT },
@@ -551,7 +558,7 @@ export async function recheckIfDue(env, now = Date.now()) {
   const act = await actText(env, eli, log);
   let check = null;
   if (!act.error) {
-    try { check = await verify(env, stored, act.text + await previousText(eli, log), log, ['deep'], (await activeModels(env))[0]); } catch { /* spróbujemy jeszcze raz */ }
+    try { check = await verify(env, stored, act.text + (await previousText(eli, log) || ''), log, ['deep'], (await activeModels(env))[0]); } catch { /* spróbujemy jeszcze raz */ }
     await poolUsed(env, now);
   }
   if (!check) {
@@ -1297,8 +1304,8 @@ export async function pregenerateIfDue(env, now = Date.now(), fetchFn = fetch) {
   const out = await generateSummary(env, next, (step, extra = '') => console.log(`[zp-pregen] ${next} ${step} ${extra}`), p => pending.push(p), { deep: true });
   await Promise.all(pending);
   if (out.error) {
-    // Nieudany akt czeka 6 godzin, żeby nie wstrzymywać następnych; wyczerpana pula nie jest winą aktu
-    if (out.error !== 'limit') await env.CACHE.put(`skip:${next}`, out.error, { expirationTtl: 60 * 60 * 6 });
+    // Nieudany akt czeka 6 godzin, a taki bez tekstu 2, żeby nie wstrzymywać następnych; wyczerpana pula nie jest winą aktu
+    if (out.error !== 'limit') await env.CACHE.put(`skip:${next}`, out.error, { expirationTtl: 60 * 60 * (out.error === 'no_text' ? 2 : 6) });
     return `${next}: ${out.error}`;
   }
   await env.CACHE.put(`pregen:${day}`, String(done + 1), { expirationTtl: 60 * 60 * 48 });

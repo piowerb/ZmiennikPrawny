@@ -77,3 +77,14 @@ describe('dokładna kontrola', () => {
     await assert.rejects(verify(env, wyjasnienie, 'Art. 1.', log, ['deep', 'quick'], GEMMA), /4006/);
   });
 });
+
+describe('nowy akt bez dotychczasowego brzmienia', () => {
+  test('Worker czeka, aż aplikacja je poda, i nie pyta AI', async t => {
+    const eli = 'DU/2026/1800', akt = { ELI: eli, type: 'Ustawa', title: 'Ustawa o zmianie ustawy', promulgation: new Date(Date.now() - 36e5).toISOString().slice(0, 10) };
+    t.mock.method(globalThis, 'fetch', async url => (/app\.zmiennikprawny\.pl/.test(url) ? new Response('', { status: 404 }) : Response.json(akt)));
+    const env = srodowisko(), teraz = new Date(); teraz.setUTCMinutes(5);
+    assert.equal(await pregenerateIfDue(env, teraz.getTime(), async () => Response.json({ items: [akt] })), `${eli}: no_text`);
+    assert.equal(env.pytania.length, 0);
+    assert.equal(env.kv.get(`skip:${eli}`), 'no_text');
+  });
+});
