@@ -77,6 +77,8 @@ const mentions = (part, subs) => subs.every(([unit, n]) => {
 });
 
 /** Ustawa zmienia ustawę, a rozporządzenie (pisane paragrafami) – rozporządzenie. */
+/** Nowe rozporządzenie też cytuje przepisy z załącznika, ale nikogo nie zmienia. */
+const amends = lines => lines.some(l => /wprowadza się|otrzymuj[eą] brzmienie|zastępuje się|dodaje się|uchyla się|skreśla się/.test(l));
 const changed = lines => (lines.some(l => /^Art\. ?1\./.test(l)) ? 'zmienianej ustawy' : 'zmienianego rozporządzenia');
 
 /** Sprawdzony numer przepisu; `null`, gdy takiego przepisu nie ma nigdzie w akcie. */
@@ -94,7 +96,7 @@ export function checkRef(lines, whole, kind, n, tail) {
   if (first && mine && depth(mine, first) === first.length) return whole.replace('ust.', 'pkt');
   const flips = flipped && mine && depth(mine, flipped) === flipped.length && whole.replace(/ust\.|pkt/g, u => flip[u]);
   const other = amended(lines, kind, n).filter(p => mentions(p, subs));
-  if (other.length) return `${whole} ${changed(lines)}`;
+  if (other.length) return amends(lines) ? `${whole} ${changed(lines)}` : whole;
   if (flips) return flips;
   if (noUst) {
     const at = lineOf(mine, subs), point = at < 0 ? null : mine.slice(0, at + 1).reverse().map(l => l.match(/^(\d+[a-z]*)\) (?:w |po |uchyla|dodaje|art\. |tytuł)/)?.[1]).find(Boolean);
@@ -106,7 +108,7 @@ export function checkRef(lines, whole, kind, n, tail) {
     const good = subs.slice(0, depth(mine, subs));
     return [`${kind} ${n}`, ...good.map(([u, v]) => `${u} ${v}`)].join(' ');
   }
-  return amended(lines, kind, n).length ? `${kind} ${n} ${changed(lines)}` : null;
+  return amended(lines, kind, n).length ? `${kind} ${n}${amends(lines) ? ` ${changed(lines)}` : ''}` : null;
 }
 
 const SUP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', a: 'ᵃ', b: 'ᵇ', c: 'ᶜ', d: 'ᵈ', e: 'ᵉ', f: 'ᶠ', g: 'ᵍ' };

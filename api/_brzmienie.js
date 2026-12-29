@@ -289,7 +289,7 @@ export function compare(pages, today) {
 }
 
 export async function readPdf(url) {
-  const res = await fetchRetry(url, { signal: AbortSignal.timeout(20000) });
+  const res = await fetchRetry(url, { signal: AbortSignal.timeout(90000) });
   if (!res.ok) throw new Error(`PDF: HTTP ${res.status}`);
   return pagesOf(new Uint8Array(await res.arrayBuffer()));
 }

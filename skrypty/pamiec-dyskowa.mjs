@@ -86,7 +86,7 @@ export function installFetch(dir, limit = 8) {
     await enter(host);
     try {
       const { signal, ...rest } = init;                 // czas liczymy od wysłania, nie od czekania w kolejce
-      const res = await real(input, { ...rest, signal: AbortSignal.timeout(signal ? 40000 : 60000) });
+      const res = await real(input, { ...rest, signal: AbortSignal.timeout(90000) });
       const body = await res.arrayBuffer();
       if (plain && res.ok) { const text = Buffer.from(body).toString(), ms = keepFor(url, text); if (ms) await write(file, { until: Date.now() + ms, body: text }); }
       return new Response([204, 304].includes(res.status) ? null : body, { status: res.status, headers: res.headers });

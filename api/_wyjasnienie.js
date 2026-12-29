@@ -10,7 +10,7 @@ import { fixSummary, reviewSummary } from './_poprawki.js';
 import { checkSummary, linesOf } from './_przepisy.js';
 import { CHECKED } from './_sprawdzone.js';
 
-const VERSION = 6;   // zmień, gdy zmieni się sposób sprawdzania albo lista poprawek
+const VERSION = 7;   // zmień, gdy zmieni się sposób sprawdzania albo lista poprawek
 const cache = () => getCache({ namespace: 'wyjasnienie' });
 
 /** Sprawdza wyjaśnienie; gdy tekstu aktu nie da się pobrać, oddaje je bez zmian. */
