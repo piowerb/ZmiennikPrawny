@@ -4,6 +4,11 @@
 import { LANDING, SITE, actPath, esc, fetchRecent, fmtDate, page, send, signature } from './_lib.js';
 
 const CORRECTIONS = [
+  { date: '2026-12-30', about: 'Sprawdziliśmy sześć najnowszych ustaw. Trzy wyjaśnienia były mylące. To też robota modelu AI, a nie prawnika.', acts: [
+    [1799, 'Poszukiwanie zabytków', 'Brakowało najważniejszego: nowe zasady przesunięto o rok, na 1 stycznia 2028 r. Nagroda pieniężna nie należy się za znalezisko z wykrywacza.'],
+    [1790, 'Raportowanie ESG', 'Odwrócony sens. Ustawa nie wprowadza obowiązku raportowania, tylko mocno ogranicza liczbę firm, które go mają.'],
+    [1801, 'Pranie pieniędzy', 'Usunięte zdanie o zniesieniu obowiązku zgłaszania danych do rejestru, bo takiej zmiany nie ma. Dodane daty wejścia w życie.'],
+  ].map(([pos, name, text]) => ({ year: 2026, pos, name, text })) },
   { date: '2026-12-29', about: 'Sprawdziliśmy pozostałe wyjaśnienia z tekstem aktów, a te o ustawach zmieniających także z dotychczasowymi przepisami. Najczęstszy błąd: coś, co obowiązywało już wcześniej, było opisane jako nowość. To też robota modelu AI, a nie prawnika. Najważniejsze poprawki:', acts: [
     [1545, 'Pożyczki dla powodzian', 'Wyjaśnienie myliło podatników z pożyczkodawcami. Zwolnienie z podatku dotyczy tych, którym umorzono pożyczkę.'],
     [1538, 'Deklaracje od wydobycia kopalin', 'Błędna data. Rozporządzenie obowiązuje od lipca 2021 r., a od 1 stycznia 2026 r. tylko jego zmiana.'],
