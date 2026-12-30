@@ -43,7 +43,6 @@ const FEATURES = ['cached-only', 'weekly', 'pregen', 'laws', 'verify'];
 const ALLOWED_ORIGINS = [
   'https://app.zmiennikprawny.pl',
   'https://zmiennikprawny.pl',
-  'https://zmiennikprawny.vercel.app',
   'http://localhost:5173',
 ];
 

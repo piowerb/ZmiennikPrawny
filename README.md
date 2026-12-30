@@ -4,14 +4,8 @@
   <p>Nowe ustawy, rozporządzenia i obwieszczenia z Dziennika Ustaw RP w jednym miejscu.</p>
 
   <p>
-    <img alt="React 18" src="docs/odznaki/react.svg" />
-    <img alt="TypeScript" src="docs/odznaki/typescript.svg" />
-    <img alt="JavaScript (Node.js)" src="docs/odznaki/javascript.svg" />
-    <img alt="Tailwind CSS v4" src="docs/odznaki/tailwind.svg" />
-    <img alt="Vite" src="docs/odznaki/vite.svg" />
-    <img alt="Cloudflare Workers AI" src="docs/odznaki/cloudflare.svg" />
+    <img alt="React 18, TypeScript, JavaScript (Node.js), Tailwind CSS v4, Vite, Cloudflare Workers AI. Dane: API Sejmu RP" src="docs/odznaki/technologie.svg" />
     <br />
-    <img alt="Dane: API Sejmu RP" src="docs/odznaki/dane.svg" />
     <a href="https://github.com/piowerb/ZmiennikPrawny/actions/workflows/testy.yml"><img alt="Testy" src="https://github.com/piowerb/ZmiennikPrawny/actions/workflows/testy.yml/badge.svg?branch=main" /></a>
   </p>
 
@@ -21,13 +15,7 @@
     <a href="https://zmiennikprawny.pl"><img alt="Strona projektu" src="docs/odznaki/strona.svg" /></a>
   </p>
 
-  <img src="docs/screenshot-mobile-list.webp" width="23%" alt="ZmiennikPrawny na telefonie – lista nowych aktów" />
-  &nbsp;
-  <img src="docs/screenshot-mobile-watch.webp" width="23%" alt="ZmiennikPrawny na telefonie – obserwowane tematy i powiadomienia push" />
-  &nbsp;
-  <img src="docs/screenshot-mobile-ai.webp" width="23%" alt="ZmiennikPrawny na telefonie – wyjaśnienie aktu przez AI i najczęstsze pytania" />
-  &nbsp;
-  <img src="docs/screenshot-mobile-projects.webp" width="23%" alt="ZmiennikPrawny na telefonie – projekty ustaw" />
+  <img src="docs/screenshot-telefon.webp" width="98%" alt="ZmiennikPrawny na telefonie: lista nowych aktów, obserwowane tematy i powiadomienia, wyjaśnienie aktu przez AI, projekty ustaw" />
 
   <br><br>
   <img src="docs/screenshot-porownanie.webp" width="96%" alt="Porównanie przepisów: po lewej tekst obowiązujący teraz, po prawej tekst po zmianie, z zaznaczonymi różnicami" />

@@ -9,22 +9,10 @@
     <a href="README.md">🇵🇱 Wersja polska</a>
   </p>
   <p>
-    <img alt="React 18" src="docs/odznaki/react.svg" />
-    <img alt="TypeScript" src="docs/odznaki/typescript.svg" />
-    <img alt="JavaScript (Node.js)" src="docs/odznaki/javascript.svg" />
-    <img alt="Tailwind CSS v4" src="docs/odznaki/tailwind.svg" />
-    <img alt="Vite" src="docs/odznaki/vite.svg" />
-    <img alt="Cloudflare Workers AI" src="docs/odznaki/cloudflare.svg" />
-    <img alt="Data: Polish Sejm API" src="docs/odznaki/data.svg" />
+    <img alt="React 18, TypeScript, JavaScript (Node.js), Tailwind CSS v4, Vite, Cloudflare Workers AI. Data: Polish Sejm API" src="docs/odznaki/stack.svg" />
   </p>
 
-  <img src="docs/screenshot-mobile-list.webp" width="23%" alt="ZmiennikPrawny on a phone: the list of new acts, each with one sentence on what changes" />
-  &nbsp;
-  <img src="docs/screenshot-mobile-watch.webp" width="23%" alt="Watched topics and push notifications" />
-  &nbsp;
-  <img src="docs/screenshot-mobile-ai.webp" width="23%" alt="An act with its entry-into-force date and an AI explanation" />
-  &nbsp;
-  <img src="docs/screenshot-mobile-projects.webp" width="23%" alt="Bills in progress" />
+  <img src="docs/screenshot-telefon.webp" width="98%" alt="ZmiennikPrawny on a phone: new acts, watched topics and push notifications, an act with an AI explanation, bills in progress" />
 
   <br><br>
   <img src="docs/screenshot-porownanie.webp" width="96%" alt="Comparison of provisions: the current wording on the left, the wording after the change on the right, differences highlighted" />
