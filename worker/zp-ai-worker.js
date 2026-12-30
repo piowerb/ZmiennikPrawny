@@ -490,17 +490,24 @@ export async function verify(env, o, source, log, levels = ['quick', 'quick'], m
   for (const level of levels) {
     const { thinking, maxTokens, timeout, batch } = CHECKS[level];
     const name = `kontrola ${thinking ? 'dokładna' : 'szybka'}`;
+    if (thinking && !await startDeep(env)) { reason = 'dokładna kontrola dziś zawodzi'; log(name, 'pominięta, dziś zawodzi'); continue; }
     const check = async part => {
       const messages = [
         { role: 'system', content: VERIFY_PROMPT },
         { role: 'user', content: `TEKST AKTU:\n${source}\n\nZDANIA:\n${part.map((c, i) => `${i + 1}. ${c}`).join('\n')}` },
       ];
+      const ask = async () => {
+        const max_tokens = Math.max(maxTokens, model.maxTokens);
+        const first = await askStreaming(env, model, { messages, max_tokens, temperature: 0, ...(thinking ? thinkingOn(model) : thinkingOff(model)) });
+        if (first.text || !first.thoughts) return first.text;
+        // Rozumowanie zużyło całą odpowiedź i zabrakło miejsca na wynik: model kończy na podstawie swoich notatek
+        log(`${name}: same notatki`, `${first.end}, ${first.thoughts.length} znaków`);
+        const notes = [...messages, { role: 'assistant', content: `Moje notatki z porównania:\n${first.thoughts.slice(-20000)}` }, { role: 'user', content: 'Na podstawie notatek i tekstu aktu podaj teraz sam wynik: obiekt JSON w ustalonym formacie.' }];
+        return (await askStreaming(env, model, { messages: notes, max_tokens: 3000, temperature: 0, ...thinkingOff(model) })).text;
+      };
       let timer;
       try {
-        const raw = await Promise.race([
-          askStreaming(env, model, { messages, max_tokens: Math.max(maxTokens, model.maxTokens), temperature: 0, ...(thinking ? thinkingOn(model) : thinkingOff(model)) }),
-          new Promise((_, no) => { timer = setTimeout(() => no(new Error('za długo')), timeout); }),
-        ]);
+        const raw = await Promise.race([ask(), new Promise((_, no) => { timer = setTimeout(() => no(new Error('za długo')), timeout); })]);
         const verdicts = parseVerdicts(raw, part.length);
         if (!verdicts) throw new Error(`zła odpowiedź: ${raw.slice(0, 200) || 'pusta'}`);
         return verdicts;
@@ -511,6 +518,7 @@ export async function verify(env, o, source, log, levels = ['quick', 'quick'], m
     try {
       const parts = Array.from({ length: Math.ceil(claims.length / batch) }, (_, i) => claims.slice(i * batch, (i + 1) * batch));
       const verdicts = (await Promise.all(parts.map(check))).flat();
+      if (thinking) await env.CACHE.delete(deepKey());
       log(name, `błędne zdania: ${verdicts.filter(v => !v.ok).length} z ${claims.length}`);
       return { summary: applyVerdicts(o, verdicts, source, level === 'deep'), level };
     } catch (e) {
@@ -527,10 +535,22 @@ export async function verify(env, o, source, log, levels = ['quick', 'quick'], m
  */
 async function askStreaming(env, model, options) {
   const raw = await new Response(await env.AI.run(model.id, { ...options, stream: true })).text();
-  const parts = [...raw.matchAll(/"(?:response|content)":"((?:[^"\\]|\\.)*)"/g)].map(m => m[1]);
+  const read = names => JSON.parse(`"${[...raw.matchAll(new RegExp(`"(?:${names})":\\s*"((?:[^"\\\\]|\\\\.)*)"`, 'g'))].map(m => m[1]).join('')}"`);
   const tokens = name => Number([...raw.matchAll(new RegExp(`"${name}":\\s*(\\d+)`, 'g'))].pop()?.[1]) || undefined;
   countNeurons(model, { prompt_tokens: tokens('prompt_tokens'), completion_tokens: tokens('completion_tokens') ?? options.max_tokens }, options.messages[0].content.length + options.messages[1].content.length);
-  return JSON.parse(`"${parts.join('')}"`);
+  const text = read('response|content');
+  return { text, thoughts: text ? '' : read('reasoning_content|reasoning'), end: raw.match(/"finish_reason":\s*"(\w+)"/)?.[1] || 'bez powodu' };
+}
+
+// Nieudana dokładna kontrola kosztuje do 900 neuronów. Po dwóch porażkach z rzędu odpoczywa do następnej doby,
+// żeby nie zjadała puli przeznaczonej na wyjaśnienia nowych ustaw. Próba liczy się z góry, a udana zeruje licznik.
+const DEEP_TRIES = 2;
+const deepKey = (now = Date.now()) => `deep:${new Date(now).toISOString().slice(0, 10)}`;
+const deepRests = async (env, now) => Number(await env.CACHE.get(deepKey(now)) || 0) >= DEEP_TRIES;
+async function startDeep(env) {
+  if (await deepRests(env)) return false;
+  await env.CACHE.put(deepKey(), String(Number(await env.CACHE.get(deepKey()) || 0) + 1), { expirationTtl: 60 * 60 * 48 });
+  return true;
 }
 
 const CHECK_DAILY = 4; // razem z wyjaśnieniami z góry mieści się w darmowych 10 000 neuronów na dobę
@@ -544,7 +564,7 @@ export async function recheckIfDue(env, now = Date.now()) {
   const eli = keys[0].name.slice('check:'.length);
   const countKey = `verify:${new Date(now).toISOString().slice(0, 10)}`;
   const done = parseInt((await env.CACHE.get(countKey)) || '0', 10);
-  if (done >= CHECK_DAILY || await poolUsed(env, now) >= POOL_BACKGROUND) return null;
+  if (done >= CHECK_DAILY || await deepRests(env, now) || await poolUsed(env, now) >= POOL_BACKGROUND) return null;
 
   const log = (step, extra = '') => console.log(`[zp-check] ${eli} ${step} ${extra}`);
   const key = `sum:${PROMPT_VERSION}:${eli}`;

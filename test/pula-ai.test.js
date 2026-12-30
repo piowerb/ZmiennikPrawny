@@ -16,7 +16,7 @@ function srodowisko(run = () => { throw new Error('AI nie powinno być pytane');
       put: async (k, v) => { kv.set(k, v); }, delete: async k => { kv.delete(k); },
       list: async ({ prefix }) => ({ keys: [...kv.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name })) }),
     },
-    AI: { run: async (id, o) => { pytania.push(o); return run(o, pytania.length); } },
+    AI: { run: async (id, o) => { pytania.push(o); return run(o); } },
   };
 }
 /** Odpowiedź modelu w strumieniu, tak jak przysyła ją Cloudflare. */
@@ -69,8 +69,26 @@ describe('dokładna kontrola', () => {
     assert.equal(await poolUsed(env, T), Math.round(3 * (9.1 + 3 * 27.3)));
   });
   test('pusta odpowiedź na jedną część nie przechodzi jako sprawdzone', async () => {
-    const env = srodowisko((o, nr) => (nr === 2 ? strumien('', 8000) : oceny(o)));
+    const env = srodowisko(o => (/Zmiana trzecia/.test(o.messages[1].content) ? strumien('', 8000) : oceny(o)));
     await assert.rejects(verify(env, wyjasnienie, 'Art. 1. Tekst ustawy.', log, ['deep'], GEMMA), /pusta/);
+  });
+  test('gdy rozumowanie zużyje całą odpowiedź, model kończy na podstawie notatek', async () => {
+    const env = srodowisko(o => (o.messages.length === 2 ? strumien('', 8000) : oceny(o)));
+    const { level } = await verify(env, wyjasnienie, 'Art. 1. Tekst ustawy.', log, ['deep'], GEMMA);
+    assert.equal(level, 'deep');
+    assert.equal(env.pytania.length, 6);
+    assert.match(env.pytania.find(o => o.messages.length === 4).messages[2].content, /myślę/);
+    assert.ok(![...env.kv.keys()].some(k => k.startsWith('deep:')), 'udana próba zeruje licznik');
+  });
+  test('po dwóch porażkach odpoczywa do jutra i nie zużywa puli', async () => {
+    const env = srodowisko(() => strumien('', 8000));
+    for (let i = 0; i < 2; i++) await assert.rejects(verify(env, wyjasnienie, 'Art. 1.', log, ['deep'], GEMMA), /pusta/);
+    const ile = env.pytania.length;
+    await assert.rejects(verify(env, wyjasnienie, 'Art. 1.', log, ['deep'], GEMMA), /dziś zawodzi/);
+    assert.equal(env.pytania.length, ile);
+    env.kv.set('check:DU/2026/1', '0');
+    assert.equal(await recheckIfDue(env), null);
+    assert.equal(env.kv.get('check:DU/2026/1'), '0', 'akt czeka w kolejce bez straty próby');
   });
   test('wyczerpana pula jest rozpoznawana po treści błędu', async () => {
     const env = srodowisko(() => { throw new Error('4006: you have used up your daily free allocation'); });
