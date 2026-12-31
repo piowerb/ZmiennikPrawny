@@ -113,6 +113,7 @@ for (const id of new Set([...fresh, ...Object.keys(CHECKED).map(e => e.slice(3))
   add(`/wyjasnienie/DU/${id}`);
 }
 for (const id of (await patient(() => fetchRecent(14))).map(a => `${a.year}/${a.pos}`)) { add(`/tekst/DU/${id}`); add(`/stare/DU/${id}`); }   // tekst dla AI
+add('/tekst/DU/2026/1728');   // stały przykład, który codziennie sprawdza worker/zp-kontrola.js
 const { LAWS } = await import('../src/shared/ustawy.js');
 for (const l of LAWS) for (const s of ['', '/porownanie', '/stan.json']) add(`/ustawa/${l.slug}${s}`);
 
