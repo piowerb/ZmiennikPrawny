@@ -6,7 +6,8 @@
  * GET /upcoming                   akty, które dopiero wejdą w życie
  * /push/*                         powiadomienia o nowych aktach i podsumowanie tygodnia
  *
- * Ustawienia w Cloudflare: AI = Workers AI, CACHE = KV, sekret VAPID_PRIVATE_JWK (klucz powiadomień)
+ * Ustawienia w Cloudflare: AI = Workers AI, CACHE = KV, sekret VAPID_PRIVATE_JWK (klucz powiadomień),
+ * sekret GITHUB_KEY (klucz z prawem „Actions: read and write” tylko do tego repozytorium; bez niego strona buduje się rzadziej)
  * i Cron Trigger co 15 minut. Plan Free pozwala na 50 zapytań w jednym wywołaniu – stąd limity niżej.
  */
 
@@ -115,6 +116,8 @@ export default {
       catch (e) { console.log('[zp-push] cron BŁĄD', String(e)); push = 'błąd'; }
       // Wysyłka powiadomień też zużywa limit zapytań
       if (/wysłano|błąd/.test(push)) return;
+      try { console.log('[zp-budowa] cron:', await buildIfDue(env)); }
+      catch (e) { console.log('[zp-budowa] cron BŁĄD', String(e)); }
       try {
         const check = await recheckIfDue(env);
         if (check) { console.log('[zp-check] cron:', check); return; }
@@ -1285,6 +1288,35 @@ export function weeklyView(weekly, topics = []) {
     topics: [...new Set(mine.map(a => topicName(a.topic)))].slice(0, 3),
     acts: mine.slice(0, 3),
   };
+}
+
+// ── Budowa strony ────────────────────────────────────────────────────────────
+// Harmonogram GitHuba spóźnia się nawet o 8 godzin, więc budowę (.github/workflows/strona.yml) uruchamia Worker:
+// po nowych aktach albo wyjaśnieniach, zaraz po północy i co najmniej co 3 godziny.
+
+const BUILD_KEY = 'budowa';
+const BUILD_URL = 'https://api.github.com/repos/piowerb/ZmiennikPrawny/actions/workflows/strona.yml';
+const BUILD_GAP = 30 * 60e3, BUILD_MAX = 3 * 3600e3;
+
+export async function buildIfDue(env, now = Date.now(), fetchFn = fetch) {
+  if (!env.GITHUB_KEY) return 'brak klucza';
+  const utc = new Date(now).toISOString().slice(0, 10), day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(now);
+  const [last, seen, made] = await Promise.all([env.CACHE.get(BUILD_KEY, 'json'), env.CACHE.get(PUSH_SEEN, 'json'), env.CACHE.get(`pregen:${utc}`)]);
+  const acts = Object.keys(seen?.elis || {});
+  const state = `${acts.length}|${Math.max(0, ...acts.map(e => Number(e.split('/')[1]) * 1e5 + Number(e.split('/')[2])))}|${made || 0}`;
+  const age = now - (last?.at || 0);
+  if (last?.day === day && age < BUILD_MAX && (last.state === state || age < BUILD_GAP)) return 'aktualna';
+
+  const ask = (path, method, body) => fetchFn(`${BUILD_URL}/${path}`, {
+    method, body: body && JSON.stringify(body), signal: AbortSignal.timeout(20000),
+    headers: { Authorization: `Bearer ${env.GITHUB_KEY}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'ZmiennikPrawny' },
+  });
+  let res = await ask('dispatches', 'POST', { ref: 'main' });
+  // GitHub wyłącza nieużywane zadania; włączamy je i próbujemy jeszcze raz
+  if (res.status === 422 && (await ask('enable', 'PUT')).ok) res = await ask('dispatches', 'POST', { ref: 'main' });
+  if (!res.ok) return `BŁĄD GitHub ${res.status}`;
+  await env.CACHE.put(BUILD_KEY, JSON.stringify({ at: now, day, state }));
+  return 'uruchomiona';
 }
 
 // ── Wyjaśnienia z góry dla nowych ustaw ──────────────────────────────────────
