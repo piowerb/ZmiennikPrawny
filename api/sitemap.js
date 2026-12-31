@@ -1,8 +1,8 @@
 // Mapa witryny dla Google: /sitemap-akty.xml
-// Akty z bieżącego i poprzedniego rocznika, archiwum miesięcy i najczęstsze tematy.
+// Akty od 2025 roku, archiwum miesięcy i najczęstsze tematy.
 
 import { getCache } from '@vercel/functions';
-import { SITE, category, esc, fetchRecent, fetchUpcoming, fetchYear, send, slugify, todayPl, topicsOf } from './_lib.js';
+import { FIRST_YEAR, SITE, category, esc, fetchRecent, fetchUpcoming, fetchYear, send, slugify, todayPl, topicsOf } from './_lib.js';
 import { fetchProjectList, projectPath } from './_projekty.js';
 import { MIN_TOPIC_ACTS } from './akty.js';
 import { DOMAINS, years } from './_egzamin.js';
@@ -16,11 +16,13 @@ export default async function handler(req, res) {
     const today = todayPl();
     const y = Number(today.slice(0, 4));
     const m = Number(today.slice(5, 7));
-    const [cur, prev, recent, upcoming, proj, comparisons] = await Promise.all([fetchYear(y), fetchYear(y - 1), fetchRecent(90).catch(() => []), fetchUpcoming().catch(() => []),
+    const pastYears = Array.from({ length: y - FIRST_YEAR }, (_, i) => y - 1 - i);
+    const [cur, past, recent, upcoming, proj, comparisons] = await Promise.all([fetchYear(y), Promise.all(pastYears.map(fetchYear)), fetchRecent(90).catch(() => []), fetchUpcoming().catch(() => []),
       fetchProjectList().catch(() => ({ projects: [] })), Promise.all(LAWS.map(keptComparison))]);
 
     // API Sejmu bywa chwilowo niekompletne, a mapa bez całego rocznika kazałaby Google zapomnieć o tysiącach stron
-    if (!prev.length || (!cur.length && today.slice(5) > '01-10')) throw new Error(`brak listy aktów: ${cur.length} z ${y}, ${prev.length} z ${y - 1}`);
+    const empty = pastYears.filter((_, i) => !past[i].length);
+    if (empty.length || (!cur.length && today.slice(5) > '01-10')) throw new Error(`brak listy aktów: ${cur.length} z ${y}, puste roczniki: ${empty.join(', ') || 'żaden'}`);
 
     const urls = [];
     const add = (loc, lastmod, changefreq) => urls.push({ loc, lastmod, changefreq });
@@ -53,7 +55,7 @@ export default async function handler(req, res) {
     for (const d of Object.values(DOMAINS)) add(`${SITE}/egzamin/dziedzina/${d.slug}`, null, 'yearly');
     for (const p of proj.projects || []) add(`${SITE}${projectPath(p)}`, (p.lastDate || p.changeDate || '').slice(0, 10) || null, 'weekly');
     for (let mm = m; mm >= 1; mm--) add(`${SITE}/akty/${y}/${String(mm).padStart(2, '0')}`, mm === m ? today : null, mm === m ? 'daily' : 'monthly');
-    for (let mm = 12; mm >= 1; mm--) add(`${SITE}/akty/${y - 1}/${String(mm).padStart(2, '0')}`, null, 'yearly');
+    for (const yy of pastYears) for (let mm = 12; mm >= 1; mm--) add(`${SITE}/akty/${yy}/${String(mm).padStart(2, '0')}`, null, 'yearly');
 
     // Tylko tematy z co najmniej MIN_TOPIC_ACTS aktami – mniejsze mają noindex (api/akty.js)
     const topicCount = new Map();
@@ -61,7 +63,7 @@ export default async function handler(req, res) {
     const topics = [...topicCount].filter(([, n]) => n >= MIN_TOPIC_ACTS).sort((x, y) => y[1] - x[1]).map(([t]) => t);
     for (const t of topics.slice(0, 300)) add(`${SITE}/akty/temat/${t}`, today, 'weekly');
 
-    for (const a of [...cur, ...prev]) {
+    for (const a of [...cur, ...past.flat()]) {
       if (!a?.year || !a?.pos) continue;
       const lastmod = (a.changeDate || a.promulgation || '').slice(0, 10) || null;
       add(`${SITE}/akt/${a.year}/${a.pos}`, lastmod, null);

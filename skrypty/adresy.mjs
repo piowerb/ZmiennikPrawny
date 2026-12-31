@@ -1,5 +1,7 @@
 // Adresy strony w plikach: który program z api/ odpowiada za adres i do jakiego pliku trafia odpowiedź.
 
+import { FIRST_YEAR } from '../api/_lib.js';
+
 /** @param {{source:string, destination:string}[]} rewrites */
 export function compileRoutes(rewrites) {
   const routes = rewrites.map(({ source, destination }) => {
@@ -42,14 +44,13 @@ export const linksIn = (html, site) => [...new Set([...html.matchAll(LINK)].map(
 const shift = (iso, days) => new Date(Date.parse(`${iso}T12:00:00Z`) + days * 864e5).toISOString().slice(0, 10);
 
 /**
- * Które strony przygotowujemy: akty i miesiące z tego i poprzedniego roku oraz dni od miesiąca wstecz do dwóch lat naprzód.
+ * Które strony przygotowujemy: akty i miesiące od 2025 roku (zostają na stałe, żeby Google ich nie gubił) oraz dni od miesiąca wstecz do dwóch lat naprzód.
  * Bez tego „poprzedni dzień” i „poprzedni miesiąc” prowadziłyby generator w nieskończoność.
  * @param {string} path @param {string} today
  */
 export function inRange(path, today) {
-  const first = Number(today.slice(0, 4)) - 1;
   const year = /^\/(?:(?:og\/)?akt|akty|vacatio-legis|(?:wyjasnienie|tekst|stare)\/DU)\/(\d{4})(?:\/|$)/.exec(path)?.[1];
-  if (year) return Number(year) >= first && Number(year) <= first + 2;
+  if (year) return Number(year) >= FIRST_YEAR && Number(year) <= Number(today.slice(0, 4)) + 1;
   const day = /^\/kalendarz\/(\d{4}-\d{2}-\d{2})$/.exec(path)?.[1];
   return !day || (day >= shift(today, -31) && day <= shift(today, 730));
 }

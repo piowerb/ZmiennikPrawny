@@ -64,6 +64,10 @@ export function politeFetch(real, { gap = 300, pause = 15000 } = {}) {
 export const fresh = new Set();
 const settledMiss = url => { const m = /\/summary\?eli=DU%2F(\d{4})%2F(\d+)&cached=1$/.exec(url); return m && fresh.size > 0 && !fresh.has(`${m[1]}/${m[2]}`) ? 5 + Number(m[2]) % 10 : 0; };
 
+/** Ile zapytań i czasu poszło w sieć, według rodzaju adresu. */
+export const network = new Map();
+const count = (url, t0) => { const k = new URL(url).pathname.replace(/\d+/g, 'N').slice(0, 60), [n, ms] = network.get(k) || [0, 0]; network.set(k, [n + 1, ms + Date.now() - t0]); };
+
 /** fetch z pamięcią dla ustalonych aktów i z ograniczeniem liczby zapytań naraz do jednego serwera. */
 export function installFetch(dir, limit = 8) {
   const real = globalThis.fetch, worker = politeFetch(real), active = new Map(), waiting = new Map();
@@ -78,16 +82,18 @@ export function installFetch(dir, limit = 8) {
     if (plain && host === 'ai.zmiennikprawny.pl') {
       const days = settledMiss(url);
       if (days && await read(file)) return new Response('{"error":"not_cached"}', { status: 404 });
-      const res = await worker(url);
+      const t0 = Date.now(), res = await worker(url);
+      count(url, t0);
       if (days && res.status === 404) await write(file, { until: Date.now() + days * DAY });
       return res;
     }
     if (plain) { const kept = await read(file); if (kept) return new Response(kept.body, { status: 200, headers: { 'Content-Type': 'application/json' } }); }
     await enter(host);
     try {
-      const { signal, ...rest } = init;                 // czas liczymy od wysłania, nie od czekania w kolejce
+      const t0 = Date.now(), { signal, ...rest } = init;                 // czas liczymy od wysłania, nie od czekania w kolejce
       const res = await real(input, { ...rest, signal: AbortSignal.timeout(90000) });
       const body = await res.arrayBuffer();
+      count(url, t0);
       if (plain && res.ok) { const text = Buffer.from(body).toString(), ms = keepFor(url, text); if (ms) await write(file, { until: Date.now() + ms, body: text }); }
       return new Response([204, 304].includes(res.status) ? null : body, { status: res.status, headers: res.headers });
     } finally { leave(host); }

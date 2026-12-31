@@ -4,7 +4,7 @@
 
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { fresh, installCache, installFetch } from './pamiec-dyskowa.mjs';
+import { fresh, installCache, installFetch, network } from './pamiec-dyskowa.mjs';
 import { compileRoutes, filePath, inRange, linksIn, rewriteLinks, withCsp } from './adresy.mjs';
 
 const [dist = 'dist', out = 'strona'] = process.argv.slice(2);
@@ -118,6 +118,7 @@ const { LAWS } = await import('../src/shared/ustawy.js');
 for (const l of LAWS) for (const s of ['', '/porownanie', '/stan.json']) add(`/ustawa/${l.slug}${s}`);
 
 let started = 0;
+const times = new Map();
 await Promise.all(Array.from({ length: PARALLEL }, async () => {
   for (let idle = 0; idle < 200;) {
     const path = started < ONLY && Date.now() < DEADLINE ? queue.shift() : null;
@@ -126,7 +127,9 @@ await Promise.all(Array.from({ length: PARALLEL }, async () => {
       idle++; await new Promise(done => setTimeout(done, 100)); continue;
     }
     idle = 0; started++;
+    const t0 = Date.now(), kind = path.split('/')[1].replace(/\..*/, '') || 'start';
     await one(path);
+    const t = times.get(kind) || [0, 0]; times.set(kind, [t[0] + 1, t[1] + Date.now() - t0]);
     if (path === '/sitemap-akty.xml') {
       const xml = await readFile(join(out, 'sitemap-akty.xml'), 'utf8').catch(() => '');
       for (const [, loc] of xml.matchAll(/<loc>([^<]+)<\/loc>/g)) add(loc.slice(SITE.length) || '/');
@@ -152,6 +155,8 @@ for (const f of saved) {
 await writeFile(join(out, '404.html'), await readFile('skrypty/404.html', 'utf8'));
 await writeFile(join(out, '.nojekyll'), '');
 console.log(`WYNIK: ${stats.pliki} plików, ${stats.brak} bez treści, ${stats.bledy.length} błędów, ${queue.length} nie zdążyło`);
+console.log('Czas (sztuk, sekund łącznie):', [...times].sort((a, b) => b[1][1] - a[1][1]).map(([k, [n, ms]]) => `${k} ${n}/${Math.round(ms / 1000)}`).join(', '));
+console.log('Sieć (zapytań, sekund łącznie):', [...network].sort((a, b) => b[1][1] - a[1][1]).slice(0, 15).map(([k, [n, ms]]) => `${k} ${n}/${Math.round(ms / 1000)}`).join(', '));
 console.log(`Wyjaśnienia AI z Workera: ${summaries}`);
 console.log([...groups].sort((a, b) => b[1] - a[1]).map(([g, n]) => `${g}: ${n}`).join(', '));
 for (const f of await readdir(dist, { recursive: true })) saved.add(f);

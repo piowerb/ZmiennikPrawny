@@ -5,6 +5,8 @@
 import { createHash } from 'node:crypto';
 import { fixDates } from '../src/shared/daty.js';
 
+/** Od tego roku każdy akt ma stałą publiczną stronę; starsze otwiera aplikacja. */
+export const FIRST_YEAR = 2025;
 export const SITE = 'https://app.zmiennikprawny.pl';
 export const LANDING = 'https://zmiennikprawny.pl';
 const SEJM = 'https://api.sejm.gov.pl/eli/acts';

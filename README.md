@@ -409,7 +409,7 @@ Aplikacja jest narzędziem (`noindex`), ale każdy akt ma też publiczną stron�
 | `/egzamin`, `/egzamin/2026`, `/egzamin/dziedzina/prawo-karne` | publiczna baza 450 pytań z egzaminów wstępnych na aplikację adwokacką i radcowską (2024–2026), według egzaminu i dziedziny |
 | `/egzamin/2026/1` | jedno pytanie: odpowiedzi A–C, poprawna odpowiedź (po kliknięciu), podstawa prawna, źródło i licencja CC BY-SA 4.0; link do ćwiczeń w aplikacji |
 | `/og/akt/2026/1586`, `/og/projekt/10/2644` | obrazek podglądu linku (1200×630, PNG) z tytułem i datą wejścia w życie – do LinkedIna, Facebooka, Messengera |
-| `/sitemap-akty.xml` | mapa witryny (akty z bieżącego i poprzedniego roku, miesiące, tematy, projekty ustaw) |
+| `/sitemap-akty.xml` | mapa witryny (akty od 2025 roku, miesiące, tematy, projekty ustaw) |
 
 Do indeksu Google idą akty z ostatnich dwóch lat, te, które dopiero wejdą w życie, akty z wyjaśnieniem i aktualne teksty jednolite. Starsze akty i pojedyncze pytania egzaminacyjne mają `noindex`: Google i tak je odrzucał, a przez nie wolniej docierał do nowych aktów.
 

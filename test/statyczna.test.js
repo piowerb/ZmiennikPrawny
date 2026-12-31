@@ -22,6 +22,7 @@ describe('strona w plikach', () => {
   });
   test('zakres stron jest skończony', () => {
     for (const p of ['/akt/2025/1', '/akt/2027/1', '/kalendarz/2027-01-01', '/akty/2025/01', '/ustawa/pit', '/projekt/10/1']) assert.ok(inRange(p, DZIS), p);
+    assert.ok(inRange('/akt/2025/1', '2027-01-01') && inRange('/akty/2025/12', '2031-06-01'), 'po Nowym Roku stare strony zostają');
     for (const p of ['/akt/2024/1', '/kalendarz/2026-10-01', '/kalendarz/2099-01-01', '/vacatio-legis/2020/01']) assert.ok(!inRange(p, DZIS), p);
   });
   test('linki poza zakresem prowadzą do aplikacji albo działu', () => {
