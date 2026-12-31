@@ -1,4 +1,4 @@
-// Data wejścia w życie odczytana z ostatniego przepisu aktu, żeby pomyłka w ISAP nie trafiła na stronę.
+// Data ogłoszenia z nagłówka Dziennika Ustaw i data wejścia w życie z ostatniego przepisu aktu, żeby pomyłka w ISAP nie trafiła na stronę.
 
 import { addDates } from '../src/shared/daty.js';
 import { fetchYear, todayPl } from './_lib.js';
@@ -9,6 +9,12 @@ const MONTHS = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'l
 const WORDS = ['jednego', 'dwóch', 'trzech', 'czterech', 'pięciu', 'sześciu', 'siedmiu'];
 const iso = (y, m, d) => new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10);
 const number = w => Number(w) || WORDS.indexOf(w) + 1;
+
+/** „Warszawa, dnia 5 stycznia 2027 r. Poz. 12”. Numer bywa w PDF-ie podwójny („1212”). @param {string} text @param {number} pos @param {number} year @returns {string | null} */
+export function publishedFromText(text, pos, year) {
+  const m = [...text.slice(0, 20000).replace(/\s+/g, ' ').matchAll(/Warszawa, dnia (\d{1,2}) (\S+) (\d{4}) r\. Poz\. ?(\d+)/g)].find(x => x[4] === String(pos) || x[4] === `${pos}${pos}`);
+  return m && Number(m[3]) === year && MONTHS.includes(m[2]) ? iso(year, MONTHS.indexOf(m[2]), Number(m[1])) : null;
+}
 
 /** Tylko jednoznaczne zdania; przy innych null. @param {string} text @param {string} published RRRR-MM-DD @returns {string | null} */
 export function dateFromText(text, published) {
@@ -31,16 +37,18 @@ const PER_BUILD = 400;
 /** Czyta z tekstu daty wszystkich nowszych aktów i podaje je fixDates. Wynik zostaje w pamięci, więc każdy PDF czytamy raz. */
 export async function readDates(thisYear = Number(todayPl().slice(0, 4)), { list = fetchYear, read = actText } = {}) {
   const years = Array.from({ length: thisYear - CHECKED_TO[0] + 1 }, (_, i) => thisYear - i), acts = [];
-  for (const y of years) acts.push(...(await list(y)).filter(a => a.ELI && a.promulgation && /^(ustawa|rozporządzenie)$/i.test(a.type || '') && (y > CHECKED_TO[0] || a.pos > CHECKED_TO[1])).sort((a, b) => b.pos - a.pos));
+  for (const y of years) acts.push(...(await list(y)).filter(a => a.ELI && a.promulgation && (y > CHECKED_TO[0] || a.pos > CHECKED_TO[1])).sort((a, b) => b.pos - a.pos));
   const dates = {}, queue = acts.values();
   let fresh = 0;
   await Promise.all(Array.from({ length: 5 }, async () => {
     for (const a of queue) try {
-      const date = await remember('data-z-tekstu', `1|${a.ELI}`, 3 * 365 * 86400, async () => {
+      const pair = await remember('daty-z-tekstu', `1|${a.ELI}`, 3 * 365 * 86400, async () => {
         if (++fresh > PER_BUILD) throw new Error('reszta przy następnej budowie');
-        return dateFromText(await read(a.ELI), a.promulgation);
+        const text = await read(a.ELI), published = publishedFromText(text, a.pos, a.year);
+        const entry = /^(ustawa|rozporządzenie)$/i.test(a.type || '') ? dateFromText(text, published || a.promulgation) : null;
+        return [published, entry && entry >= (published || a.promulgation) ? entry : null];
       });
-      if (date && date >= a.promulgation) dates[a.ELI] = date;
+      if (pair.some(Boolean)) dates[a.ELI] = pair;
     } catch { /* tekstu jeszcze nie ma albo go nie czytamy tym razem; spróbuje następna budowa */ }
   }));
   addDates(dates);

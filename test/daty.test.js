@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { daysBetween, dni, effectiveText, fmtDate, plural, vacatioDays, STANDARD_GAP } from '../api/_lib.js';
-import { dateFromText, readDates } from '../api/_data_z_tekstu.js';
-import { actsFixedTo, addDates, fixDates } from '../src/shared/daty.js';
+import { dateFromText, publishedFromText, readDates } from '../api/_data_z_tekstu.js';
+import { actsDated, addDates, fixDates } from '../src/shared/daty.js';
 import { isDead, isPartlyInForce, isPending, newerText, statusText } from '../src/shared/status.js';
 import { entryPlan, entryStages, otherDates } from '../src/shared/wejscie.js';
 
@@ -107,24 +107,36 @@ describe('data wejścia w życie z tekstu aktu', () => {
     for (const s of ['z dniem określonym w komunikacie', 'po upływie 3 miesięcy od dnia ogłoszenia', 'po upływie dni od dnia ogłoszenia', 'z dniem marca 2027 r']) assert.equal(z(s), null, s);
     assert.equal(dateFromText('Obwieszczenie bez takiego przepisu.', '2026-12-31'), null);
   });
-  test('błędna data z ISAP ustępuje tej z tekstu', () => {
+  test('data ogłoszenia z nagłówka', () => {
+    assert.equal(publishedFromText('Warszawa, dnia 5 stycznia 2027 r. Poz. 12 USTAWA', 12, 2027), '2027-01-05');
+    assert.equal(publishedFromText('Warszawa, dnia 5 stycznia 2027 r. Poz. 1212 OBWIESZCZENIE', 12, 2027), '2027-01-05');
+    assert.equal(publishedFromText('Warszawa, dnia 5 stycznia 2027 r. Poz. 13', 12, 2027), null, 'inny akt');
+    assert.equal(publishedFromText('Warszawa, dnia 5 stycznia 2026 r. Poz. 12', 12, 2027), null, 'inny rok');
+  });
+  test('błędna data z ISAP ustępuje tej z aktu', () => {
     const a = { ELI: 'DU/2025/1091', year: 2025, pos: 1091, promulgation: '2025-08-08', entryIntoForce: '2028-08-11' };
-    assert.deepEqual([fixDates(a).entryIntoForce, fixDates(a).isapDate], ['2025-08-11', '2028-08-11']);
-    assert.equal('isapDate' in fixDates({ ...a, entryIntoForce: '2025-08-11' }), false, 'po poprawce w ISAP nie ma dopisku');
-    assert.equal(fixDates({ ...a, ELI: 'DU/2025/845', pos: 845, entryIntoForce: undefined }).isapDate, '');
-    assert.deepEqual(actsFixedTo('2025-08-11'), ['DU/2025/1091']);
-    assert.equal(actsFixedTo('2027-01-31').length, 0);
-    addDates({ 'DU/2099/1': '2099-02-01', 'DU/2099/2': 'bzdura' });
-    assert.equal(actsFixedTo('2099-02-01').length, 1);
+    assert.deepEqual([fixDates(a).entryIntoForce, fixDates(a).isap], ['2025-08-11', { entryIntoForce: '2028-08-11' }]);
+    assert.equal('isap' in fixDates({ ...a, entryIntoForce: '2025-08-11' }), false, 'po poprawce w ISAP nie ma dopisku');
+    assert.deepEqual(fixDates({ ...a, ELI: 'DU/2025/845', pos: 845, entryIntoForce: undefined }).isap, { entryIntoForce: '' });
+    const b = fixDates({ ELI: 'DU/2026/295', year: 2026, pos: 295, promulgation: '2026-06-10', entryIntoForce: '2026-03-25' });
+    assert.deepEqual([b.promulgation, b.entryIntoForce, b.isap], ['2026-03-10', '2026-03-25', { promulgation: '2026-06-10' }]);
+    assert.deepEqual(actsDated(1, '2025-08-11'), ['DU/2025/1091']);
+    assert.deepEqual(actsDated(0, '2026-03-01', '2026-03-31'), ['DU/2026/295', 'DU/2026/348']);
+    addDates({ 'DU/2099/1': [null, '2099-02-01'], 'DU/2099/2': ['bzdura', null], 'DU/2099/3': '2099-02-01' });
+    assert.deepEqual(actsDated(1, '2099-02-01'), ['DU/2099/1']);
   });
   test('budowa czyta tylko akty nowsze niż sprawdzone', async () => {
-    const pytania = [];
+    const pytania = [], akt = (year, pos, type, promulgation) => ({ ELI: `DU/${year}/${pos}`, year, pos, type, promulgation });
     const n = await readDates(2027, {
-      list: async y => (y === 2027 ? [{ ELI: 'DU/2027/1', pos: 1, type: 'Ustawa', promulgation: '2027-01-04' }, { ELI: 'DU/2027/2', pos: 2, type: 'Obwieszczenie', promulgation: '2027-01-04' }]
-        : [{ ELI: 'DU/2026/1816', pos: 1816, type: 'Ustawa', promulgation: '2026-12-30' }, { ELI: 'DU/2026/1817', pos: 1817, type: 'Rozporządzenie', promulgation: '2026-12-31' }]),
-      read: async eli => { pytania.push(eli); if (eli.endsWith('1817')) throw new Error('brak tekstu'); return 'Art. 2. Ustawa wchodzi w życie po upływie 14 dni od dnia ogłoszenia.'; },
+      list: async y => (y === 2027 ? [akt(2027, 1, 'Ustawa', '2027-01-05'), akt(2027, 2, 'Obwieszczenie', '2027-01-04')] : [akt(2026, 1816, 'Ustawa', '2026-12-30'), akt(2026, 1817, 'Rozporządzenie', '2026-12-31')]),
+      read: async eli => {
+        pytania.push(eli);
+        if (eli.endsWith('1817')) throw new Error('brak tekstu');
+        return `Warszawa, dnia 4 stycznia 2027 r. Poz. ${eli.split('/')[2]} Art. 2. Ustawa wchodzi w życie po upływie 14 dni od dnia ogłoszenia.`;
+      },
     });
-    assert.deepEqual([n, pytania.sort()], [1, ['DU/2026/1817', 'DU/2027/1']]);
-    assert.equal(fixDates({ ELI: 'DU/2027/1', year: 2027, pos: 1, promulgation: '2027-01-04', entryIntoForce: '2027-01-18' }, '2027-02-01').entryIntoForce, '2027-01-19');
+    assert.deepEqual([n, pytania.sort()], [2, ['DU/2026/1817', 'DU/2027/1', 'DU/2027/2']]);
+    const a = fixDates({ ...akt(2027, 1, 'Ustawa', '2027-01-05'), entryIntoForce: '2027-01-20' }, '2027-02-01');
+    assert.deepEqual([a.promulgation, a.entryIntoForce], ['2027-01-04', '2027-01-19']);
   });
 });

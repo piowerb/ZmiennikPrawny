@@ -113,6 +113,9 @@ async function fetchTitles(ids) {
   return out;
 }
 
+/** Dopisek, gdy ISAP podaje inną datę niż sam akt. */
+const isapNote = (a, field, source) => (a.isap && field in a.isap ? `według ${source}; w ISAP ${a.isap[field] ? `jest ${fmtDate(a.isap[field])}` : 'brak daty'}` : '');
+
 export function render(a, { today = todayPl(), ageDays = 9999, upcoming = false, aiPossible = false, summary = null, titles = {} } = {}) {
   const cat = category(a.type, a.title);
   const sig = signature(a);
@@ -232,8 +235,8 @@ ${list('Prace w Sejmie', prints.map(p => (/^\d{1,5}$/.test(String(p.number)) && 
 <aside>
 <dl class="facts">
 ${fact('Sygnatura', esc(sig))}
-${fact('Ogłoszenie', published ? fmtDate(published) : 'brak daty w ISAP', relNew)}
-${fact('Wejście w życie', a.entryIntoForce ? fmtDate(a.entryIntoForce) : 'brak daty w ISAP', 'isapDate' in a ? `według tekstu aktu; w ISAP ${a.isapDate ? `jest ${fmtDate(a.isapDate)}` : 'brak daty'}` : '')}
+${fact('Ogłoszenie', published ? fmtDate(published) : 'brak daty w ISAP', isapNote(a, 'promulgation', 'nagłówka Dziennika Ustaw') || relNew)}
+${fact('Wejście w życie', a.entryIntoForce ? fmtDate(a.entryIntoForce) : 'brak daty w ISAP', isapNote(a, 'entryIntoForce', 'tekstu aktu'))}
 ${fact('Rodzaj', esc(cat.label))}
 ${fact('Status', partly ? 'obowiązuje tylko część przepisów' : pending ? 'jeszcze nie obowiązuje' : esc(a.status || ''))}
 ${fact('Organ', body ? esc(body) : '')}

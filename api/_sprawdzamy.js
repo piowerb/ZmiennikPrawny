@@ -63,7 +63,7 @@ export async function checksHandler(res) {
 <p class="lead">Skąd są dane, co pisze AI, co kontroluje program i jakie błędy już poprawiliśmy.</p>
 <section class="box"><h2>Dane</h2>
 <p>Tytuły, daty i teksty aktów pochodzą z oficjalnego API Sejmu. Nikt ich nie przepisuje ręcznie, a daty ogłoszenia i wejścia w życie nigdy nie pochodzą od AI.</p>
-<p>Datę wejścia w życie program porównuje z ostatnim przepisem aktu. 31 grudnia 2026 sprawdził tak 2497 ustaw i rozporządzeń z lat 2025–2026. W 19 data w ISAP była błędna albo jej brakowało, więc pokazujemy tę z tekstu. 77 dat nie dało się odczytać automatycznie.</p>
+<p>Daty program porównuje z samym aktem: ogłoszenie z nagłówkiem Dziennika Ustaw, a wejście w życie z ostatnim przepisem. 31 grudnia 2026 sprawdził tak wszystkie 3716 aktów z lat 2025–2026. W ISAP błędnych było 30 dat ogłoszenia, a 17 dat wejścia w życie było błędnych albo ich brakowało. Pokazujemy te z aktu, z dopiskiem. Części dat nie da się odczytać automatycznie i wtedy zostaje ta z ISAP.</p>
 ${latest ? `<dl class="facts" style="margin-top:20px">
 <div class="fact"><dt>Ostatnio pobrane</dt><dd>${moment(new Date())}</dd></div>
 <div class="fact"><dt>Najnowszy akt</dt><dd><a href="${actPath(latest)}">${esc(signature(latest))}</a>${latest.promulgation ? `, ogłoszony ${fmtDate(latest.promulgation)}` : ''}</dd></div>

@@ -3,7 +3,7 @@
 // Dane: oficjalne API Sejmu RP (ELI). Bez ciasteczek, bez śledzenia.
 
 import { createHash } from 'node:crypto';
-import { actsFixedTo, fixDates } from '../src/shared/daty.js';
+import { actsDated, fixDates } from '../src/shared/daty.js';
 
 /** Od tego roku każdy akt ma stałą publiczną stronę; starsze otwiera aplikacja. */
 export const FIRST_YEAR = 2025;
@@ -80,12 +80,14 @@ export async function fetchRecent(days = 30) {
   return sortActs(items.filter(a => a?.ELI && !seen.has(a.ELI) && seen.add(a.ELI)));
 }
 
+/** Akty, których API nie znalazło, bo szuka po błędnej dacie z ISAP. */
+const missingActs = async (elis, found) => (await Promise.all(elis.filter(eli => !found.some(a => a.ELI === eli)).map(eli => fetchAct(...eli.split('/').slice(1))))).filter(Boolean);
+
 /** Akty, które wchodzą w życie danego dnia (RRRR-MM-DD). */
 export async function fetchEffective(date) {
   const data = await getJson(`${SEJM}/search?publisher=DU&dateEffect=${date}&limit=500`);
   const found = (Array.isArray(data?.items) ? data.items : []).filter(a => a?.ELI && String(a.entryIntoForce || '').slice(0, 10) === date);
-  const missing = actsFixedTo(date).filter(eli => !found.some(a => a.ELI === eli)).map(eli => fetchAct(...eli.split('/').slice(1)));
-  return sortActs([...found, ...(await Promise.all(missing)).filter(Boolean)]);
+  return sortActs([...found, ...await missingActs(actsDated(1, date), found)]);
 }
 
 /** Akty ogłoszone między dwiema datami (włącznie) – pełne pola wyszukiwarki, strona po stronie. */
@@ -97,14 +99,14 @@ export async function fetchPublished(from, to) {
   const rest = [];
   for (let offset = 500; offset < total; offset += 500) rest.push(getJson(url(offset), 12000));
   for (const page of await Promise.all(rest)) if (Array.isArray(page?.items)) items.push(...page.items);
-  const seen = new Set();
-  return sortActs(items.filter(a => a?.ELI && !seen.has(a.ELI) && seen.add(a.ELI)));
+  const seen = new Set(), found = items.filter(a => a?.ELI && !seen.has(a.ELI) && seen.add(a.ELI) && !(a.isap?.promulgation && (a.promulgation < from || a.promulgation > to)));
+  return sortActs([...found, ...await missingActs(actsDated(0, from, to), found)]);
 }
 
 /** Akty, które dopiero wejdą w życie – lista składana przez Workera (także z długim vacatio legis). */
 export async function fetchUpcoming() {
   const data = await getJson(`${WORKER}/upcoming`, 6000);
-  return Array.isArray(data?.acts) ? data.acts : [];
+  return Array.isArray(data?.acts) ? data.acts.map(a => fixDates(a)) : [];
 }
 
 /** Wszystkie akty z rocznika (lekka lista: tytuł, rodzaj, data ogłoszenia). */
