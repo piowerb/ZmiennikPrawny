@@ -14,10 +14,16 @@ const MONTHS = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'l
 const WORDS = ['jednego', 'dwóch', 'trzech', 'czterech', 'pięciu', 'sześciu', 'siedmiu', 'ośmiu', 'dziewięciu', 'dziesięciu', 'jedenastu', 'dwunastu'];
 const shift = (iso, { d = 0, m = 0 }) => { const [y, mm, dd] = iso.split('-').map(Number); return new Date(Date.UTC(y, mm - 1 + m, dd + d)).toISOString().slice(0, 10); };
 
+/** Ostatni przepis aktu, od słów „Ustawa wchodzi w życie”. @param {string} text */
+export function entryText(text) {
+  const flat = text.replace(/\s+/g, ' ').replace(/(\p{L})- (\p{Ll})/gu, '$1$2');
+  const start = [...flat.matchAll(/(?:Ustawa|Rozporządzenie) wchodzi w życie/g)].at(-1);
+  return start ? flat.slice(start.index) : flat;
+}
+
 /** Czy przepis o wejściu w życie podaje tę datę: wprost („z dniem 1 lipca 2027 r.”) albo przez termin od dnia ogłoszenia. @param {string} text @param {string} date @param {string} published */
 export function confirms(text, date, published) {
-  const flat = text.replace(/\s+/g, ' ').replace(/(\p{L})- (\p{Ll})/gu, '$1$2');
-  const starts = [...flat.matchAll(/(?:Ustawa|Rozporządzenie) wchodzi w życie/g)], end = starts.length ? flat.slice(starts.at(-1).index) : flat;
+  const end = entryText(text);
   const [y, m, d] = date.split('-').map(Number);
   if (new RegExp(`(?<!\\d)${d} ${MONTHS[m - 1]} ${y}(?!\\d)`, 'i').test(end)) return true;
   for (const [, n, unit] of end.matchAll(/po upływie (\S+?) ?(dni|tygodni|miesięcy|miesiąca|lat|roku) od dnia ogłoszenia/g)) {

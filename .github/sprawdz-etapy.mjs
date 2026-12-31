@@ -1,13 +1,14 @@
 // Porównuje terminy części przepisów z uwag ISAP z tekstem każdego aktu (api/_etapy.js). Actions → „Sprawdzanie wyjaśnień AI” → etapy = 1.
 
-import { loadParts } from '../api/_etapy.js';
+import { entryText, loadParts } from '../api/_etapy.js';
 import { actText } from '../api/_wyjasnienie.js';
 
 const acts = await loadParts({ check: true });
 let yes = 0, no = 0, unread = 0, same = 0;
 const flat = s => s.toLowerCase().replace(/[\s–-]+/g, '').replace(/par\./g, '§');
 for (const a of acts) {
-  const text = flat(await actText(a.ELI).catch(() => ''));
+  const raw = await actText(a.ELI).catch(e => { console.log(`BŁĄD ODCZYTU | ${a.ELI} | ${e.message}`); return ''; }), text = flat(raw);
+  if (a.ok.includes(false)) console.log(`TEKST | ${a.ELI} | ogłoszono ${a.promulgation} | ${entryText(raw).slice(0, 1500)}`);
   a.parts.forEach((p, i) => {
     if (a.ok[i]) yes++; else if (a.ok[i] === null) unread++; else no++;
     const literal = p.what.split('; ').every(w => text.includes(flat(w)));
