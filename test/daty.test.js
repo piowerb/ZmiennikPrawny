@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { daysBetween, dni, effectiveText, fmtDate, plural, vacatioDays, STANDARD_GAP } from '../api/_lib.js';
-import { fixDates } from '../src/shared/daty.js';
+import { dateFromText, readDates } from '../api/_data_z_tekstu.js';
+import { actsFixedTo, addDates, fixDates } from '../src/shared/daty.js';
 import { isDead, isPartlyInForce, isPending, newerText, statusText } from '../src/shared/status.js';
 import { entryPlan, entryStages, otherDates } from '../src/shared/wejscie.js';
 
@@ -89,5 +90,41 @@ describe('status aktu', () => {
   test('stara ustawa wskazuje najnowszy tekst jednolity', () => {
     const a = ustawa({ references: { 'Inf. o tekście jednolitym': [{ id: 'DU/2023/1465' }, { id: 'DU/2025/277' }, { id: 'MP/2026/1' }] } });
     assert.deepEqual(newerText(a), { year: 2025, pos: 277, kind: 'consolidated' });
+  });
+});
+
+describe('data wejścia w życie z tekstu aktu', () => {
+  const z = (zdanie, dzien = '2026-12-31') => dateFromText(`§ 1. Coś. § 2. Rozporządzenie wchodzi w życie ${zdanie}. Minister: X. Y`, dzien);
+  test('jednoznaczne zdania', () => {
+    assert.equal(z('z dniem 1 lutego 2027 r'), '2027-02-01');
+    assert.equal(z('z dniem następującym po dniu ogłoszenia'), '2027-01-01');
+    assert.equal(z('z dniem ogłoszenia, z mocą od dnia 1 grudnia 2026 r'), '2026-12-31');
+    assert.equal(z('po upływie 14 dni od dnia ogłoszenia, z wyjątkiem § 1', '2026-03-01'), '2026-03-16');
+    assert.equal(z('po upływie siedmiu dni od dnia ogłoszenia', '2026-03-01'), '2026-03-09');
+    assert.equal(z('pierwszego dnia miesiąca następującego po miesiącu ogłoszenia', '2026-12-10'), '2027-01-01');
+  });
+  test('niejednoznaczne zostają bez daty', () => {
+    for (const s of ['z dniem określonym w komunikacie', 'po upływie 3 miesięcy od dnia ogłoszenia', 'po upływie dni od dnia ogłoszenia', 'z dniem marca 2027 r']) assert.equal(z(s), null, s);
+    assert.equal(dateFromText('Obwieszczenie bez takiego przepisu.', '2026-12-31'), null);
+  });
+  test('błędna data z ISAP ustępuje tej z tekstu', () => {
+    const a = { ELI: 'DU/2025/1091', year: 2025, pos: 1091, promulgation: '2025-08-08', entryIntoForce: '2028-08-11' };
+    assert.deepEqual([fixDates(a).entryIntoForce, fixDates(a).isapDate], ['2025-08-11', '2028-08-11']);
+    assert.equal('isapDate' in fixDates({ ...a, entryIntoForce: '2025-08-11' }), false, 'po poprawce w ISAP nie ma dopisku');
+    assert.equal(fixDates({ ...a, ELI: 'DU/2025/845', pos: 845, entryIntoForce: undefined }).isapDate, '');
+    assert.deepEqual(actsFixedTo('2025-08-11'), ['DU/2025/1091']);
+    assert.equal(actsFixedTo('2027-01-31').length, 0);
+    addDates({ 'DU/2099/1': '2099-02-01', 'DU/2099/2': 'bzdura' });
+    assert.equal(actsFixedTo('2099-02-01').length, 1);
+  });
+  test('budowa czyta tylko akty nowsze niż sprawdzone', async () => {
+    const pytania = [];
+    const n = await readDates(2027, {
+      list: async y => (y === 2027 ? [{ ELI: 'DU/2027/1', pos: 1, type: 'Ustawa', promulgation: '2027-01-04' }, { ELI: 'DU/2027/2', pos: 2, type: 'Obwieszczenie', promulgation: '2027-01-04' }]
+        : [{ ELI: 'DU/2026/1816', pos: 1816, type: 'Ustawa', promulgation: '2026-12-30' }, { ELI: 'DU/2026/1817', pos: 1817, type: 'Rozporządzenie', promulgation: '2026-12-31' }]),
+      read: async eli => { pytania.push(eli); if (eli.endsWith('1817')) throw new Error('brak tekstu'); return 'Art. 2. Ustawa wchodzi w życie po upływie 14 dni od dnia ogłoszenia.'; },
+    });
+    assert.deepEqual([n, pytania.sort()], [1, ['DU/2026/1817', 'DU/2027/1']]);
+    assert.equal(fixDates({ ELI: 'DU/2027/1', year: 2027, pos: 1, promulgation: '2027-01-04', entryIntoForce: '2027-01-18' }, '2027-02-01').entryIntoForce, '2027-01-19');
   });
 });

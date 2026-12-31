@@ -97,6 +97,9 @@ await cp(dist, out, { recursive: true });
 for (const r of rewrites) if (!r.source.includes(':') && r.source !== '/rss') add(r.source);
 for (const kind of ['ustawa', 'rozporzadzenie']) { add(`/rss/${kind}.xml`); add(`/kalendarz/${kind}.ics`); }
 const { fetchRecent, fetchUpcoming } = await import('../api/_lib.js');
+// Najpierw daty z tekstu aktów, bo korzystają z nich wszystkie strony
+const { readDates } = await import('../api/_data_z_tekstu.js');
+console.log('Daty odczytane z tekstu nowych aktów:', await readDates().catch(e => { stats.bledy.push(`daty: ${e.message}`); return 0; }));
 /** Bez tych list nie ma czego budować, więc czekamy, aż API Sejmu znów odpowie (kilka minut); potem próbuje inna maszyna (strona.yml). */
 async function patient(load) {
   for (let i = 1; ; i++) {

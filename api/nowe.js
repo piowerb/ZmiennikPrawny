@@ -22,7 +22,7 @@ export default async function handler(req, res) {
       if (changed?.length) references['Akty zmienione'] = changed;
       return { ...pick(a, FIELDS), ...(Object.keys(references).length ? { references } : {}), ...(notes[a.ELI] ? { note: notes[a.ELI] } : {}) };
     });
-    return send(res, 200, JSON.stringify({ items }), 'application/json', 1800);
+    return send(res, 200, JSON.stringify({ items, dates: Object.fromEntries(acts.filter(a => 'isapDate' in a).map(a => [a.ELI, a.entryIntoForce])) }), 'application/json', 1800);
   } catch (e) {
     console.error(e);
     return send(res, 503, '{"items":[]}', 'application/json');

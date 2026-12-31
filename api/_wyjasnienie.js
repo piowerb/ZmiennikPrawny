@@ -33,16 +33,18 @@ export async function checkedSummary(eli) {
   return done;
 }
 
+/** Tekst aktu z PDF-u. */
+export const actText = eli => remember('tekst', `1|${eli}`, 30 * 86400, async () => {
+  const read = plainText(await readPdf(`https://api.sejm.gov.pl/eli/acts/${eli}/text.pdf`));
+  if (read.length < 80) throw new Error('pusty tekst');
+  return read;
+});
+
 /** GET /tekst/DU/2026/1728 – tekst aktu dla Workera, który pisze wyjaśnienia. Odczyt PDF-ów w Cloudflare gubi spacje („podniu” zamiast „po dniu”). */
 export async function textHandler(res, eli) {
   const headers = { 'X-Robots-Tag': 'noindex' };
   try {
-    const out = await remember('tekst', `1|${eli}`, 30 * 86400, async () => {
-      const read = plainText(await readPdf(`https://api.sejm.gov.pl/eli/acts/${eli}/text.pdf`));
-      if (read.length < 80) throw new Error('pusty tekst');
-      return read;
-    });
-    return send(res, 200, out, 'text/plain', 30 * 86400, headers);
+    return send(res, 200, await actText(eli), 'text/plain', 30 * 86400, headers);
   } catch (e) {
     console.error('tekst', eli, e);
     return send(res, 502, 'Nie udało się odczytać tekstu aktu.', 'text/plain', 0, headers);

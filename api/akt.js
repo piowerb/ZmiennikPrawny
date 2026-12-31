@@ -233,7 +233,7 @@ ${list('Prace w Sejmie', prints.map(p => (/^\d{1,5}$/.test(String(p.number)) && 
 <dl class="facts">
 ${fact('Sygnatura', esc(sig))}
 ${fact('Ogłoszenie', published ? fmtDate(published) : 'brak daty w ISAP', relNew)}
-${fact('Wejście w życie', a.entryIntoForce ? fmtDate(a.entryIntoForce) : 'brak daty w ISAP')}
+${fact('Wejście w życie', a.entryIntoForce ? fmtDate(a.entryIntoForce) : 'brak daty w ISAP', 'isapDate' in a ? `według tekstu aktu; w ISAP ${a.isapDate ? `jest ${fmtDate(a.isapDate)}` : 'brak daty'}` : '')}
 ${fact('Rodzaj', esc(cat.label))}
 ${fact('Status', partly ? 'obowiązuje tylko część przepisów' : pending ? 'jeszcze nie obowiązuje' : esc(a.status || ''))}
 ${fact('Organ', body ? esc(body) : '')}

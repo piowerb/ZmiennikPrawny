@@ -3,7 +3,7 @@
 // Dane: oficjalne API Sejmu RP (ELI). Bez ciasteczek, bez śledzenia.
 
 import { createHash } from 'node:crypto';
-import { fixDates } from '../src/shared/daty.js';
+import { actsFixedTo, fixDates } from '../src/shared/daty.js';
 
 /** Od tego roku każdy akt ma stałą publiczną stronę; starsze otwiera aplikacja. */
 export const FIRST_YEAR = 2025;
@@ -83,7 +83,9 @@ export async function fetchRecent(days = 30) {
 /** Akty, które wchodzą w życie danego dnia (RRRR-MM-DD). */
 export async function fetchEffective(date) {
   const data = await getJson(`${SEJM}/search?publisher=DU&dateEffect=${date}&limit=500`);
-  return sortActs((Array.isArray(data?.items) ? data.items : []).filter(a => a?.ELI && String(a.entryIntoForce || '').slice(0, 10) === date));
+  const found = (Array.isArray(data?.items) ? data.items : []).filter(a => a?.ELI && String(a.entryIntoForce || '').slice(0, 10) === date);
+  const missing = actsFixedTo(date).filter(eli => !found.some(a => a.ELI === eli)).map(eli => fetchAct(...eli.split('/').slice(1)));
+  return sortActs([...found, ...(await Promise.all(missing)).filter(Boolean)]);
 }
 
 /** Akty ogłoszone między dwiema datami (włącznie) – pełne pola wyszukiwarki, strona po stronie. */

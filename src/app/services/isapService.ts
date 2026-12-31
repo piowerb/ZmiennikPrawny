@@ -1,4 +1,4 @@
-import { fixDates } from '../../shared/daty.js';
+import { addDates, fixDates } from '../../shared/daty.js';
 import { lawByAct, lawTopic } from '../../shared/ustawy.js';
 import { LegalAct, LegalActCategory } from '../types/LegalAct';
 import { naturalKeyword } from '../lib/keywords';
@@ -116,6 +116,7 @@ export async function fetchQuickList(): Promise<LegalAct[]> {
   const res = await fetch('/nowe.json');
   if (!res.ok) throw new Error(`Szybka lista: HTTP ${res.status}`);
   const data = await res.json();
+  addDates(data.dates); // daty poprawione według tekstu aktu
   for (const a of (data.items ?? []) as ApiAct[]) if (a.note) notes.set(a.ELI, a.note);
   return toList(data);
 }
