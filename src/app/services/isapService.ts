@@ -121,11 +121,14 @@ export async function fetchQuickList(): Promise<LegalAct[]> {
   return toList(data);
 }
 
-/**
- * Akty, które dopiero wejdą w życie – także opublikowane dawno (długie vacatio legis).
- * Listę składa Worker, bo API Sejmu nie wyszukuje po zakresie dat wejścia w życie.
- */
+/** Wszystkie akty, które dopiero wejdą w życie, także ogłoszone dawno (długie vacatio legis). Gdy Sejm nie odpowiada, bierzemy listę z Workera. */
 export async function fetchUpcomingActs(): Promise<LegalAct[]> {
+  try {
+    const yesterday = new Date(Date.now() - 86400000).toLocaleDateString('sv-SE'); // API pomija podany dzień
+    const res = await fetch(own(`${API}/search?publisher=DU&dateEffectFrom=${yesterday}&limit=500`), { signal: AbortSignal.timeout(15000) });
+    const { items } = res.ok ? await res.json() : {};
+    if (Array.isArray(items) && items.length) return items.map(convert);
+  } catch (e) { console.warn('Kalendarz: API Sejmu nie odpowiada', e); }
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 15000);
   try {

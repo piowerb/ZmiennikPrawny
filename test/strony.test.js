@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, test } from 'node:test';
-import { matchesTopic, page, signature, slugify } from '../api/_lib.js';
+import { matchesTopic, page, signature, slugify, todayPl } from '../api/_lib.js';
 import { pageTitle } from '../api/_ustawa.js';
 import { render } from '../api/akt.js';
 import { buildIcs } from '../api/ics.js';
@@ -88,4 +88,23 @@ describe('ustawienia serwera', () => {
       if (cel) assert.ok(funkcje.includes(`${cel}.js`), `${source} → ${destination}`);
     }
   });
+});
+
+test('strona kalendarza: dni z wieloma aktami są skrócone, a dalsze terminy zebrane miesiącami', async () => {
+  const today = todayPl(), day = n => new Date(Date.parse(`${today}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+  const act = (pos, date, type = 'Rozporządzenie') => ({ ELI: `DU/2026/${pos}`, year: 2026, pos, title: `${type} z dnia 1 grudnia 2026 r. nr ${pos}`, type, promulgation: '2026-12-01', entryIntoForce: date });
+  const items = [...Array.from({ length: 30 }, (_, i) => act(i + 1, today)), act(40, today, 'Ustawa'), act(41, day(1)), act(42, day(900), 'Ustawa')];
+  const real = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ items, totalCount: items.length }), { status: 200 });
+  let html = '';
+  try {
+    const { default: handler } = await import('../api/ics.js');
+    const res = { setHeader: () => res, status: () => res, end: b => { html = b; }, send: b => { html = b; } };
+    await handler({ method: 'GET', headers: {}, query: { strona: '1' } }, res);
+  } finally { globalThis.fetch = real; }
+  const list = html.slice(html.indexOf('Co wejdzie w życie'));
+  assert.match(list, /Wszystkie akty z tego dnia \(31\)/);
+  assert.ok(list.indexOf('/akt/2026/40"') < list.indexOf('/akt/2026/30"'), 'ustawa jest pierwsza');
+  assert.ok(list.includes(`href="/kalendarz/${day(1)}"`), 'jutro jest na liście');
+  assert.ok(list.includes(`${day(900).slice(0, 4)}</h2>`) && list.includes('/akt/2026/42"'), 'odległy termin też');
 });

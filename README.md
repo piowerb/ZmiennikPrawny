@@ -112,7 +112,7 @@ ZmiennikPrawny to nie tylko kod. Autor jest studentem prawa i zagadnienia prawne
 - **Wyszukiwarka** – szuka w tytule, sygnaturze, organie i tematach; trafione frazy są podświetlone. Gdy w ostatnich 30 dniach nic nie pasuje albo trzeba sięgnąć dalej, przeszukuje cały Dziennik Ustaw (po tytule albo sygnaturze, np. „2024 poz. 1061”) i pokazuje status aktu, np. „uchylony”; aktualny tekst jednolity szukanej ustawy jest na pierwszym miejscu. Rozumie popularne skróty: „ksh” znajdzie „Kodeks spółek handlowych”, podobnie KC, KPC, KK, KPK, KP, KPA, KRO, PIT, CIT, VAT, RODO i inne
 - **Filtry** – Wszystkie / Ustawy / Rozporządzenia / Obwieszczenia
 - **Czytelna lista** – numer pozycji, skrócony tytuł, rodzaj i data, od której akt obowiązuje; pełny tytuł jest na stronie aktu
-- **Kalendarz** – akty, które zaczną obowiązywać w ciągu 14 dni, z odliczaniem dni – także opublikowane dawno, np. nowelizacja ogłoszona w lutym, a obowiązująca od lutego następnego roku
+- **Kalendarz** – wszystkie akty, które dopiero zaczną obowiązywać, z odliczaniem dni – także opublikowane dawno, np. nowelizacja ogłoszona w lutym, a obowiązująca od lutego następnego roku
 - **Obserwowane tematy** – własna lista słów (zapisana w przeglądarce, bez konta) z oznaczeniem nowych aktów od ostatniej wizyty; temat można też dodać przyciskiem „Obserwuj” przy akcie (okno wyboru, potwierdzenie i „Cofnij”) albo na publicznej stronie tematu; gotowe zestawy jednym kliknięciem: Przedsiębiorca, Pracownik, Najemca i właściciel, Kierowca, Rodzic, Pacjent
 - **Ustawa na górze wyników** – po wpisaniu „KSH” albo „ustawa o VAT” nad listą nowelizacji jest sama ustawa: najbliższa zmiana, aktualny tekst i historia
 - **Stare i nowe brzmienie obok siebie** – `/ustawa/pit/porownanie` czyta oznaczenia zmian z tekstu ujednoliconego Kancelarii Sejmu (PDF) i pokazuje różnice słowo po słowie, z dniem wejścia w życie. Zmiany, których Kancelaria jeszcze nie naniosła, nakłada sam na podstawie treści aktu; w teście na 841 zmianach 97% wyników było identycznych z jej wersją, a poleceń, których nie da się wykonać na pewno, nie zgaduje, tylko je cytuje
@@ -354,17 +354,11 @@ Aplikacja ──► /projects ◄───────┴── gotowa lista w p
 
 ## Kalendarz i akty z długim vacatio legis
 
-Aplikacja sama pobiera z API Sejmu tylko akty z ostatnich 30 dni – tak jest szybko i oszczędnie. Część aktów wchodzi jednak w życie wiele miesięcy po publikacji (np. nowelizacja KSH ogłoszona w lutym 2026, a obowiązująca od 18 lutego 2027). Takie akty przygotowuje Worker (`https://ai.zmiennikprawny.pl/upcoming`).
+Część aktów wchodzi w życie wiele miesięcy po publikacji (np. nowelizacja KSH ogłoszona w lutym 2026, a obowiązująca od 18 lutego 2027). „Kalendarz” pokazuje wszystkie znane terminy, także z kolejnych lat.
 
-```text
-Cron co 15 min ──► Worker ──► API Sejmu: akty z ostatnich ~13 miesięcy, po 500 na przebieg
-                                │         (zostają tylko te, które jeszcze nie weszły w życie)
-Aplikacja ──► /upcoming ◄───────┴── gotowa lista w pamięci (Workers KV), ok. 50 KB
-```
-
-- **Dlaczego Worker** – API Sejmu wyszukuje akty po dacie wejścia w życie tylko dla jednego dnia, a nie dla zakresu dat. Telefon musiałby pobrać ok. 2,6 MB, a z Workera dostaje ok. 50 KB.
-- **Darmowy plan** – jedna strona (500 aktów) na przebieg harmonogramu, żeby zmieścić się w limicie czasu procesora; pełna lista składa się w ok. godzinę i jest odświeżana co 3 godziny. W tym czasie aplikacja dostaje poprzednią wersję.
-- **Bez Workera też działa** – gdy lista nie jest dostępna, „Kalendarz” pokazuje akty z ostatnich 30 dni, jak wcześniej.
+- **Skąd dane** – jedno zapytanie do API Sejmu o akty z przyszłą datą wejścia w życie (`dateEffectFrom`).
+- **Zapas** – gdy API Sejmu nie odpowiada, listę podaje Worker (`https://ai.zmiennikprawny.pl/upcoming`): akty z ostatnich ok. 13 miesięcy, odświeżane co 3 godziny. Bez obu źródeł zostają akty z ostatnich 30 dni.
+- **Dni z wieloma aktami** – 1 stycznia bywa ich ponad sto, więc najpierw widać kilka, zaczynając od ustaw, a reszta jest zwinięta.
 
 ## Powiadomienia
 

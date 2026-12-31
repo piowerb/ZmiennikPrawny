@@ -61,9 +61,9 @@ export const otherDates = (a: LegalAct): string =>
 
 export const capitalizeFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** Nagłówek grupy: data i słowo obok niej, np. „21 grudnia” i „poniedziałek” albo „wczoraj”. */
+/** Nagłówek grupy: data i słowo obok niej, np. „21 grudnia” i „poniedziałek” albo „wczoraj”. Przyszły rok jest dopisany. */
 export const dayHeading = (iso: string) => ({
-  date: fmtLong(iso, false),
+  date: fmtLong(iso, Number(iso.slice(0, 4)) > new Date().getFullYear()),
   name: { 0: 'dzisiaj', '-1': 'wczoraj', 1: 'jutro' }[daysFromToday(iso)] ?? weekday(iso),
 });
 

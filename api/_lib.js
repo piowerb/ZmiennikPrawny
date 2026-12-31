@@ -103,8 +103,13 @@ export async function fetchPublished(from, to) {
   return sortActs([...found, ...await missingActs(actsDated(0, from, to), found)]);
 }
 
-/** Akty, które dopiero wejdą w życie – lista składana przez Workera (także z długim vacatio legis). */
+/** Wszystkie akty, które dopiero wejdą w życie, także ogłoszone dawno. Gdy Sejm nie odpowiada, bierzemy listę z Workera. */
 export async function fetchUpcoming() {
+  try {
+    const yesterday = new Date(Date.parse(`${todayPl()}T12:00:00Z`) - 864e5).toISOString().slice(0, 10); // API pomija podany dzień
+    const { items } = await getJson(`${SEJM}/search?publisher=DU&dateEffectFrom=${yesterday}&limit=500`, 15000);
+    if (items?.length) return items;
+  } catch { /* niżej lista zapasowa */ }
   const data = await getJson(`${WORKER}/upcoming`, 6000);
   return Array.isArray(data?.acts) ? data.acts.map(a => fixDates(a)) : [];
 }

@@ -5,7 +5,7 @@ import { daySection } from './ActList';
 const DAY = 86400000;
 const WEEKDAYS = ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'];
 
-/** Wykres pod „Wkrótce”: jeden kwadrat to jeden akt, a dzień przewija listę do swojej sekcji. */
+/** Wykres w „Kalendarzu”: jeden kwadrat to jeden akt, a dzień przewija listę do swojej sekcji. Pod nim są dalsze miesiące, aż do ostatniego znanego terminu. */
 export function DayChart({ acts, days }: { acts: LegalAct[]; days: number }) {
   const list = Array.from({ length: days + 1 }, (_, i) => {
     const iso = new Date(Date.now() + i * DAY).toLocaleDateString('sv-SE');
@@ -21,6 +21,15 @@ export function DayChart({ acts, days }: { acts: LegalAct[]; days: number }) {
   const scrollTo = (iso: string) => document.getElementById(daySection(iso))?.scrollIntoView({
     behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start',
   });
+  // Pierwszy akt każdego miesiąca po ostatnim dniu wykresu
+  const end = list[days].iso, year = end.slice(0, 4);
+  const later = new Map<string, string>();
+  for (const a of acts) {
+    const iso = a.effectiveDate!.slice(0, 10), month = iso.slice(0, 7);
+    if (iso > end && !later.has(month)) later.set(month, iso);
+  }
+  const label = (month: string) => (month === end.slice(0, 7) ? `po ${fmtLong(end, false)}`
+    : new Date(`${month}-15T12:00:00`).toLocaleDateString('pl-PL', { month: 'long', ...(month.startsWith(year) ? {} : { year: 'numeric' }) }));
   return (
     <div className="mb-8 rounded-2xl bg-green px-3 pb-3 pt-5 text-white sm:px-6 lg:mb-14 lg:px-8 lg:pt-8">
       <div className="grid" style={{ gridTemplateColumns: `repeat(${days + 1}, minmax(0, 1fr))` }} role="group" aria-label={`Najbliższe ${days} dni`}>
@@ -46,6 +55,12 @@ export function DayChart({ acts, days }: { acts: LegalAct[]; days: number }) {
         })}
       </div>
       <p className="px-1 pb-1 pt-1 text-[15px] leading-snug text-na-zieleni">Jeden kwadrat to jeden akt, białe to ustawy. Wybierz dzień, żeby przejść do listy.</p>
+      {later.size > 0 && (
+        <p className="flex flex-wrap items-baseline gap-x-4 px-1 text-[15px]">
+          <span className="text-na-zieleni">Później:</span>
+          {[...later].map(([month, iso]) => <button key={month} type="button" onClick={() => scrollTo(iso)} className="py-2 font-semibold underline decoration-white/40 underline-offset-4 hover:decoration-white focus-visible:outline-white">{label(month)}</button>)}
+        </p>
+      )}
     </div>
   );
 }

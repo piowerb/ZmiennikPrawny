@@ -13,6 +13,8 @@ interface Props {
   heading?: string;
   /** Teksty jednolite zwinięte na końcu dnia: tylko zbierają zmiany w jednym miejscu, więc prawa nie zmieniają */
   foldTexts?: boolean;
+  /** Dzień z wieloma aktami (1 stycznia bywa ich ponad sto) pokazuje najpierw kilka, żeby następne dni nie były daleko w dole */
+  foldLong?: boolean;
   onOpen: (act: LegalAct) => void;
   empty?: Parameters<typeof Message>[0];
 }
@@ -23,9 +25,11 @@ export const daySection = (iso: string) => `dzien-${iso.slice(0, 10)}`;
 // Później (powrót z aktu, zmiana zakładki) lista jest od razu cała, żeby wrócić w to samo miejsce.
 const FIRST = 16;
 let started = false;
+const LONG = 10, SHORT = 6;
+const opened = new Set<string>(); // rozwinięte listy zostają rozwinięte po powrocie z aktu
 
 /** Rozkład: dzień po lewej (na telefonie nad listą), akty po prawej. Dzień zostaje widoczny przy przewijaniu. */
-export function ActList({ acts: all, search, groupBy, heading, foldTexts, onOpen, empty }: Props) {
+export function ActList({ acts: all, search, groupBy, heading, foldTexts, foldLong, onOpen, empty }: Props) {
   const [whole, setWhole] = useState(started);
   useEffect(() => {
     if (whole) return;
@@ -50,6 +54,16 @@ export function ActList({ acts: all, search, groupBy, heading, foldTexts, onOpen
 
   return groups.map(g => {
     const texts = foldTexts ? g.items.filter(isConsolidated) : [];
+    const shown = g.items.filter(a => !texts.includes(a));
+    const rest = foldLong && shown.length > LONG ? shown.splice(SHORT) : [];
+    const fold = (key: string, label: string, list: LegalAct[]) => list.length > 0 && (
+      <li>
+        <details className="teksty" open={opened.has(key)} onToggle={e => { if (e.currentTarget.open) opened.add(key); else opened.delete(key); }}>
+          <summary>{label}</summary>
+          <ul>{rows(list)}</ul>
+        </details>
+      </li>
+    );
     const rows = (list: LegalAct[]) => list.map(a => <li key={a.id}><ActRow act={a} search={search} groupBy={groupBy} onOpen={onOpen} /></li>);
     return (
     <section key={g.id ?? 'all'} id={g.id} aria-label={[g.date, g.name].filter(Boolean).join(', ')} className="pod-naglowkiem mb-10 md:mb-14 md:grid md:grid-cols-[200px_1fr] md:gap-8 lg:gap-16">
@@ -60,15 +74,9 @@ export function ActList({ acts: all, search, groupBy, heading, foldTexts, onOpen
         </h2>
       </div>
       <ul>
-        {rows(g.items.filter(a => !texts.includes(a)))}
-        {texts.length > 0 && (
-          <li>
-            <details className="teksty">
-              <summary>{`${texts.length} ${textsLabel(texts.length)}`}</summary>
-              <ul>{rows(texts)}</ul>
-            </details>
-          </li>
-        )}
+        {rows(shown)}
+        {fold(`${g.id} reszta`, `Pozostałe akty z tego dnia (${rest.length})`, rest)}
+        {fold(`${g.id} teksty`, `${texts.length} ${textsLabel(texts.length)}`, texts)}
       </ul>
     </section>
     );
@@ -78,12 +86,13 @@ export function ActList({ acts: all, search, groupBy, heading, foldTexts, onOpen
 const textsLabel = (n: number) => (n === 1 ? 'tekst jednolity' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'teksty jednolite' : 'tekstów jednolitych');
 
 function ActRow({ act: a, search, groupBy, onOpen }: { act: LegalAct; search: string; groupBy: Props['groupBy']; onOpen: Props['onOpen'] }) {
-  const number = groupBy === 'none' ? `${a.year} poz. ${a.position}` : `poz. ${a.position}`;
-  // We „Wkrótce” data wejścia w życie jest już w nagłówku, więc przy tytule stoi data ogłoszenia
+  const thisYear = a.year === new Date().getFullYear();
+  const number = groupBy === 'none' || (groupBy === 'effective' && !thisYear) ? `${a.year} poz. ${a.position}` : `poz. ${a.position}`;
+  // W „Kalendarzu” data wejścia w życie jest już w nagłówku, więc przy tytule stoi data ogłoszenia
   // Tekst jednolity tylko zbiera zmiany w jednym miejscu, więc nie ma własnej daty wejścia w życie
   const consolidated = isConsolidated(a) && !a.dead && !a.effectiveDate;
   const when = groupBy === 'effective' ? '' : consolidated ? 'tekst jednolity' : inForceFrom(a);
-  const published = groupBy === 'effective' ? `ogłoszono ${fmtLong(a.publicationDate, false)}` : '';
+  const published = groupBy === 'effective' ? `ogłoszono ${fmtLong(a.publicationDate, daysFromToday(a.publicationDate) < -180)}` : '';
   const note = consolidated ? (groupBy === 'none' ? 'aktualny' : '') : a.dead ? '' : otherDates(a);
   const ahead = !a.dead && !!a.effectiveDate && daysFromToday(a.effectiveDate) >= 0;
   return (

@@ -47,9 +47,9 @@ const FILTERS: { id: 'all' | LegalActCategory; label: string }[] = [
 ];
 // Druga część tytułu jest tylko na komputerze; na telefonie obok tytułu stoi filtr
 const HEADINGS: Record<Tab, [string, string?]> = {
-  latest: ['Nowe akty'], soon: ['Kalendarz', 'najbliższych 14 dni'], watch: ['Obserwowane tematy'], projects: ['Projekty', 'ustaw'],
+  latest: ['Nowe akty'], soon: ['Kalendarz', 'zmian w prawie'], watch: ['Obserwowane tematy'], projects: ['Projekty', 'ustaw'],
 };
-const SOON_DAYS = 14;
+const CHART_DAYS = 14;
 const ELI_HASH = /^#\/(DU\/\d{4}\/\d+)$/;
 // #/projekt/10/3400 (kadencja/druk); stare linki #/projekt/3400 nadal działają
 const PROJ_HASH = /^#\/projekt\/(?:(\d+)\/)?(\d+)$/;
@@ -84,7 +84,7 @@ const tabFromUrl = (): Tab => {
 export default function App() {
   const [acts, setActs] = useState<LegalAct[]>([]);
   const [loadedAt, setLoadedAt] = useState<Date | null>(null); // ostatnie udane pobranie z API Sejmu
-  // Akty wchodzące w życie, opublikowane także dawniej niż 30 dni temu (z Workera) – tylko do „Wkrótce”
+  // Akty wchodzące w życie, opublikowane także dawniej niż 30 dni temu – tylko do „Kalendarza”
   const [upcoming, setUpcoming] = useState<LegalAct[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -137,8 +137,8 @@ export default function App() {
     await Promise.race([quick, new Promise(r => setTimeout(r, 1500))]);
     // Gdy lista już jest na ekranie, reszta pobiera się chwilę później i nie zabiera jej łącza
     if (shown) await new Promise(r => setTimeout(r, 1000));
-    // W tle, bez czekania – gdy Worker nie odpowie, „Wkrótce” korzysta z aktów z ostatnich 30 dni.
-    fetchUpcomingActs().then(setUpcoming).catch(e => console.warn('Wkrótce: brak listy z Workera', e));
+    // W tle, bez czekania – gdy nikt nie odpowie, „Kalendarz” korzysta z aktów z ostatnich 30 dni.
+    fetchUpcomingActs().then(setUpcoming).catch(e => console.warn('Kalendarz: brak listy', e));
     try {
       const list = await fetchRecentLegalActs();
       fresh = true;
@@ -417,12 +417,12 @@ export default function App() {
   }, [base, query, noPolishLetters]);
   const archivePending = archiveEligible && (!archive || archive.q !== query || archive.state === 'loading');
 
-  // „Wkrótce”: akty z ostatnich 30 dni + starsze z Workera (bez powtórzeń)
+  // Kalendarz: akty z ostatnich 30 dni i wszystkie ogłoszone wcześniej, które jeszcze czekają. Ustawy są na początku dnia
   const soon = useMemo(() => {
     const ids = new Set(acts.map(a => a.id));
     return narrow([...acts, ...upcoming.filter(a => !ids.has(a.id))])
-      .filter(a => a.effectiveDate && daysFromToday(a.effectiveDate) >= 0 && daysFromToday(a.effectiveDate) <= SOON_DAYS)
-      .sort((a, b) => a.effectiveDate!.localeCompare(b.effectiveDate!) || b.position - a.position);
+      .filter(a => a.effectiveDate && daysFromToday(a.effectiveDate) >= 0)
+      .sort((a, b) => a.effectiveDate!.localeCompare(b.effectiveDate!) || Number(b.category === 'ustawa') - Number(a.category === 'ustawa') || b.year - a.year || b.position - a.position);
   }, [acts, upcoming, filter, search, refine]);
 
   const topicCounts = useMemo(() => Object.fromEntries(topics.map(t => [t, acts.filter(a => fitsTopic(a, t)).length])), [acts, topics]);
@@ -572,11 +572,11 @@ export default function App() {
               )
             ) : tab === 'soon' ? (
               <>
-                {soon.length > 0 && <DayChart acts={soon} days={SOON_DAYS} />}
-                <ActList {...view} acts={soon} groupBy="effective"
+                {soon.length > 0 && <DayChart acts={soon} days={CHART_DAYS} />}
+                <ActList {...view} acts={soon} groupBy="effective" foldLong={!query && !refine}
                   empty={query || refine || filter !== 'all'
-                    ? { title: 'Nic pasującego nie wchodzi w życie w ciągu 14 dni', text: query ? 'Możesz poszukać tej frazy w całym Dzienniku Ustaw.' : 'Spróbuj zmienić filtry.', action: query ? { label: 'Szukaj wszędzie', onClick: () => setTab('latest') } : { label: 'Wyczyść filtry', onClick: clearFilters } }
-                    : { title: 'Nic nie wchodzi w życie w ciągu 14 dni', text: 'Gdy pojawi się taki akt, zobaczysz go tutaj.' }} />
+                    ? { title: 'Żaden nadchodzący akt nie pasuje', text: query ? 'Możesz poszukać tej frazy w całym Dzienniku Ustaw.' : 'Spróbuj zmienić filtry.', action: query ? { label: 'Szukaj wszędzie', onClick: () => setTab('latest') } : { label: 'Wyczyść filtry', onClick: clearFilters } }
+                    : { title: 'Żaden akt nie czeka na wejście w życie', text: 'Gdy pojawi się taki akt, zobaczysz go tutaj.' }} />
                 {soon.length > 0 && <p>Te daty możesz mieć w swoim kalendarzu. <a href="/kalendarz" className="link">Dodaj kalendarz</a> do Google, Apple albo Outlooka.</p>}
               </>
             ) : topics.length > 0 && (

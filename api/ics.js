@@ -3,13 +3,13 @@
 //                                  z przypomnieniem dzień wcześniej o 9:00
 //   /kalendarz.ics               – kalendarz do subskrypcji: co wchodzi w życie (ostatnie 30 dni i przyszłość)
 //   /kalendarz/ustawa.ics, /kalendarz/rozporzadzenie.ics, /kalendarz/temat/podatki.ics – to samo dla jednego rodzaju albo tematu
-//   /kalendarz                   – strona z instrukcją dodania kalendarza
+//   /kalendarz                   – strona z instrukcją dodania kalendarza i wszystkimi przyszłymi terminami
 //   /kalendarz/2027-01-01        – lista aktów, które wchodzą w życie danego dnia
 // Działa w Kalendarzu Google, Apple i Outlooku.
 
 import { NOTE, lawNotes } from './_opisy.js';
 import {
-  LANDING, SITE, actItem, actUrl, category, clip, dni, entryStages, esc, fetchAct, fetchEffective, fetchRecent, fetchUpcoming, fmtDate, fmtNum,
+  LANDING, MONTHS, SITE, actItem, actUrl, category, clip, dni, entryStages, esc, fetchAct, fetchEffective, fetchRecent, fetchUpcoming, fmtDate, fmtNum,
   hasTopicSlug, issuingBody, notFound, page, plural, send, serverError, shortTitle, signature, slugify, todayPl, topicsOf, vacatioDays, group,
 } from './_lib.js';
 
@@ -95,6 +95,7 @@ export default async function handler(req, res) {
 const RODZAJE = { ustawa: 'Tylko ustawy', rozporzadzenie: 'Tylko rozporządzenia' };
 const PAST_DAYS = 30;
 const MAX_EVENTS = 600;
+const DAY_ROWS = 5;      // tyle aktów z jednego dnia na stronie kalendarza; reszta jest na stronie tego dnia
 
 function filters(query) {
   const slug = String(query.temat || '').slice(0, 80);
@@ -219,14 +220,20 @@ async function calendarPage(req, res) {
   const webcal = httpsUrl.replace(/^https:/, 'webcal:');
   const google = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`;
 
-  // Najbliższe dni z wydarzeniami – podgląd tego, co pojawi się w kalendarzu
-  const days = new Map();
-  for (const a of next.slice(0, 15)) {
-    if (!days.has(a.entryIntoForce)) days.set(a.entryIntoForce, []);
-    days.get(a.entryIntoForce).push(a);
+  // Dwa najbliższe tygodnie dzień po dniu, a dalej miesiącami, aż do ostatniego znanego terminu
+  const soon = shiftDay(today, 14), when = new Map();
+  for (const a of next) {
+    const key = a.entryIntoForce <= soon ? a.entryIntoForce : a.entryIntoForce.slice(0, 7);
+    if (!when.has(key)) when.set(key, []);
+    when.get(key).push(a);
   }
-  const preview = [...days].slice(0, 6).map(([d, list]) =>
-    group(`<a href="/kalendarz/${d}">${esc(fmtDate(d))}</a>`, list.map(a => actItem(a, today, '')))).join('');
+  const law = a => Number(category(a.type, a.title).id === 'ustawa');
+  const preview = [...when].map(([key, list]) => {
+    if (key.length === 7) return group(key === soon.slice(0, 7) ? `Po ${esc(fmtDate(soon))}` : `${MONTHS[Number(key.slice(5)) - 1].replace(/^./, c => c.toUpperCase())} ${key.slice(0, 4)}`, list.map(a => actItem(a, today)));
+    const rows = [...list].sort((x, y) => law(y) - law(x)).slice(0, list.length > DAY_ROWS + 1 ? DAY_ROWS : undefined).map(a => actItem(a, today, ''));
+    if (rows.length < list.length) rows.push(`<li><a href="/kalendarz/${key}"><span class="t"><b>Wszystkie akty z tego dnia (${list.length})</b></span></a></li>`);
+    return group(`<a href="/kalendarz/${key}">${esc(fmtDate(key))}</a>`, rows);
+  }).join('');
 
   const body = `
 <h1>Kalendarz: co wchodzi w życie</h1>
@@ -245,11 +252,10 @@ async function calendarPage(req, res) {
 <pre id="adres" style="margin-top:6px">${esc(httpsUrl)}</pre>
 <p class="note-s" style="margin-top:8px">Outlook w przeglądarce: Dodaj kalendarz → Subskrybuj z internetu → wklej adres. Google i Outlook odświeżają subskrybowane kalendarze co kilka godzin, czasem rzadziej, więc nowy akt może pojawić się z opóźnieniem.</p>
 
-<h2>Najbliższe w tym kalendarzu</h2>
+<h2>Co wejdzie w życie</h2>
 ${preview || (failed
     ? '<p class="lead">Nie udało się teraz pobrać listy z API Sejmu. Sam kalendarz działa – możesz go dodać, a akty pojawią się przy najbliższym odświeżeniu.</p>'
     : '<p class="lead">Na razie nic nie czeka na wejście w życie. Kalendarz pokaże nowe akty, gdy tylko się pojawią.</p>')}
-${next.length > 15 ? `<p class="note-s">To tylko początek – w kalendarzu jest ${next.length} nadchodzących ${next.length === 1 ? 'aktu' : 'aktów'}.</p>` : ''}
 
 <div class="box">Kalendarz pokazuje też akty, które weszły w życie w ostatnich ${PAST_DAYS} dniach. Jak często akty wchodzą w życie szybciej niż po 14 dniach, pokazuje <a href="/vacatio-legis">monitor vacatio legis</a>. Wolisz powiadomienia? Włączysz je w <a href="${SITE}/">aplikacji</a>.</div>
 <script>${PICK_SCRIPT}</script>`;
