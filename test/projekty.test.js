@@ -18,7 +18,7 @@ const projekt = (phase, stages, reszta = {}) => ({
 });
 const MOZE_SIE_ZMIENIC = /może się jeszcze zmienić/;
 const URL = 'https://www.sejm.gov.pl/x';
-const wszystko = p => `${renderProject(p, '2026-12-26').replace(/<style[\s\S]*?<\/style>/g, '')} ${projectQuestion(p, URL, '26 grudnia 2026')}`;
+const wszystko = p => `${renderProject(p, '2026-12-26').split('</style>').at(-1)} ${projectQuestion(p, URL, '26 grudnia 2026')}`;
 
 describe('projekt na każdym etapie', () => {
   test('w Sejmie to projekt i jego treść może się zmienić', () => {

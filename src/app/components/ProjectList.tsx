@@ -18,7 +18,7 @@ const projectMeta = (p: Project) => [
   `druk nr ${p.number}`, p.author && `projekt ${p.author.toLowerCase()}`, p.urgent && 'pilny', p.eu && 'wykonuje prawo UE',
 ].filter(Boolean).join(', ');
 
-const projectTitle = (title: string) => capitalizeFirst(title.replace(/^(?:\S+ )?projekt ustawy /i, '').replace(/^(zmieniając|uchylając|wprowadzając)ej /, 'ustawa $1a ').replace(/^o zmianie /, 'zmiana ').replace(/^o /, 'o ')).replace(/ oraz niektórych innych ustaw$/, ' i innych ustaw');
+const projectTitle = (title: string) => capitalizeFirst(title.replace(/^(?:\S+ )?projekt ustawy /i, '').replace(/^(zmieniając|uchylając|wprowadzając)ej /, 'ustawa $1a ').replace(/^o zmianie /, 'zmiana ')).replace(/ oraz niektórych innych ustaw$/, ' i innych ustaw');
 
 const STAGES = ['Sejm', 'Senat', 'Prezydent', 'Ogłoszenie'];
 

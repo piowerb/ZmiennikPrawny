@@ -6,7 +6,13 @@ import { FIRST_YEAR } from '../api/_lib.js';
 export function compileRoutes(rewrites) {
   const routes = rewrites.map(({ source, destination }) => {
     const names = [];
-    const re = source.replace(/\./g, '\\.').replace(/:([a-z]+)(\((?:[^()]|\\.)*\))?/gi, (_, n, pattern) => { names.push(n); return pattern?.replace(/\\\\\./g, '\\.') || '([^/]+)'; });
+    // „:rok(\\d{4})” to nazwa i wzór wartości; reszta adresu jest dosłowna, poza grupami w nawiasach
+    const re = source.split(/(:[a-z]+(?:\([^()]*\))?)/i).map(part => {
+      const m = /^:([a-z]+)(?:\(([^()]*)\))?$/i.exec(part);
+      if (!m) return part.replace(/[\\.+*?^${}()|[\]]/g, '\\$&');
+      names.push(m[1]);
+      return `(${m[2] || '[^/]+'})`;
+    }).join('');
     return { re: new RegExp(`^${re}$`), names, destination };
   });
   return path => {
