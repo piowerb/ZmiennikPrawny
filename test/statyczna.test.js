@@ -1,9 +1,11 @@
 // Strona w plikach: właściwy program dla adresu, plik pod dobrą nazwą i żadnych linków bez końca.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { compileRoutes, filePath, inRange, linksIn, rewriteLinks, withCsp } from '../skrypty/adresy.mjs';
-import { keepFor, politeFetch } from '../skrypty/pamiec-dyskowa.mjs';
+import { fresh, installFetch, keepFor, keepSummary, politeFetch, prune } from '../skrypty/pamiec-dyskowa.mjs';
 
 const match = compileRoutes(JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')).rewrites);
 const DZIS = '2026-12-29', S = 'https://app.zmiennikprawny.pl';
@@ -39,6 +41,41 @@ describe('strona w plikach', () => {
     assert.equal(keepFor(url, akt({ promulgation: '2026-12-20' }), now), 0);
     assert.equal(keepFor(url, akt({ entryIntoForce: '2027-06-01' }), now), 0);
     assert.equal(keepFor('https://api.sejm.gov.pl/eli/acts/search?x', '{}', now), 0);
+    const list = 'x'.repeat(2e5), acts = 'https://api.sejm.gov.pl/eli/acts/DU/';
+    assert.deepEqual([keepFor(`${acts}2025`, list, now) > 0, keepFor(`${acts}2025`, '{"items":[]}', now), keepFor(`${acts}2026`, list, now)], [true, 0, 0]);
+  });
+  test('zakończone projekty pamiętamy, a te w toku pobieramy', () => {
+    const url = 'https://api.sejm.gov.pl/sejm/term10/processes/12', now = Date.parse(DZIS);
+    assert.ok(keepFor(url, '{"closureDate":"2026-01-01"}', now) > 0);
+    assert.equal(keepFor(url, '{"closureDate":"2026-12-20"}', now), 0);
+    assert.equal(keepFor(url, '{}', now), 0);
+  });
+  test('o ustawę bez wyjaśnienia AI pytamy za każdym razem', () => {
+    const q = n => `https://ai.zmiennikprawny.pl/summary?eli=DU%2F2026%2F${n}&cached=1`;
+    fresh.set('2026/1', true).set('2026/2', false);
+    assert.deepEqual([keepSummary(q(1), false), keepSummary(q(1), true), keepSummary(q(2), false)], [0, 1, 1]);
+    assert.ok(keepSummary(q(3), false) >= 5);
+    fresh.clear();
+  });
+  test('o ten sam adres Sejmu pytamy raz na budowę, ale po odmowie jeszcze raz', async () => {
+    const real = globalThis.fetch, dir = mkdtempSync(join(tmpdir(), 'pamiec-')), url = 'https://api.sejm.gov.pl/eli/acts/search?x=1', statuses = [500, 200]; let calls = 0;
+    globalThis.fetch = async () => new Response('{"items":[{}]}', { status: statuses[calls++] ?? 200 });
+    try {
+      installFetch(dir);
+      assert.equal((await fetch(url)).status, 500);
+      const all = await Promise.all([fetch(url), fetch(url), fetch(url)]);
+      assert.deepEqual([...all.map(r => r.status), calls], [200, 200, 200, 2]);
+      assert.deepEqual(await all[2].json(), { items: [{}] });
+      globalThis.fetch = async () => new Response(calls++ > 2 ? '{"items":[{}]}' : '{"items":[]}');
+      installFetch(dir);
+      assert.equal((await (await fetch(url)).json()).items.length, 0);
+      assert.equal((await (await fetch(url)).json()).items.length, 1, 'pustej listy nie pamiętamy');
+      globalThis.fetch = async () => new Response(JSON.stringify({ title: 'x', pos: 1, promulgation: '2020-01-01' }));
+      installFetch(dir);
+      await fetch('https://api.sejm.gov.pl/eli/acts/DU/2020/1');
+      const files = () => readdirSync(dir, { recursive: true }).filter(f => String(f).endsWith('.gz')).length;
+      assert.deepEqual([files(), await prune(dir), files()], [1, 0, 1], 'ważne wpisy zostają');
+    } finally { globalThis.fetch = real; }
   });
   test('po odmowie Workera pytamy jeszcze raz, a o ten sam adres tylko raz', async () => {
     const statuses = [429, 503, 200]; let calls = 0;

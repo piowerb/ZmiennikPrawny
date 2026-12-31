@@ -107,6 +107,8 @@ async function monthPage(res, year, month) {
   const prefix = `${year}-${mm}`;
   // Akty ogłoszone w styczniu mogą mieć numer z poprzedniego rocznika – dlatego dwa roczniki
   const [cur, prev] = await Promise.all([fetchYear(year), month === 1 ? fetchYear(year - 1).catch(() => []) : []]);
+  // Pusty rocznik to chwilowy błąd API Sejmu, chyba że rok dopiero się zaczął
+  if (!cur.length && (year < ty || tm > 1)) throw new Error(`API Sejmu nie podało aktów z ${year} roku`);
   const acts = sortActs([...cur, ...prev].filter(a => (a.promulgation || '').startsWith(prefix)));
   const label = `${MONTHS[month - 1]} ${year}`;
   // Dla starszych roczników API Sejmu często nie podaje daty ogłoszenia (np. 1998: brak przy ponad 90% aktów).

@@ -7,12 +7,14 @@
 // Rysowanie: satori (układ → SVG) i resvg (SVG → PNG). Plik api/_og/resvg.wasm to kopia
 // node_modules/@resvg/resvg-wasm/index_bg.wasm – leży obok, żeby na pewno trafił na serwer.
 
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import satori from 'satori';
 import { Resvg, initWasm } from '@resvg/resvg-wasm';
 import { CARD_DAYS, category, daysBetween, fetchAct, fmtDate, isDead, shortTitle, signature } from './_lib.js';
 import { fetchProcess } from './_projekty.js';
 import { DOMAINS, find, plainQ } from './_egzamin.js';
+import { remember } from './_pamiec.js';
 import { changesOf } from './_ustawa.js';
 import { nearest, withExactDates } from './_terminy.js';
 import { projectState } from '../src/shared/etapy.js';
@@ -121,7 +123,9 @@ export default async function handler(req, res) {
     }
     if (type === 'ustawa' && /^[a-z0-9-]{2,80}$/.test(a)) el = await lawCard(a, b === 'porownanie');
     if (!el) return fallback();
-    const png = await renderPng(el);
+    // Ta sama treść daje ten sam obrazek, a rysowanie zajmuje procesor
+    const key = createHash('sha256').update(JSON.stringify(el)).digest('hex');
+    const png = Buffer.from(await remember('og', `1|${key}`, 60 * 86400, async () => (await renderPng(el)).toString('base64')), 'base64');
     res.statusCode = 200;
     res.setHeader('Content-Type', 'image/png');
     // Akty się nie zmieniają; projekty zmieniają etap, a ustawy najbliższą datę, więc krócej

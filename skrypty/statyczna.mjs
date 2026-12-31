@@ -4,7 +4,7 @@
 
 import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { fresh, installCache, installFetch, network } from './pamiec-dyskowa.mjs';
+import { fresh, installCache, installFetch, network, prune } from './pamiec-dyskowa.mjs';
 import { compileRoutes, filePath, inRange, linksIn, rewriteLinks, withCsp } from './adresy.mjs';
 
 const [dist = 'dist', out = 'strona'] = process.argv.slice(2);
@@ -107,8 +107,8 @@ async function patient(load) {
     }
   }
 }
-for (const a of [...await patient(() => fetchRecent(60)), ...await patient(fetchUpcoming)]) fresh.add(`${a.year}/${a.pos}`);
-for (const id of new Set([...fresh, ...Object.keys(CHECKED).map(e => e.slice(3))])) {
+for (const a of [...await patient(() => fetchRecent(60)), ...await patient(fetchUpcoming)]) fresh.set(`${a.year}/${a.pos}`, /^ustawa/i.test(a.type || a.title || ''));
+for (const id of new Set([...fresh.keys(), ...Object.keys(CHECKED).map(e => e.slice(3))])) {
   add(`/akt/${id}`);
   add(`/wyjasnienie/DU/${id}`);
 }
@@ -157,6 +157,7 @@ await writeFile(join(out, '.nojekyll'), '');
 console.log(`WYNIK: ${stats.pliki} plików, ${stats.brak} bez treści, ${stats.bledy.length} błędów, ${queue.length} nie zdążyło`);
 console.log('Czas (sztuk, sekund łącznie):', [...times].sort((a, b) => b[1][1] - a[1][1]).map(([k, [n, ms]]) => `${k} ${n}/${Math.round(ms / 1000)}`).join(', '));
 console.log('Sieć (zapytań, sekund łącznie):', [...network].sort((a, b) => b[1][1] - a[1][1]).slice(0, 15).map(([k, [n, ms]]) => `${k} ${n}/${Math.round(ms / 1000)}`).join(', '));
+console.log(`Usunięte z pamięci: ${await prune(CACHE)}`);
 console.log(`Wyjaśnienia AI z Workera: ${summaries}`);
 console.log([...groups].sort((a, b) => b[1] - a[1]).map(([g, n]) => `${g}: ${n}`).join(', '));
 for (const f of await readdir(dist, { recursive: true })) saved.add(f);
