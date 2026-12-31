@@ -310,6 +310,6 @@ export async function pagesOf(data) {
     pages.push(list);
     page.cleanup();
   }
-  await doc.destroy(); // inaczej setki PDF-ów zostają w pamięci
+  await doc.loadingTask.destroy(); // inaczej setki PDF-ów zostają w pamięci
   return pages;
 }
