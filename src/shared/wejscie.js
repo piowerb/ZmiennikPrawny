@@ -58,3 +58,22 @@ export function otherDates(plan, main, today, fmt) {
   if (stages.every(s => s.date < start)) return 'część przepisów wcześniej';
   return 'część przepisów w innych terminach';
 }
+
+/**
+ * Terminy części przepisów do kalendarza: [{ date, what }]. Gdy uwagi ISAP nie dają się odczytać w całości, bierzemy z numerowanej listy
+ * te punkty, które są jednoznaczne; reszta (np. „z dniem określonym w komunikacie”) nie trafia do kalendarza, ale jej treść jest na stronie aktu.
+ */
+export function partDates(a) {
+  const { stages, note } = entryStages(a);
+  const [head, ...items] = `\n${String(a?.comments || '')}`.split(/\n\s*(?=\d+[a-z]?\)\s)/);
+  const scope = /^(§|par\.|art\.)\s*(\d+[a-z]*)\s*(?:w zakresie)?\s*:$/i.exec(head.trim());   // „§ 1: 1) pkt 3 wchodzi…”
+  if (!note && !scope) return stages;
+  const byDate = new Map();
+  for (const item of items) {
+    const [one, ...more] = entryStages({ ...a, comments: item.replace(/^\d+[a-z]?\)\s*/, '').replace(/\s+[-–]\s+(?=wchodz)/, ' ') }).stages;
+    if (!one || more.length) continue;
+    const what = scope ? `${/^art/i.test(scope[1]) ? 'art.' : '§'} ${scope[2]} ${one.what}` : one.what;
+    byDate.set(one.date, byDate.has(one.date) ? `${byDate.get(one.date)}; ${what}` : what);
+  }
+  return [...byDate].map(([date, what]) => ({ date, what })).sort((x, y) => x.date.localeCompare(y.date));
+}

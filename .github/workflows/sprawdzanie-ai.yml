@@ -18,6 +18,9 @@ on:
       arty:
         description: Zamiast tego wypisz artykuły z tekstów jednolitych, np. 2026/490:119,132;2026/384:49a
         default: ''
+      etapy:
+        description: Zamiast tego porównaj terminy części przepisów z tekstami aktów (1 = tak)
+        default: ''
 
 permissions:
   contents: read
@@ -34,7 +37,9 @@ jobs:
       - if: inputs.arty != ''
         run: node .github/stare-przepisy.mjs
         env: { ARTY: "${{ inputs.arty }}" }
-      - if: inputs.arty == ''
+      - if: inputs.etapy != ''
+        run: node .github/sprawdz-etapy.mjs
+      - if: inputs.arty == '' && inputs.etapy == ''
         run: node .github/sprawdz-ai.mjs
         env:
           ILE: ${{ inputs.ile }}
