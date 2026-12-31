@@ -4,6 +4,9 @@
 import { LANDING, SITE, actPath, esc, fetchRecent, fmtDate, page, send, signature } from './_lib.js';
 
 const CORRECTIONS = [
+  { date: '2026-12-31', about: 'Porównaliśmy z całym tekstem aktu wyjaśnienie długiej ustawy refundacyjnej, bo AI widziała tylko jej początek. To też robota modelu AI, a nie prawnika.', acts: [
+    [1814, 'Refundacja leków', 'Brakowało daty: zasady dotyczące leków robionych w aptece zmieniają się dopiero 1 lipca 2027 r. Dodane, że niższa jest dopłata pacjenta.'],
+  ].map(([pos, name, text]) => ({ year: 2026, pos, name, text })) },
   { date: '2026-12-30', about: 'Sprawdziliśmy sześć najnowszych ustaw. Trzy wyjaśnienia były mylące. To też robota modelu AI, a nie prawnika.', acts: [
     [1799, 'Poszukiwanie zabytków', 'Brakowało najważniejszego: nowe zasady przesunięto o rok, na 1 stycznia 2028 r. Nagroda pieniężna nie należy się za znalezisko z wykrywacza.'],
     [1790, 'Raportowanie ESG', 'Odwrócony sens. Ustawa nie wprowadza obowiązku raportowania, tylko mocno ogranicza liczbę firm, które go mają.'],
