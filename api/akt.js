@@ -87,7 +87,7 @@ function related(a) {
   };
 }
 /** Dla Google: akty z wyjaśnieniem oraz ustawy świeże i nadchodzące. Reszta powtarza dane z ISAP, więc działa, ale z noindex. */
-export const indexable = (a, { ageDays, upcoming, summary }) =>
+export const indexable = (a, { ageDays, upcoming = false, summary = null }) =>
   !!summary || (category(a.type, a.title).id === 'ustawa' && (ageDays <= INDEX_DAYS || upcoming));
 
 const relatedIds = a => {
