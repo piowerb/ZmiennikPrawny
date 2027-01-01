@@ -67,13 +67,16 @@ export function partDates(a) {
   const { stages, note } = entryStages(a);
   const [head, ...items] = `\n${String(a?.comments || '')}`.split(/\n\s*(?=\d+[a-z]?\)\s)/);
   const scope = /^(§|par\.|art\.)\s*(\d+[a-z]*)\s*(?:w zakresie)?\s*:$/i.exec(head.trim());   // „§ 1: 1) pkt 3 wchodzi…”
-  if (!note && !scope) return stages;
+  if (!note && !scope) return stages.filter(s => !/z dniem/i.test(s.what));
   const byDate = new Map();
   for (const item of items) {
     const [one, ...more] = entryStages({ ...a, comments: item.replace(/^\d+[a-z]?\)\s*/, '').replace(/\s+[-–]\s+(?=wchodz)/, ' ') }).stages;
-    if (!one || more.length) continue;
+    if (!one || more.length || /z dniem/i.test(one.what)) continue;
     const what = scope ? `${/^art/i.test(scope[1]) ? 'art.' : '§'} ${scope[2]} ${one.what}` : one.what;
     byDate.set(one.date, byDate.has(one.date) ? `${byDate.get(one.date)}; ${what}` : what);
   }
   return [...byDate].map(([date, what]) => ({ date, what })).sort((x, y) => x.date.localeCompare(y.date));
 }
+
+/** „tylko art. 7, art. 8 ust. 1–10 i dalsze”: długi wykaz ucinamy po całym przepisie. @param {string} what */
+export const onlyParts = what => `tylko ${what.length > 90 ? `${what.slice(0, 88).replace(/(?:[,;]| oraz | i )[^,;]*$/, '')} i dalsze` : what}`;

@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Bell, BookOpen, CalendarDays, FileText, Landmark, Search, X, type LucideIcon } from 'lucide-react';
-import { fetchActByEli, fetchQuickList, fetchRecentLegalActs, fetchUpcomingActs, parseSignature, searchAllActs } from './services/isapService';
+import { fetchActByEli, fetchParts, fetchQuickList, fetchRecentLegalActs, fetchUpcomingActs, parseSignature, searchAllActs } from './services/isapService';
 import { LegalAct, LegalActCategory } from './types/LegalAct';
 import { ActList } from './components/ActList';
 import { DayChart } from './components/DayChart';
@@ -86,6 +86,7 @@ export default function App() {
   const [loadedAt, setLoadedAt] = useState<Date | null>(null); // ostatnie udane pobranie z API Sejmu
   // Akty wchodzące w życie, opublikowane także dawniej niż 30 dni temu – tylko do „Kalendarza”
   const [upcoming, setUpcoming] = useState<LegalAct[]>([]);
+  const [parts, setParts] = useState<LegalAct[]>([]); // części przepisów z własnym terminem, też do „Kalendarza”
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [search, setSearch] = useState(queryFromUrl);
@@ -139,6 +140,7 @@ export default function App() {
     if (shown) await new Promise(r => setTimeout(r, 1000));
     // W tle, bez czekania – gdy nikt nie odpowie, „Kalendarz” korzysta z aktów z ostatnich 30 dni.
     fetchUpcomingActs().then(setUpcoming).catch(e => console.warn('Kalendarz: brak listy', e));
+    fetchParts().then(setParts).catch(e => console.warn('Kalendarz: brak części przepisów', e));
     try {
       const list = await fetchRecentLegalActs();
       fresh = true;
@@ -420,10 +422,10 @@ export default function App() {
   // Kalendarz: akty z ostatnich 30 dni i wszystkie ogłoszone wcześniej, które jeszcze czekają. Ustawy są na początku dnia
   const soon = useMemo(() => {
     const ids = new Set(acts.map(a => a.id));
-    return narrow([...acts, ...upcoming.filter(a => !ids.has(a.id))])
+    return narrow([...acts, ...upcoming.filter(a => !ids.has(a.id)), ...parts])
       .filter(a => a.effectiveDate && daysFromToday(a.effectiveDate) >= 0)
-      .sort((a, b) => a.effectiveDate!.localeCompare(b.effectiveDate!) || Number(b.category === 'ustawa') - Number(a.category === 'ustawa') || b.year - a.year || b.position - a.position);
-  }, [acts, upcoming, filter, search, refine]);
+      .sort((a, b) => a.effectiveDate!.localeCompare(b.effectiveDate!) || Number(b.category === 'ustawa') - Number(a.category === 'ustawa') || Number(!!a.part) - Number(!!b.part) || b.year - a.year || b.position - a.position);
+  }, [acts, upcoming, parts, filter, search, refine]);
 
   const topicCounts = useMemo(() => Object.fromEntries(topics.map(t => [t, acts.filter(a => fitsTopic(a, t)).length])), [acts, topics]);
   const watched = useMemo(() => base.filter(a => topics.some(t => fitsTopic(a, t))), [base, topics]);
@@ -577,6 +579,7 @@ export default function App() {
                   empty={query || refine || filter !== 'all'
                     ? { title: 'Żaden nadchodzący akt nie pasuje', text: query ? 'Możesz poszukać tej frazy w całym Dzienniku Ustaw.' : 'Spróbuj zmienić filtry.', action: query ? { label: 'Szukaj wszędzie', onClick: () => setTab('latest') } : { label: 'Wyczyść filtry', onClick: clearFilters } }
                     : { title: 'Żaden akt nie czeka na wejście w życie', text: 'Gdy pojawi się taki akt, zobaczysz go tutaj.' }} />
+                {parts.length > 0 && soon.length > 0 && <p className="small mb-2">Dopisek „tylko” znaczy, że tego dnia zaczynają obowiązywać wymienione przepisy, a nie cały akt.</p>}
                 {soon.length > 0 && <p>Te daty możesz mieć w swoim kalendarzu. <a href="/kalendarz" className="link">Dodaj kalendarz</a> do Google, Apple albo Outlooka.</p>}
               </>
             ) : topics.length > 0 && (

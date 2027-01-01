@@ -6,7 +6,8 @@ import { daysBetween, dni, effectiveText, fmtDate, plural, vacatioDays, STANDARD
 import { dateFromText, publishedFromText, readDates } from '../api/_data_z_tekstu.js';
 import { actsDated, addDates, fixDates } from '../src/shared/daty.js';
 import { isDead, isPartlyInForce, isPending, newerText, statusText } from '../src/shared/status.js';
-import { entryPlan, entryStages, otherDates } from '../src/shared/wejscie.js';
+import { confirms } from '../api/_etapy.js';
+import { entryPlan, entryStages, onlyParts, otherDates, partDates } from '../src/shared/wejscie.js';
 
 const DZIS = '2026-12-25';
 const ustawa = (pola = {}) => ({ type: 'Ustawa', status: 'obowiązujący', inForce: 'IN_FORCE', promulgation: '2026-12-10', entryIntoForce: '2027-01-01', ...pola });
@@ -138,5 +139,27 @@ describe('data wejścia w życie z tekstu aktu', () => {
     assert.deepEqual([n, pytania.sort()], [2, ['DU/2026/1817', 'DU/2027/1', 'DU/2027/2']]);
     const a = fixDates({ ...akt(2027, 1, 'Ustawa', '2027-01-05'), entryIntoForce: '2027-01-20' }, '2027-02-01');
     assert.deepEqual([a.promulgation, a.entryIntoForce], ['2027-01-04', '2027-01-19']);
+  });
+});
+
+describe('terminy części przepisów w kalendarzu', () => {
+  test('z listy bierzemy tylko punkty z pewną datą', () => {
+    const comments = '1) art. 1 pkt 7 wchodzi w życie z dniem 1 września 2027 r.;\n2) art. 2 wchodzi w życie po upływie 9 września 2026 r.;\n3) art. 3 - wchodzi w życie z dniem określonym w komunikacie, o którym mowa w art. 47\n4) art. 7 pkt 5 - wchodzi w życie z dniem 1 stycznia 2032 r.';
+    assert.deepEqual(partDates({ type: 'Ustawa', entryIntoForce: '2028-01-01', comments }), [{ date: '2027-09-01', what: 'art. 1 pkt 7' }, { date: '2032-01-01', what: 'art. 7 pkt 5' }]);
+  });
+  test('przepis stojący przed listą dotyczy każdego punktu', () => {
+    const comments = '§ 1 w zakresie:\n1) pkt 14-17 wchodzą w życie z dniem 1 kwietnia 2027 r.;\n2) pkt 18 wchodzi w życie z dniem 1 czerwca 2027 r.';
+    assert.deepEqual(partDates({ type: 'Rozporządzenie', entryIntoForce: '2027-02-01', comments }).map(p => p.what), ['§ 1 pkt 14–17', '§ 1 pkt 18']);
+  });
+  test('długi wykaz kończy się całym przepisem', () => {
+    assert.equal(onlyParts('art. 7, art. 8 ust. 1–10, art. 9–15, art. 17, art. 18, art. 20, art. 27, art. 28, art. 30–35 i art. 36'), 'tylko art. 7, art. 8 ust. 1–10, art. 9–15, art. 17, art. 18, art. 20, art. 27, art. 28 i dalsze');
+    assert.equal(onlyParts('art. 3'), 'tylko art. 3');
+  });
+  test('termin musi wynikać z tekstu aktu', () => {
+    const act = end => `Art. 1. Zmiana od 5 maja 2027 r. Art. 9. Ustawa wchodzi w życie po upływie 14 dni od dnia ogłoszenia, z wyjątkiem art. 3, który wchodzi w życie ${end}.`;
+    for (const [end, date] of [['z dniem 1 lipca 2027 r', '2027-07-01'], ['po upływie 5 lat i 3 miesięcy od dnia ogłoszenia', '2032-02-26'], ['pierwszego dnia miesiąca następującego po upływie 5 miesięcy od dnia ogłoszenia', '2027-05-01'],
+      ['po upływie sześciu miesięcy od dnia wejścia w życie ustawy', '2027-06-11'], ['z dniem następującym po dniu ogłoszenia', '2026-11-26']]) assert.ok(confirms(act(end), date, '2026-11-25', '2026-12-10'), end);
+    assert.ok(!confirms(act('z dniem 1 lipca 2027 r'), '2027-05-05', '2026-11-25'), 'data spoza przepisu końcowego');
+    assert.ok(!confirms(act('po upływie 6 miesięcy od dnia ogłoszenia'), '2027-05-27', '2026-11-25'));
   });
 });

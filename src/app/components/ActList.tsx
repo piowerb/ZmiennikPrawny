@@ -1,6 +1,7 @@
 import { startTransition, useEffect, useState } from 'react';
 import { LegalAct } from '../types/LegalAct';
 import { isConsolidated } from '../../shared/status.js';
+import { onlyParts } from '../../shared/wejscie.js';
 import { CATEGORY, Highlight, dayHeading, daysFromToday, effectiveShort, fmtLong, inForceFrom, lead, listTitle, otherDates } from '../lib/text';
 import { Message } from './ui';
 
@@ -93,12 +94,12 @@ function ActRow({ act: a, search, groupBy, onOpen }: { act: LegalAct; search: st
   const consolidated = isConsolidated(a) && !a.dead && !a.effectiveDate;
   const when = groupBy === 'effective' ? '' : consolidated ? 'tekst jednolity' : inForceFrom(a);
   const published = groupBy === 'effective' ? `ogłoszono ${fmtLong(a.publicationDate, daysFromToday(a.publicationDate) < -180)}` : '';
-  const note = consolidated ? (groupBy === 'none' ? 'aktualny' : '') : a.dead ? '' : otherDates(a);
+  const note = consolidated ? (groupBy === 'none' ? 'aktualny' : '') : a.dead ? '' : a.part ? onlyParts(a.part.what) : otherDates(a);
   const ahead = !a.dead && !!a.effectiveDate && daysFromToday(a.effectiveDate) >= 0;
   return (
     <a
       href={`#/${a.id}`}
-      onClick={e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); onOpen(a); }}
+      onClick={e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); onOpen(a.part?.act ?? a); }}
       className="wiersz lg:flex lg:gap-6 lg:py-4"
     >
       {when && (

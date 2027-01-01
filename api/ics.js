@@ -7,6 +7,7 @@
 //   /kalendarz/2027-01-01        – lista aktów, które wchodzą w życie danego dnia
 // Działa w Kalendarzu Google, Apple i Outlooku.
 
+import { partEntries } from './_etapy.js';
 import { NOTE, lawNotes } from './_opisy.js';
 import {
   LANDING, MONTHS, SITE, actItem, actUrl, category, clip, dni, entryStages, esc, fetchAct, fetchEffective, fetchRecent, fetchUpcoming, fmtDate, fmtNum,
@@ -111,16 +112,16 @@ const calName = ({ temat = '', rodzaj = '' }) =>
  * vacatio legis). Gdy Worker nie odpowie, przyszłe akty bierzemy z ostatnich 90 dni publikacji.
  */
 export async function calendarActs({ slug = '', rodzaj = '' }, today = todayPl()) {
-  const [recent, upcoming] = await Promise.all([fetchRecent(90), fetchUpcoming().catch(() => [])]);
+  const [recent, upcoming, parts] = await Promise.all([fetchRecent(90), fetchUpcoming().catch(() => []), partEntries().catch(() => [])]);
   const past = new Date(Date.parse(`${today}T12:00:00Z`) - PAST_DAYS * 864e5).toISOString().slice(0, 10);
-  const byEli = new Map();
-  for (const a of [...recent, ...upcoming]) {
+  const byEli = new Map(), keyOf = a => (a.part ? `${a.ELI} ${a.entryIntoForce}` : a.ELI);
+  for (const a of [...recent, ...upcoming, ...parts]) {
     if (!a?.ELI || !a.entryIntoForce || a.entryIntoForce < past) continue;
     const cat = category(a.type, a.title).id;
     if (cat === 'obwieszczenie') continue; // obwieszczenie nie ma własnego wejścia w życie
     if (rodzaj && cat !== rodzaj) continue;
     if (slug && !hasTopicSlug(a, slug)) continue;
-    byEli.set(a.ELI, { ...byEli.get(a.ELI), ...a });
+    byEli.set(keyOf(a), { ...byEli.get(keyOf(a)), ...a });
   }
   return [...byEli.values()]
     .sort((x, y) => x.entryIntoForce.localeCompare(y.entryIntoForce) || y.year - x.year || y.pos - x.pos)
@@ -130,23 +131,24 @@ export async function calendarActs({ slug = '', rodzaj = '' }, today = todayPl()
 export function buildFeed(acts, f, now = new Date()) {
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
   const events = acts.flatMap(a => {
-    const vac = vacatioDays(a);
+    const vac = a.part ? null : vacatioDays(a);
     const body = issuingBody(a);
     const desc = [
+      a.part ? `Tego dnia wchodzi w życie tylko: ${a.part}` : '', a.part ? '' : null,
       a.title, '',
       signature(a),
       a.promulgation ? `Ogłoszono: ${fmtNum(a.promulgation)}${vac !== null && vac >= 0 ? ` (${vac === 0 ? 'wchodzi w życie w dniu ogłoszenia' : `${dni(vac)} przed wejściem w życie`})` : ''}` : '',
       body ? `Organ: ${body}` : '',
       `Szczegóły i tekst aktu: ${actUrl(a)}`, '',
       'Część przepisów może wchodzić w życie w innych terminach. Informacje nie są poradą prawną.',
-    ].filter((l, i, arr) => l !== '' || arr[i - 1] !== '').join('\n');
+    ].filter((l, i, arr) => l !== null && (l !== '' || (i > 0 && arr[i - 1] !== ''))).join('\n');
     return [
       'BEGIN:VEVENT',
-      `UID:DU-${a.year}-${a.pos}-kalendarz@zmiennikprawny.pl`,
+      `UID:DU-${a.year}-${a.pos}-kalendarz${a.part ? `-${ymd(a.entryIntoForce)}` : ''}@zmiennikprawny.pl`,
       `DTSTAMP:${stamp}`,
       `DTSTART;VALUE=DATE:${ymd(a.entryIntoForce)}`,
       `DTEND;VALUE=DATE:${ymd(nextDay(a.entryIntoForce))}`,
-      `SUMMARY:${icsText(clip(shortTitle(a.title), 120))}`,
+      `SUMMARY:${icsText(`${a.part ? 'Część przepisów: ' : ''}${clip(shortTitle(a.title), 120)}`)}`,
       `DESCRIPTION:${icsText(desc)}`,
       `URL:${actUrl(a)}`,
       `CATEGORIES:${icsText(category(a.type, a.title).label)}`,
@@ -281,8 +283,9 @@ async function dayPage(res, date) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T12:00:00Z`)) || shiftDay(date, 0) !== date || date < '1945' || date > '2100') {
     return notFound(res, 'Nie ma takiej daty');
   }
-  let acts;
+  let acts, parts;
   try {
+    parts = (await partEntries().catch(() => [])).filter(a => a.entryIntoForce === date);
     // Obwieszczenia (np. teksty jednolite) nie zmieniają prawa, więc ich tu nie ma – tak samo jak w kalendarzu
     acts = (await fetchEffective(date)).filter(a => category(a.type, a.title).id !== 'obwieszczenie');
   } catch (e) {
@@ -304,8 +307,9 @@ async function dayPage(res, date) {
 <h1>${esc(head)}</h1>
 <p class="lead">${n
     ? `Tego dnia w życie ${verb} ${n} ${plural(n, 'akt', 'akty', 'aktów')} z Dziennika Ustaw${kinds ? `: ${kinds}` : ''}.${date > today ? ' Lista może się jeszcze wydłużyć, gdy zostaną ogłoszone nowe akty.' : ''}`
-    : 'Według danych z API Sejmu tego dnia żadna ustawa ani rozporządzenie nie zaczyna obowiązywać.'}</p>
+    : parts.length ? 'Tego dnia zaczynają obowiązywać tylko niektóre przepisy wcześniejszych aktów.' : 'Według danych z API Sejmu tego dnia żadna ustawa ani rozporządzenie nie zaczyna obowiązywać.'}</p>
 ${groups.map(([label, list]) => group(label, list.map(a => actItem(a, today, undefined, notes[a.ELI])))).join('')}
+${parts.length ? group('Tylko część przepisów', parts.map(a => actItem(a, today, ''))) : ''}
 ${Object.keys(notes).length ? `<p class="small">${NOTE}</p>` : ''}
 <div class="btns"><a class="btn" href="/kalendarz/${shiftDay(date, -1)}">${esc(fmtDate(shiftDay(date, -1)))}</a><a class="btn" href="/kalendarz/${shiftDay(date, 1)}">${esc(fmtDate(shiftDay(date, 1)))}</a></div>
 <div class="box">Akty mogą mieć przepisy, które zaczynają obowiązywać w innym terminie niż cały akt. Szczegóły są w przepisach końcowych. Wszystkie nadchodzące daty dodasz do <a href="/kalendarz">swojego kalendarza</a>.</div>`;

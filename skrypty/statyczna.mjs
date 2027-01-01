@@ -2,7 +2,7 @@
 // Uruchamia te same programy z api/, które na Vercelu odpowiadały na każde wejście, i zapisuje ich odpowiedzi.
 // Dzięki temu ani ludzie, ani roboty nie zużywają pracy serwera. Adresy i ich programy są w vercel.json („rewrites”).
 
-import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { appendFile, cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fresh, installCache, installFetch, network, prune } from './pamiec-dyskowa.mjs';
 import { compileRoutes, filePath, inRange, linksIn, rewriteLinks, withCsp } from './adresy.mjs';
@@ -62,6 +62,10 @@ async function save(path, { headers, body }) {
     for (const link of linksIn(html, SITE)) { add(link.replace(/^(\/og\/.+)\.png$/, '$1')); if (!links.has(link)) links.set(link, path); }
     content = withCsp(html, headers['content-security-policy']);
   }
+  await put(path, type, content);
+}
+
+async function put(path, type, content) {
   const name = filePath(path, type), file = join(out, name), group = path.split('/')[1] || 'start';
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, content);
@@ -69,6 +73,19 @@ async function save(path, { headers, body }) {
   saved.add(name);
   groups.set(group, (groups.get(group) || 0) + 1);
 }
+
+/** Strona, której nie udało się zrobić, nie znika: zostaje jej wersja z obecnej witryny. */
+async function keepOld(path, why) {
+  failed.push(path);
+  const old = await fetch(`${SITE}${path}${path.startsWith('/og/') ? '.png' : ''}`).catch(() => null);
+  if (old?.ok) {
+    const type = old.headers.get('content-type') || '', body = Buffer.from(await old.arrayBuffer());
+    if (type.startsWith('text/html')) for (const link of linksIn(body.toString(), SITE)) add(link.replace(/^(\/og\/.+)\.png$/, '$1'));
+    await put(path, type, body);
+  } else await old?.body?.cancel();
+  stats.bledy.push(`${path}: ${why}${old?.ok ? ', zostaje poprzednia wersja' : ''}`);
+}
+const failed = [];
 
 /** Bez tego awaria Workera po cichu wystawiłaby strony bez wyjaśnień. */
 let summaries = 0;
@@ -83,7 +100,7 @@ async function one(path) {
       if (r.status < 500) { stats.brak++; return; }          // 404 albo przekierowanie: nie ma czego zapisywać
       throw new Error(`odpowiedź ${r.status}`);
     } catch (e) {
-      if (i === 3) { stats.bledy.push(`${path}: ${e.message}`); return; }
+      if (i === 3) return keepOld(path, e.message);
       await new Promise(done => setTimeout(done, i * 4000));
     }
   }
@@ -161,6 +178,13 @@ console.log(`WYNIK: ${stats.pliki} plików, ${stats.brak} bez treści, ${stats.b
 console.log('Czas (sztuk, sekund łącznie):', [...times].sort((a, b) => b[1][1] - a[1][1]).map(([k, [n, ms]]) => `${k} ${n}/${Math.round(ms / 1000)}`).join(', '));
 console.log('Sieć (zapytań, sekund łącznie):', [...network].sort((a, b) => b[1][1] - a[1][1]).slice(0, 15).map(([k, [n, ms]]) => `${k} ${n}/${Math.round(ms / 1000)}`).join(', '));
 console.log(`Usunięte z pamięci: ${await prune(CACHE)}`);
+// Od kiedy każda strona się nie udaje. Po dwóch dniach strona.yml oznacza budowę jako nieudaną i GitHub wysyła e-mail
+const list = join(CACHE, 'nieudane.json'), before = await readFile(list, 'utf8').then(JSON.parse).catch(() => ({}));
+const since = Object.fromEntries(failed.map(p => [p, before[p] || today])), long = failed.filter(p => p !== '/domena.json' && Date.parse(today) - Date.parse(since[p]) >= 2 * 864e5);
+await mkdir(CACHE, { recursive: true });
+await writeFile(list, JSON.stringify(since));
+if (long.length) console.log(`::error::Od dwóch dni nie udają się strony: ${long.slice(0, 10).join(', ')}`);
+if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `dlugo=${long.length}\n`);
 console.log(`Wyjaśnienia AI z Workera: ${summaries}`);
 console.log([...groups].sort((a, b) => b[1] - a[1]).map(([g, n]) => `${g}: ${n}`).join(', '));
 for (const f of await readdir(dist, { recursive: true })) saved.add(f);

@@ -156,7 +156,7 @@ export function category(type = '', title = '') {
 import { issuingBody } from '../src/shared/organ.js';
 import { deadText, isConsolidated, isDead, isPartlyInForce, isPending, newerText } from '../src/shared/status.js';
 import { lead, listTitle } from '../src/shared/tytul.js';
-import { entryPlan, entryStages, otherDates } from '../src/shared/wejscie.js';
+import { entryPlan, entryStages, onlyParts, otherDates } from '../src/shared/wejscie.js';
 export { deadText, entryPlan, entryStages, isConsolidated, isDead, isPartlyInForce, isPending, issuingBody, listTitle, newerText };
 
 const SWAP = {
@@ -646,6 +646,6 @@ export function inForceFrom(a, today = todayPl()) {
 export function actItem(a, today = todayPl(), info = inForceFrom(a, today), about = '') {
   return row({
     href: actPath(a), number: `${a.year} poz. ${a.pos}`, title: listTitle(a.title), about, kind: category(a.type, a.title).label.toLowerCase(), info, date: true,
-    note: isDead(a) ? '' : otherDates(entryPlan(a), a.entryIntoForce, today, fmtNum),
+    note: isDead(a) ? '' : a.part ? onlyParts(a.part) : otherDates(entryPlan(a), a.entryIntoForce, today, fmtNum),
   });
 }

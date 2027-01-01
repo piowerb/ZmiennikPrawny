@@ -64,6 +64,7 @@ export async function checksHandler(res) {
 <section class="box"><h2>Dane</h2>
 <p>Tytuły, daty i teksty aktów pochodzą z oficjalnego API Sejmu. Nikt ich nie przepisuje ręcznie, a daty ogłoszenia i wejścia w życie nigdy nie pochodzą od AI.</p>
 <p>Daty program porównuje z samym aktem: ogłoszenie z nagłówkiem Dziennika Ustaw, a wejście w życie z ostatnim przepisem. 31 grudnia 2026 sprawdził tak wszystkie 3716 aktów z lat 2025–2026. W ISAP błędnych było 30 dat ogłoszenia, a 17 dat wejścia w życie było błędnych albo ich brakowało. Pokazujemy te z aktu, z dopiskiem. Części dat nie da się odczytać automatycznie i wtedy zostaje ta z ISAP.</p>
+<p>Gdy niektóre przepisy zaczynają działać w innym dniu niż cały akt, kalendarz pokazuje je osobno. Termin musi się zgadzać z tekstem aktu albo z późniejszą ustawą, która go zmieniła. Terminów ogłaszanych w komunikatach w kalendarzu nie ma.</p>
 ${latest ? `<dl class="facts" style="margin-top:20px">
 <div class="fact"><dt>Ostatnio pobrane</dt><dd>${moment(new Date())}</dd></div>
 <div class="fact"><dt>Najnowszy akt</dt><dd><a href="${actPath(latest)}">${esc(signature(latest))}</a>${latest.promulgation ? `, ogłoszony ${fmtDate(latest.promulgation)}` : ''}</dd></div>

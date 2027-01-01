@@ -141,6 +141,17 @@ export async function fetchUpcomingActs(): Promise<LegalAct[]> {
   }
 }
 
+/** Przepisy, które wchodzą w życie w innym dniu niż reszta aktu: osobny wpis na każdy termin (api/_etapy.js). */
+export async function fetchParts(): Promise<LegalAct[]> {
+  const res = await fetch('/etapy.json');
+  if (!res.ok) throw new Error(`Terminy części przepisów: HTTP ${res.status}`);
+  const { items } = await res.json() as { items: (ApiAct & { parts: { date: string; what: string }[] })[] };
+  return items.flatMap(({ parts, ...raw }) => {
+    const act = convert(raw);
+    return parts.map(p => ({ ...act, effectiveDate: p.date, part: { what: p.what, act } }));
+  });
+}
+
 const pending = new Map<string, Promise<LegalAct>>();
 
 /** Pojedynczy akt po adresie ELI, np. "DU/2026/1539". Równoczesne pytania o ten sam akt dzielą jedno pobranie. */

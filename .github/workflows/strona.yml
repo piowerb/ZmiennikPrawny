@@ -32,6 +32,7 @@ jobs:
       pages: read
     outputs:
       pages: ${{ steps.pages.outputs.wlaczone }}
+      dlugo: ${{ steps.strona.outputs.dlugo }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -42,7 +43,8 @@ jobs:
       - uses: actions/cache/restore@v4
         with: { path: .pamiec, key: "pamiec-${{ github.run_id }}", restore-keys: pamiec- }
       # .nojekyll powstaje na końcu, więc jego brak znaczy, że budowa urwała się w połowie
-      - run: node skrypty/statyczna.mjs dist strona && test -f strona/.nojekyll
+      - id: strona
+        run: node skrypty/statyczna.mjs dist strona && test -f strona/.nojekyll
         env: { MINUTY: 75 }
       - uses: actions/cache/save@v4
         if: always()
@@ -77,3 +79,11 @@ jobs:
     steps:
       - id: pages
         uses: actions/deploy-pages@v4
+
+  # Strona działa dalej na starszych wersjach, ale ktoś musi się o tym dowiedzieć: o nieudanym zadaniu GitHub pisze e-mail. Raz dziennie, przy pierwszej budowie po północy
+  zglos:
+    needs: [buduj, wystaw]
+    if: needs.buduj.outputs.dlugo > 0
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "$(TZ=Europe/Warsaw date +%H)" != 00 || { echo "::error::Niektóre strony od dwóch dni nie dają się odświeżyć. Lista jest w zadaniu „buduj”."; exit 1; }

@@ -13,6 +13,8 @@ export interface LegalAct {
   effectiveDate?: string;
   /** Wszystkie terminy wejścia w życie, gdy akt wchodzi etapami; what: null = pozostałe przepisy */
   entryPlan: { date: string; what: string | null }[];
+  /** Wpis w kalendarzu dla części przepisów: ich numery i cały akt (effectiveDate to wtedy dzień tej części) */
+  part?: { what: string; act: LegalAct };
   /** Zdanie z ISAP o terminach, którego nie dało się rozbić na daty */
   entryNote?: string;
   issuingBody: string;

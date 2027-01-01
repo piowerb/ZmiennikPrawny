@@ -21,15 +21,15 @@ export function DayChart({ acts, days }: { acts: LegalAct[]; days: number }) {
   const scrollTo = (iso: string) => document.getElementById(daySection(iso))?.scrollIntoView({
     behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start',
   });
-  // Pierwszy akt każdego miesiąca po ostatnim dniu wykresu
+  // Pierwszy termin w każdym miesiącu po ostatnim dniu wykresu, a dalej w każdym roku
   const end = list[days].iso, year = end.slice(0, 4);
   const later = new Map<string, string>();
   for (const a of acts) {
-    const iso = a.effectiveDate!.slice(0, 10), month = iso.slice(0, 7);
-    if (iso > end && !later.has(month)) later.set(month, iso);
+    const iso = a.effectiveDate!.slice(0, 10), key = iso.startsWith(year) ? iso.slice(0, 7) : iso.slice(0, 4);
+    if (iso > end && !later.has(key)) later.set(key, iso);
   }
-  const label = (month: string) => (month === end.slice(0, 7) ? `po ${fmtLong(end, false)}`
-    : new Date(`${month}-15T12:00:00`).toLocaleDateString('pl-PL', { month: 'long', ...(month.startsWith(year) ? {} : { year: 'numeric' }) }));
+  const label = (key: string) => (key.length === 4 ? key : key === end.slice(0, 7) ? `po ${fmtLong(end, false)}`
+    : new Date(`${key}-15T12:00:00`).toLocaleDateString('pl-PL', { month: 'long' }));
   return (
     <div className="mb-8 rounded-2xl bg-green px-3 pb-3 pt-5 text-white sm:px-6 lg:mb-14 lg:px-8 lg:pt-8">
       <div className="grid" style={{ gridTemplateColumns: `repeat(${days + 1}, minmax(0, 1fr))` }} role="group" aria-label={`Najbliższe ${days} dni`}>
@@ -58,7 +58,7 @@ export function DayChart({ acts, days }: { acts: LegalAct[]; days: number }) {
       {later.size > 0 && (
         <p className="flex flex-wrap items-baseline gap-x-4 px-1 text-[15px]">
           <span className="text-na-zieleni">Później:</span>
-          {[...later].map(([month, iso]) => <button key={month} type="button" onClick={() => scrollTo(iso)} className="py-2 font-semibold underline decoration-white/40 underline-offset-4 hover:decoration-white focus-visible:outline-white">{label(month)}</button>)}
+          {[...later].map(([key, iso]) => <button key={key} type="button" onClick={() => scrollTo(iso)} className="py-2 font-semibold underline decoration-white/40 underline-offset-4 hover:decoration-white focus-visible:outline-white">{label(key)}</button>)}
         </p>
       )}
     </div>

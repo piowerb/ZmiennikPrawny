@@ -205,6 +205,10 @@
       "destination": "/api/nowe?widok=stan"
     },
     {
+      "source": "/etapy.json",
+      "destination": "/api/nowe?widok=etapy"
+    },
+    {
       "source": "/nowe.json",
       "destination": "/api/nowe"
     },

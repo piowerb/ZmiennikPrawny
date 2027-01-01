@@ -357,6 +357,7 @@ Aplikacja ──► /projects ◄───────┴── gotowa lista w p
 Część aktów wchodzi w życie wiele miesięcy po publikacji (np. nowelizacja KSH ogłoszona w lutym 2026, a obowiązująca od 18 lutego 2027). „Kalendarz” pokazuje wszystkie znane terminy, także z kolejnych lat.
 
 - **Skąd dane** – jedno zapytanie do API Sejmu o akty z przyszłą datą wejścia w życie (`dateEffectFrom`).
+- **Części przepisów** – przepisy z własnym terminem mają osobny wpis z dopiskiem „tylko art. …”. Terminy pochodzą z uwag ISAP, a `api/_etapy.js` przepuszcza tylko te, które potwierdza tekst aktu (albo które zmieniła późniejsza ustawa). Wszystkie naraz sprawdza Actions → „Sprawdzanie wyjaśnień AI” → etapy = 1.
 - **Zapas** – gdy API Sejmu nie odpowiada, listę podaje Worker (`https://ai.zmiennikprawny.pl/upcoming`): akty z ostatnich ok. 13 miesięcy, odświeżane co 3 godziny. Bez obu źródeł zostają akty z ostatnich 30 dni.
 - **Dni z wieloma aktami** – 1 stycznia bywa ich ponad sto, więc najpierw widać kilka, zaczynając od ustaw, a reszta jest zwinięta.
 
