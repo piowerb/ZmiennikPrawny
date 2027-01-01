@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { describe, test } from 'node:test';
 import { matchesTopic, page, signature, slugify, todayPl } from '../api/_lib.js';
 import { pageTitle } from '../api/_ustawa.js';
-import { render } from '../api/akt.js';
+import { indexable, render } from '../api/akt.js';
 import { buildIcs } from '../api/ics.js';
 import { listTitle } from '../src/shared/tytul.js';
 import { LAWS, lawBySlug, lawIdOf, lawTopic, topicLabel } from '../src/shared/ustawy.js';
@@ -19,6 +19,11 @@ const AKT = {
 const tytul = html => /<title>(.*?)<\/title>/.exec(html)[1];
 
 describe('strona aktu', () => {
+  test('do Google idą akty z wyjaśnieniem oraz ustawy świeże i nadchodzące', () => {
+    const law = { type: 'Ustawa', title: 'Ustawa o zmianie ustawy' }, other = { type: 'Rozporządzenie', title: 'Rozporządzenie w sprawie wzorów' };
+    for (const [a, o, yes] of [[law, { ageDays: 3 }, true], [law, { ageDays: 300 }, false], [law, { ageDays: 300, upcoming: true }, true], [law, { ageDays: 300, summary: {} }, true],
+      [other, { ageDays: 3, upcoming: true }, false], [other, { ageDays: 300, summary: {} }, true]]) assert.equal(indexable(a, o), yes, `${a.type} ${JSON.stringify(o)}`);
+  });
   test('nowy akt ma w tytule numer i datę', () => {
     assert.equal(tytul(render(AKT, { today: DZIS })), 'Dz.U. 2026 poz. 1762: od 1 stycznia 2027 – zmiana ustawy o podatku dochodowym od osób prawnych');
   });

@@ -76,3 +76,6 @@ export function withCsp(html, csp) {
   const rules = csp.split(';').map(r => r.trim()).filter(r => r && !r.startsWith('frame-ancestors')).join('; ');
   return html.replace(/<head>/i, `<head><meta http-equiv="Content-Security-Policy" content="${rules.replace(/"/g, '&quot;')}">`);
 }
+
+/** Mapa witryny bez stron z noindex i bez takich, których nie ma. @param {string} xml @param {string} site @param {Set<string>} indexed */
+export const onlyIndexed = (xml, site, indexed) => xml.replace(/ *<url><loc>([^<]+)<\/loc>.*?<\/url>\n?/g, (row, loc) => (indexed.has(loc.slice(site.length) || '/') ? row : ''));

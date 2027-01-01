@@ -1,5 +1,5 @@
 // Mapa witryny dla Google: /sitemap-akty.xml
-// Akty od 2025 roku, archiwum miesięcy i najczęstsze tematy.
+// Akty od 2025 roku, archiwum miesięcy i najczęstsze tematy. Strony z noindex usuwa z niej na końcu skrypty/statyczna.mjs.
 
 import { getCache } from '@vercel/functions';
 import { FIRST_YEAR, SITE, category, esc, fetchRecent, fetchUpcoming, fetchYear, send, slugify, todayPl, topicsOf } from './_lib.js';

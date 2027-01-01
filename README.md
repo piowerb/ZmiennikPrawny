@@ -382,7 +382,7 @@ Service worker w telefonie ◄────────────────�
 
 ## Strony aktów, RSS i widżet
 
-Aplikacja jest narzędziem (`noindex`), ale każdy akt ma też publiczną stronę, którą Google może zaindeksować. Strony tworzą programy z katalogu `api/`, a `skrypty/statyczna.mjs` uruchamia je z góry i zapisuje wynik do plików (`.github/workflows/strona.yml`). Budowa rusza co 2 godziny w ciągu dnia i tuż po północy, żeby „jutro” i „za 5 dni” były aktualne. Ani ludzie, ani roboty nie zużywają więc pracy serwera. Gdy budowa wyjdzie niepełna, np. przez awarię API Sejmu, zostaje poprzednia wersja. Adresy i ich programy opisuje `vercel.json` (nazwa pliku została po poprzednim hostingu). Strony mają akty z tego i poprzedniego roku, a starsze otwiera aplikacja.
+Aplikacja jest narzędziem (`noindex`), ale każdy akt ma też publiczną stronę. Google dostaje te, które wnoszą coś ponad dane z ISAP. Strony tworzą programy z katalogu `api/`, a `skrypty/statyczna.mjs` uruchamia je z góry i zapisuje wynik do plików (`.github/workflows/strona.yml`). Budowa rusza co 2 godziny w ciągu dnia i tuż po północy, żeby „jutro” i „za 5 dni” były aktualne. Ani ludzie, ani roboty nie zużywają więc pracy serwera. Gdy budowa wyjdzie niepełna, np. przez awarię API Sejmu, zostaje poprzednia wersja. Adresy i ich programy opisuje `vercel.json` (nazwa pliku została po poprzednim hostingu). Strony mają akty z tego i poprzedniego roku, a starsze otwiera aplikacja.
 
 | Adres | Co pokazuje |
 |---|---|
@@ -404,9 +404,9 @@ Aplikacja jest narzędziem (`noindex`), ale każdy akt ma też publiczną stron�
 | `/egzamin`, `/egzamin/2026`, `/egzamin/dziedzina/prawo-karne` | publiczna baza 450 pytań z egzaminów wstępnych na aplikację adwokacką i radcowską (2024–2026), według egzaminu i dziedziny |
 | `/egzamin/2026/1` | jedno pytanie: odpowiedzi A–C, poprawna odpowiedź (po kliknięciu), podstawa prawna, źródło i licencja CC BY-SA 4.0; link do ćwiczeń w aplikacji |
 | `/og/akt/2026/1586`, `/og/projekt/10/2644` | obrazek podglądu linku (1200×630, PNG) z tytułem i datą wejścia w życie – do LinkedIna, Facebooka, Messengera |
-| `/sitemap-akty.xml` | mapa witryny (akty od 2025 roku, miesiące, tematy, projekty ustaw) |
+| `/sitemap-akty.xml` | mapa witryny: tylko strony, które mają trafić do Google |
 
-Do indeksu Google idą akty z ostatnich dwóch lat, te, które dopiero wejdą w życie, akty z wyjaśnieniem i aktualne teksty jednolite. Starsze akty i pojedyncze pytania egzaminacyjne mają `noindex`: Google i tak je odrzucał, a przez nie wolniej docierał do nowych aktów.
+Do indeksu Google idą akty z wyjaśnieniem, ustawy z ostatnich 30 dni i te, które dopiero wejdą w życie, historie ustaw i porównania, kalendarz, projekty ustaw, miesiące i większe tematy. Pozostałe akty i pojedyncze pytania egzaminacyjne mają `noindex`, bo powtarzają dane z ISAP i Google je odrzucał. Mapa witryny powstaje z tej samej zasady: na końcu budowy znikają z niej strony z `noindex`.
 
 Wyjaśnienie AI pojawia się na stronie aktu tylko wtedy, gdy już jest w pamięci Workera (`/summary?…&cached=1`). Wizyty Google nigdy nie zlecają nowych wyjaśnień, więc nie zużywają dziennego limitu ani nie generują kosztów.
 

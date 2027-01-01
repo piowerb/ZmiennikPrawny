@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
-import { compileRoutes, filePath, inRange, linksIn, rewriteLinks, withCsp } from '../skrypty/adresy.mjs';
+import { compileRoutes, filePath, inRange, linksIn, onlyIndexed, rewriteLinks, withCsp } from '../skrypty/adresy.mjs';
 import { fresh, installFetch, keepFor, keepSummary, politeFetch, prune } from '../skrypty/pamiec-dyskowa.mjs';
 
 const match = compileRoutes(JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')).rewrites);
@@ -31,6 +31,10 @@ describe('strona w plikach', () => {
     const html = `<a href="/akt/2001/259"></a><a href="${S}/kalendarz/2020-01-01"></a><a href="/akt/2026/5"></a><meta content="${S}/og/akt/2026/5">`;
     assert.equal(rewriteLinks(html, S, DZIS), `<a href="/#/DU/2001/259"></a><a href="${S}/kalendarz"></a><a href="/akt/2026/5"></a><meta content="${S}/og/akt/2026/5.png">`);
     assert.deepEqual(linksIn('<a href="/akty#x"></a><a href="/akty?a=1"></a><a href="//obcy.pl/a"></a><a href="/#/DU/1/1"></a>', S), ['/akty']);
+  });
+  test('w mapie dla Google zostają tylko strony do indeksowania', () => {
+    const row = p => `  <url><loc>${S}${p}</loc><lastmod>2026-12-29</lastmod></url>\n`;
+    assert.equal(onlyIndexed(`<urlset>\n${row('/')}${row('/akt/2026/1')}${row('/akt/2026/2')}</urlset>`, S, new Set(['/', '/akt/2026/2'])), `<urlset>\n${row('/')}${row('/akt/2026/2')}</urlset>`);
   });
   test('zasady bezpieczeństwa trafiają do strony', () => {
     assert.match(withCsp('<html><head><title>x</title>', "default-src 'self'; frame-ancestors 'none'"), /<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'"><title>/);

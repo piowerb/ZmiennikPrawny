@@ -5,7 +5,7 @@
 import { appendFile, cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fresh, installCache, installFetch, network, prune } from './pamiec-dyskowa.mjs';
-import { compileRoutes, filePath, inRange, linksIn, rewriteLinks, withCsp } from './adresy.mjs';
+import { compileRoutes, filePath, inRange, linksIn, onlyIndexed, rewriteLinks, withCsp } from './adresy.mjs';
 
 const [dist = 'dist', out = 'strona'] = process.argv.slice(2);
 const CACHE = process.env.PAMIEC || '.pamiec';
@@ -48,7 +48,7 @@ async function render(path) {
 
 const allowed = path => !!match(path) && inRange(path, today);
 
-const queue = [], seen = new Set(), saved = new Set(), links = new Map(), groups = new Map(), stats = { pliki: 0, brak: 0, bledy: [] };
+const queue = [], seen = new Set(), saved = new Set(), indexed = new Set(['/']), links = new Map(), groups = new Map(), stats = { pliki: 0, brak: 0, bledy: [] };
 const add = path => {
   const topic = /^\/akty\/temat\/([a-z0-9-]+)$/.exec(path)?.[1];
   if (topic && !seen.has(path)) { add(`/rss/temat/${topic}.xml`); add(`/kalendarz/temat/${topic}.ics`); }
@@ -71,6 +71,7 @@ async function put(path, type, content) {
   await writeFile(file, content);
   stats.pliki++;
   saved.add(name);
+  if (type.startsWith('text/html') && !/<meta name="robots" content="noindex/.test(content)) indexed.add(path);
   groups.set(group, (groups.get(group) || 0) + 1);
 }
 
@@ -158,6 +159,11 @@ await Promise.all(Array.from({ length: PARALLEL }, async () => {
   }
 }));
 
+// Mapa dla Google: tylko strony, które pozwalają się indeksować
+const mapFile = join(out, 'sitemap-akty.xml'), map = onlyIndexed(await readFile(mapFile, 'utf8').catch(() => ''), SITE, indexed);
+await writeFile(mapFile, map);
+console.log(`Adresy w mapie dla Google: ${map.split('<loc>').length - 1}`);
+
 // Aplikacja nie przechodzi przez api/, więc jej zasady bezpieczeństwa bierzemy z vercel.json
 const appCsp = rules.find(h => h.source === '/').headers.find(h => h.key === 'Content-Security-Policy').value;
 await writeFile(join(out, 'index.html'), withCsp(await readFile(join(out, 'index.html'), 'utf8'), appCsp));
@@ -196,6 +202,7 @@ for (const b of stats.bledy.slice(0, 60)) console.log('BŁĄD', b);
 const must = ['index.html', 'nowe.json', 'stan.json', 'akty.html', 'ustawy.html', 'projekty.html', 'sitemap-akty.xml'];
 const missing = [];
 for (const f of must) await readFile(join(out, f)).catch(() => missing.push(f));
+if (failed.includes('/sitemap-akty.xml')) missing.push('mapa strony');   // z niej biorą się adresy wszystkich stron
 if (missing.length || (ONLY === Infinity && (stats.pliki < 3000 || stats.bledy.length > stats.pliki * 0.02 || queue.length))) {
   console.log('NIEPEŁNA STRONA, nie wystawiam.', missing.join(', '));
   process.exit(1);

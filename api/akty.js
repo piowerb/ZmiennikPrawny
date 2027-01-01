@@ -22,7 +22,7 @@ export default async function handler(req, res) {
 }
 
 /** Od tylu aktów w 90 dniach strona tematu trafia do Google (też w mapie strony). */
-export const MIN_TOPIC_ACTS = 3;
+export const MIN_TOPIC_ACTS = 10;
 
 const capital = s => s.charAt(0).toUpperCase() + s.slice(1);
 /** Nagłówek dnia: „21 grudnia”, a pod nim „poniedziałek” */
@@ -172,7 +172,7 @@ ${related.length ? `<p>Powiązane tematy: ${related.map(([t]) => `<a href="/akty
     path: `/akty/temat/${slug}`,
     back: { href: '/akty', label: 'Nowe akty' },
     body,
-    // Temat z 1–2 aktami to prawie pusta strona – zostaje dla ludzi, ale bez indeksowania w Google
+    // Temat z kilkoma aktami to prawie pusta strona – zostaje dla ludzi, ale bez indeksowania w Google
     robots: acts.length >= MIN_TOPIC_ACTS ? 'index, follow' : 'noindex, follow',
     jsonLd: [breadcrumbs([['ZmiennikPrawny', `${LANDING}/`], ['Nowe akty', `${SITE}/akty`], [name, `${SITE}/akty/temat/${slug}`]])],
   }), 'text/html', 3600);

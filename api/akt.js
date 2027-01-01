@@ -14,7 +14,7 @@ import { comparedLaws, lawByAct } from '../src/shared/ustawy.js';
 const ELI_ID = /^DU\/(\d{4})\/(\d{1,5})$/;
 const MAX_AGE_AI_DAYS = 90; // jak w Workerze: nowe wyjaśnienia tylko dla świeżych albo nadchodzących aktów
 const KEPT_AI_DAYS = 270;   // gotowe zostają w pamięci Workera 180 dni od powstania, więc pytamy o nie dłużej
-const INDEX_DAYS = 731;     // starsze akty Google i tak odrzucał, a przez nie wolniej trafiał na nowe
+const INDEX_DAYS = 30;      // tyle dni nowa ustawa czeka w Google na wyjaśnienie
 
 /** Do kiedy opłacona jest domena. Rejestr .pl odrzuca zapytania ze wspólnych adresów Cloudflare, więc worker/zp-kontrola.js pyta o to tutaj. */
 async function domainEnd(res) {
@@ -86,9 +86,9 @@ function related(a) {
     basis: pick(refs['Podstawa prawna'] || refs['Podstawa prawna z art.'], 4),
   };
 }
-/** Dla Google: akty z ostatnich dwóch lat, nadchodzące, z wyjaśnieniem i aktualne teksty jednolite. Reszta działa, ale z noindex. */
+/** Dla Google: akty z wyjaśnieniem oraz ustawy świeże i nadchodzące. Reszta powtarza dane z ISAP, więc działa, ale z noindex. */
 export const indexable = (a, { ageDays, upcoming, summary }) =>
-  ageDays <= INDEX_DAYS || upcoming || !!summary || (isConsolidated(a) && !isDead(a));
+  !!summary || (category(a.type, a.title).id === 'ustawa' && (ageDays <= INDEX_DAYS || upcoming));
 
 const relatedIds = a => {
   const { changed, repealed, basis } = related(a);
@@ -248,7 +248,7 @@ ${published && published >= '2000' && a.entryIntoForce && (cat.id === 'ustawa' |
 </aside></div>
 `;
 
-  return page({ title, description, path: actPath(a), body: html, jsonLd, robots: indexable(a, { ageDays, upcoming, summary }) ? 'index, follow' : 'noindex, nofollow', ogType: 'article', back: { href: '/akty', label: 'Nowe akty' }, image: ageDays <= CARD_DAYS || upcoming ? `${SITE}/og/akt/${a.year}/${a.pos}` : null });
+  return page({ title, description, path: actPath(a), body: html, jsonLd, robots: indexable(a, { ageDays, upcoming, summary }) ? 'index, follow' : 'noindex, follow', ogType: 'article', back: { href: '/akty', label: 'Nowe akty' }, image: ageDays <= CARD_DAYS || upcoming ? `${SITE}/og/akt/${a.year}/${a.pos}` : null });
 }
 
 /** Tablica z datą: najważniejsza informacja o akcie, a pod nią terminy przepisów, które wchodzą w życie wcześniej albo później. */
