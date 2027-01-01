@@ -33,8 +33,9 @@ const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).fo
 const days = [...new Set(parts.map(p => p.date).filter(d => d >= today && Date.parse(d) - Date.parse(today) < 729 * 864e5))].sort();
 let good = 0;
 for (const d of days) {
+  // Akty sprzed 2025 roku nie mają własnej strony, więc link prowadzi do aplikacji (/#/DU/…)
   const html = await live(`/kalendarz/${d}`), want = parts.filter(p => p.date === d);
-  if (html.includes('Tylko część przepisów') && want.every(p => html.includes(`/akt/${p.eli.slice(3)}"`))) good++; else console.log(`BŁĄD DNIA ${d}`);
+  if (html.includes('Tylko część przepisów') && want.every(p => html.includes(`/akt/${p.eli.slice(3)}"`) || html.includes(`/#/${p.eli}"`))) good++; else console.log(`BŁĄD DNIA ${d}`);
 }
 console.log(`STRONY DNI: ${good} z ${days.length} pokazują wszystkie części przepisów`);
 if (extra.length || good < days.length) process.exitCode = 1;
